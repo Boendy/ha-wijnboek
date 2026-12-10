@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.5.1
+- Zet je een geproefde wijn via Aanpassen terug op "In huis", dan blijven je cijfer en notitie bewaard.
+
 ## 1.5.0
 - Bij een wijn die je in huis hebt heet de knop nu "Fles geopend". Je krijgt de vraag of je nog flessen over hebt. Zo ja, dan blijft de wijn onder "In huis" staan (met één fles minder) en geef je toch je cijfer en notitie. Zo nee, dan gaat hij naar "Geproefd".
 - Wijnen die in huis staan en al geproefd zijn, tellen mee in je smaakanalyse en staan ook onder het filter "Geproefd".

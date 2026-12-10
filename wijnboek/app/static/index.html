@@ -342,6 +342,8 @@ $('#form').addEventListener('submit',async e=>{
   ['alcohol','prijs'].forEach(k=>w[k]=w[k]?parseFloat(String(w[k]).replace(',','.'))||'':'');
   w.druiven=$('#fGrapes').value.split(',').map(s=>s.trim()).filter(Boolean);
   w.profiel={};PROF.forEach(([k])=>{const v=+$('#p-'+k).value;if(v)w.profiel[k]=v});
+  const orig=editId&&wines.find(x=>x.id===editId);
+  if(w.status==='kelder'&&orig&&tasted(orig))w.geproefd=true;
   if(w.status==='wens')delete w.geproefd;
   if(!tasted(w))delete w.cijfer;
   if(!w.naam){toast('Vul een naam in');return}
