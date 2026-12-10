@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.16.1
+- Herstel: een wijn die je al op je lijst had (bijv. via Aanraders) kon via Tips van vrienden nog een keer worden toegevoegd. Nu wordt op naam gecontroleerd.
+
 ## 1.16.0
 - Hema toegevoegd aan de winkels.
 - Kies je "Anders" bij Gekocht bij, dan kun je zelf de naam van de winkel invullen.

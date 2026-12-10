@@ -753,7 +753,7 @@ async function advise(ws,b){
 }
 
 /* ---------- vrienden ---------- */
-function hasTip(w){return wines.some(x=>!x.verwijderd&&(x.bron===w.bronId||(x.naam===w.naam&&String(x.jaargang||'')===String(w.jaargang||''))))}
+function hasTip(w){const k=normName(w.naam);return wines.some(x=>!x.verwijderd&&(x.bron===w.bronId||(k&&normName(x.naam)===k)))}
 function fline(w,ti,i){
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sub=[w.cijfer?starTxt(w.cijfer):'',herkomst(w)].filter(Boolean).join(' · ');
@@ -789,7 +789,7 @@ function renderGroep(){
     return `<div class="wine">${img}<span><b>${esc(g.naam)}</b><small>${esc(herkomst(g))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}<small>Geproefd door ${g.aantal} ${g.aantal===1?'vriend':'vrienden'}</small></span><span class="side"><span class="gscore">${esc(starTxt(g.gemiddeld))}</span>${add}</span></div>`}).join('')
    :`<div class="empty"><p>${groepData.length?'Geen wijnen gevonden met deze filters.':'Nog geen geproefde wijnen in de groep.'}</p></div>`;
 }
-$('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');if(!b)return;const g=groepData.find(x=>x.key===b.dataset.gadd);if(!g)return;b.disabled=true;
+$('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');if(!b)return;const g=groepData.find(x=>x.key===b.dataset.gadd);if(!g||inMine(g)){renderGroep();return}b.disabled=true;
   const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+g.aantal+'×, gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
   for(const k of ['naam','producent','land','streek','kleur','info','foto'])if(g[k])n[k]=String(g[k]);
   n.druiven=(g.druiven||[]).map(String);if(g.prijs)n.prijs=g.prijs;const nl=(g.winkels||[]).find(x=>x!=='Buitenland');if(nl)n.winkel=nl;
