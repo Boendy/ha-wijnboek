@@ -68,8 +68,8 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .bottles{width:56px;height:56px;border-radius:12px;border:2px solid var(--wine);color:var(--wine);display:flex;align-items:center;justify-content:center;gap:5px}
 .bottles svg{width:12px;height:26px;fill:currentColor}.bottles b{font-size:24px;font-weight:900;display:inline;line-height:1;color:inherit}
 .score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chips button{min-height:48px;padding:8px 16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.chips{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;margin:12px 0}
+.chips button{min-height:46px;padding:6px 8px;font-size:15px;white-space:nowrap;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
 .chips button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
 .grade{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .grade button{min-height:60px;font-size:22px;padding:0;background:transparent;color:var(--ink);border-color:var(--line)}

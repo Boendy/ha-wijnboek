@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.8.2
+- De vier filterknoppen (Alle, Geproefd, In huis, Wenslijst) passen nu op één regel.
+
 ## 1.8.1
 - Hulptekst bij een wijn weg; na een wijziging verschijnt rechtsboven even "Opgeslagen ✓".
 - Foto wijzigen of weghalen: tik op de foto zelf. Geen foto? Dan staat er één knop "Foto toevoegen".
