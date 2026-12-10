@@ -318,6 +318,41 @@ def advice(user):
     return text
 
 
+def zoek(user, vraag):
+    """Kiest de 2 best passende wijnen uit het eigen wijnboek. Compacte lijst houdt het goedkoop."""
+    ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
+    rank = {"kelder": 0, "gedronken": 1, "wens": 2}
+    ws.sort(key=lambda w: (rank.get(w.get("status"), 3), -(w.get("cijfer") or 0)))
+    st = {"kelder": "in huis", "gedronken": "geproefd", "wens": "wenslijst"}
+    lines = []
+    for w in ws[:150]:
+        prof = w.get("profiel") or {}
+        bits = [w.get("naam", ""), w.get("kleur") or "", "/".join(w.get("druiven") or []),
+                ", ".join(x for x in (w.get("streek"), w.get("land")) if x),
+                st.get(w.get("status"), "") + (f" ({w.get('flessen')} fl.)" if w.get("status") == "kelder" and w.get("flessen") else ""),
+                f"cijfer {w['cijfer']}" if w.get("cijfer") else "",
+                f"€{w['prijs']}" if w.get("prijs") else "",
+                " ".join(f"{k}{v}" for k, v in prof.items()) if isinstance(prof, dict) else "",
+                (w.get("notitie") or "")[:80]]
+        lines.append(f"{w['id']}: " + " | ".join(b for b in bits if b))
+    if not lines:
+        return {"keuzes": [], "tip": "Je wijnboek is nog leeg. Voeg eerst wat wijnen toe."}
+    text = ask_claude(
+        "Je bent een vriendelijke sommelier. Iemand zoekt in zijn eigen wijnboek. Zijn vraag: " + json.dumps(vraag[:300], ensure_ascii=False) +
+        "\n\nZijn wijnen (id: gegevens; 'in huis' = heeft hij nu staan):\n" + "\n".join(lines) +
+        "\n\nKies de 2 wijnen uit deze lijst die het best passen; geef voorrang aan wijnen die hij in huis heeft. "
+        "Past er niets goed, kies dan minder of geen. Antwoord ALLEEN met JSON in eenvoudig Nederlands: "
+        '{"keuzes":[{"id":"...","waarom":"één korte zin"}],"tip":"optioneel één korte zin, bv. wat hij zou kunnen kopen als niets past, anders null"}',
+        max_tokens=600)
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        raise ValueError("geen JSON")
+    res = json.loads(m.group(0))
+    ids = {w["id"] for w in ws}
+    keuzes = [k for k in (res.get("keuzes") or []) if isinstance(k, dict) and k.get("id") in ids][:2]
+    return {"keuzes": keuzes, "tip": res.get("tip") or None}
+
+
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     server_version = "Wijnboek/1.0"
@@ -497,6 +532,17 @@ class Handler(BaseHTTPRequestHandler):
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
             return self.send_json(recognise(self.body()))
+        if p == "zoek" and method == "POST":
+            if not client:
+                return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            vraag = str(self.body().get("vraag", "")).strip()
+            if not vraag:
+                return self.send_json({"fout": "Typ eerst wat je zoekt"}, 400)
+            try:
+                return self.send_json(zoek(user, vraag))
+            except Exception as e:
+                print("Zoeken mislukt:", e, flush=True)
+                return self.send_json({"fout": "Zoeken lukte niet. Probeer het nog eens."}, 502)
         if p == "advice" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)

@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.9.0
+- Onderin op Wijnen tikken brengt je altijd terug naar de lijst, ook als je in een wijn zit.
+- Aantal flessen (bij In huis) met − en +, standaard 1. Staat nu direct onder de status.
+- Alcohol met − en + per 0,5; nieuwe wijnen beginnen op 12,5.
+- Extra filters: Rood, Wit, < €6, €6–10, €10+ (te combineren met Alle/Geproefd/In huis/Wenslijst).
+- Onder Smaak: "Vraag het je wijnboek". Typ bijv. "ik zoek rood dat bij pizza past" en je krijgt de 2 best passende wijnen uit je eigen wijnboek (voorrang voor wat je in huis hebt).
+
 ## 1.8.2
 - De vier filterknoppen (Alle, Geproefd, In huis, Wenslijst) passen nu op één regel.
 
