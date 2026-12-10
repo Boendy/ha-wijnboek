@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.4
+- Status (Alle / Geproefd / In huis / Wenslijst) staat weer als knoppen op de voorpagina, op één regel; niet meer in het filtermenu.
+
 ## 1.19.3
 - Filter Status past nu op één regel.
 

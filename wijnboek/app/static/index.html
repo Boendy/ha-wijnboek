@@ -71,7 +71,7 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .bottles svg{width:9px;height:18px;fill:currentColor}.bottles b{font-size:16px;font-weight:800;display:inline;line-height:1.2;color:inherit}
 .score.star{font-size:20px;letter-spacing:-.02em}
 .score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
-.chips{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;margin:12px 0}
+.chips{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;margin:-4px 0 14px}
 .chips button{min-height:46px;padding:6px 8px;font-size:15px;white-space:nowrap;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
 .stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}.stepper button{min-height:56px;padding:0;font-size:28px;font-weight:900}.stepper input{text-align:center;font-size:22px;font-weight:800}
 .chips.sub{grid-template-columns:repeat(5,1fr);margin-top:-4px}.chips.sub button{font-size:14px;padding:4px 2px;min-height:40px}
@@ -148,6 +148,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 
 <section class="view" id="v-wijnen">
   <div class="searchRow"><input id="q" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken"><button type="button" class="sec filterBtn" id="fltOwn" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltOwnN"></span></button></div>
+  <div class="chips" id="statChips" role="group" aria-label="Status"><button type="button" data-st="" aria-pressed="true">Alle</button><button type="button" data-st="gedronken" aria-pressed="false">Geproefd</button><button type="button" data-st="kelder" aria-pressed="false">In huis</button><button type="button" data-st="wens" aria-pressed="false">Wenslijst</button></div>
   <div class="active" id="actOwn"></div>
   <div id="list"></div>
 </section>
@@ -339,6 +340,7 @@ function renderList(){
   if(q)ws=ws.filter(w=>[w.naam,w.producent,w.land,w.streek,w.kleur,(w.druiven||[]).join(' '),w.jaargang].join(' ').toLowerCase().includes(q));
   ws.sort((a,b)=>(b.bijgewerkt||0)-(a.bijgewerkt||0));
   showActive(true);
+  document.querySelectorAll('#statChips [data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===(st||'')));
   $('#list').innerHTML=ws.length?ws.map(line).join(''):`<div class="empty"><p>${wines.some(w=>!w.verwijderd)?'Geen wijnen gevonden.':'Nog geen wijnen. Tik op <b>Toevoegen</b> om je eerste fles vast te leggen.'}</p></div>`;
 }
 $('#q').addEventListener('input',renderList);
@@ -357,7 +359,7 @@ function fGroup(title,key,opts,cls=''){return `<div class="fgroup"><b>${title}</
 function renderFlt(){
   const own=fltTarget==='own';
   $('#fltBody').innerHTML=`<h3 style="margin-top:0">Filters</h3>`+
-    (own?fGroup('Status','status',[['','Alle'],['gedronken','Geproefd'],['kelder','In huis'],['wens','Wenslijst']],'een'):
+    (own?'':
       `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Alleen te koop in Nederland</label>`)+
     fGroup('Soort','kleur',[['','Alle'],...SOORTEN.map(x=>[x,x])])+
     fGroup('Prijs','prijs',[['','Alle'],...PRIJZEN])+
@@ -367,15 +369,16 @@ function renderFlt(){
 function openFlt(t){fltTarget=t;fltDraft={...(t==='own'?ownF:grpF)};renderFlt();$('#fltSheet').style.display='flex'}
 $('#fltBody').onclick=e=>{const b=e.target.closest('[data-fk]');if(!b)return;fltDraft[b.dataset.fk]=b.dataset.fv;renderFlt()};
 $('#fltApply').onclick=()=>{Object.assign(fltTarget==='own'?ownF:grpF,fltDraft);$('#fltSheet').style.display='none';fltTarget==='own'?renderList():renderGroep()};
-$('#fltClear').onclick=()=>{fltDraft=fltTarget==='own'?{status:'',kleur:'',prijs:'',winkel:''}:{kleur:'',prijs:'',winkel:'',nl:true};renderFlt()};
+$('#fltClear').onclick=()=>{fltDraft=fltTarget==='own'?{status:ownF.status,kleur:'',prijs:'',winkel:''}:{kleur:'',prijs:'',winkel:'',nl:true};renderFlt()};
 $('#fltSheet').onclick=e=>{if(e.target.id==='fltSheet')$('#fltSheet').style.display='none'};
 $('#fltOwn').onclick=()=>openFlt('own');$('#fltGrp').onclick=()=>openFlt('grp');
 function activeChips(f,own){const l=[];
-  if(own&&f.status)l.push(['status',STAT[f.status]]);if(!own&&!f.nl)l.push(['nl','Ook buitenland']);
+  if(!own&&!f.nl)l.push(['nl','Ook buitenland']);
   if(f.kleur)l.push(['kleur',f.kleur]);if(f.prijs)l.push(['prijs',PRIJZEN.find(p=>p[0]===f.prijs)[1]]);if(f.winkel)l.push(['winkel',f.winkel]);return l}
 function showActive(own){const f=own?ownF:grpF,l=activeChips(f,own),id=own?'Own':'Grp';
   $('#act'+id).innerHTML=l.map(([k,t])=>`<button class="sec" data-rm="${k}" aria-label="Filter ${esc(t)} weghalen">${esc(t)} ✕</button>`).join('');
   $('#flt'+id).classList.toggle('on',l.length>0);$('#flt'+id+'N').textContent=l.length||''}
+$('#statChips').onclick=e=>{const b=e.target.closest('[data-st]');if(b){ownF.status=b.dataset.st;renderList()}};
 $('#actOwn').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){ownF[b.dataset.rm]='';renderList()}};
 $('#actGrp').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){if(b.dataset.rm==='nl')grpF.nl=true;else grpF[b.dataset.rm]='';renderGroep()}};
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-share]');if(t){e.stopPropagation();const w=wines.find(x=>x.id===t.dataset.share);if(!w)return;t.disabled=true;const on=!w.gedeeld;if(await save({...w,gedeeld:on},on?'favoriet gemaakt':'geen favoriet meer'))toast(on?'Favoriet! Je vrienden zien dit':'Geen favoriet meer');t.disabled=false;return}
