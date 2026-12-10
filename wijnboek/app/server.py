@@ -157,10 +157,10 @@ LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het we
 
 
 # ---------------------------------------------------------------- groepsboek (anoniem)
-WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Hoogvliet"]
+WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Hoogvliet", "Hema"]
 _WINKEL_HINTS = [("albert", "Albert Heijn"), ("ah", "Albert Heijn"), ("jumbo", "Jumbo"), ("gall", "Gall & Gall"),
                  ("lidl", "Lidl"), ("aldi", "Aldi"), ("plus", "Plus"), ("dirk", "Dirk"), ("buitenland", "Buitenland"),
-                 ("hoogvliet", "Hoogvliet"), ("slijter", "Anders"), ("wijnhandel", "Anders"), ("wijnkoper", "Anders"),
+                 ("hoogvliet", "Hoogvliet"), ("hema", "Hema"), ("slijter", "Anders"), ("wijnhandel", "Anders"), ("wijnkoper", "Anders"),
                  ("wijnwinkel", "Anders")]
 
 

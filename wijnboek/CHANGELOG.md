@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.16.0
+- Hema toegevoegd aan de winkels.
+- Kies je "Anders" bij Gekocht bij, dan kun je zelf de naam van de winkel invullen.
+
 ## 1.15.5
 - Herstel: de grote +-knop onderin was te smal geworden, waardoor het woord "Toevoegen" erachter uitstak.
 
