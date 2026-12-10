@@ -291,7 +291,7 @@ const tasted=w=>w.status==='gedronken'||!!w.geproefd;
 let ai=false,profileName='',eigenaar=false;
 let wines=[],logs=[],tops=[],meta={},filter='alle',editId=null,cur={},detailId=null,loaded=false;
 
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
 function ask(t,yes='Ja',no='Nee'){return new Promise(res=>{$('#mText').textContent=t;$('#mYes').textContent=yes;$('#mNo').textContent=no;$('#modal').style.display='flex';$('#mYes').onclick=()=>{$('#modal').style.display='none';res(true)};$('#mNo').onclick=()=>{$('#modal').style.display='none';res(false)}})}
 function status(t){const e=$('#status');e.style.display=t?'block':'none';e.textContent=t||''}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -472,7 +472,10 @@ $('#psNo').onclick=()=>sheet(false);
 $('#psNew').onclick=()=>{sheet(false);$('#file2').click()};
 $('#psDel').onclick=()=>{sheet(false);delete cur.foto;showPhoto();autosave(true)};
 $('#photoSheet').onclick=e=>{if(e.target.id==='photoSheet')sheet(false)};
-$('#file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const img=await loadImg(f);cur.foto=toCanvas(img,420).toDataURL('image/jpeg',.65);showPhoto();autosave(true)}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
+$('#file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let img,foto;
+  try{img=await loadImg(f);foto=toCanvas(img,420).toDataURL('image/jpeg',.65)}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.');return}
+  if(ai){toast('Foto controleren…');try{await api('checkfoto',{method:'POST',body:{image:foto}})}catch(err){if(err.geenWijn){toast(err.message,6000);return}}}
+  cur.foto=foto;showPhoto();autosave(true)};
 function openEdit(w){editId=w.id;setTimeout(()=>{$('#aiNote').innerHTML=w.bron&&w.bronStatus==='actief'?`<div class="note">De gegevens van deze wijn komen van <b>${esc(w.bronNaam)}</b> en worden automatisch bijgewerkt. Pas je zelf iets aan bij naam, foto of de andere gegevens, dan wordt de koppeling verbroken. Je sterren en notitie kun je gewoon aanpassen.</div>`:''},0);document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-toevoegen'));$('#aiNote').innerHTML='';fill(w,'Wijn aanpassen');scrollTo(0,0)}
 $('#btnHand').onclick=()=>{$('#aiNote').innerHTML='';fill({naam:$('#zoek').value.trim()},'Nieuwe wijn')};
 $('#btnCancel').onclick=()=>{const wasEdit=editId;editId=null;if(wasEdit){detailId=wasEdit;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderDetail()}else resetAdd()};
@@ -584,7 +587,7 @@ $('#form').addEventListener('submit',async e=>{
 async function api(path,opts={}){
   const r=await fetch('api/'+path,{method:opts.method||'GET',headers:opts.body?{'Content-Type':'application/json'}:{},body:opts.body?JSON.stringify(opts.body):undefined,credentials:'same-origin'});
   let j=null;try{j=await r.json()}catch{}
-  if(!r.ok)throw {code:r.status,message:(j&&j.fout)||'Er ging iets mis'};
+  if(!r.ok)throw {code:r.status,message:(j&&j.fout)||'Er ging iets mis',geenWijn:!!(j&&j.geenWijn)};
   return j;
 }
 async function reload(){
@@ -608,6 +611,7 @@ async function recognise(body){
     $('#aiNote').innerHTML=`<div class="note">Automatisch ingevuld${j.zekerheid==='laag'?', maar <b>niet zeker</b>':''}. Klopt iets niet? Pas het gerust aan onder <b>Meer gegevens</b>.</div>`;
     fill(w,'Nieuwe wijn');
   }catch(err){
+    if(err.geenWijn){resetAdd();toast(err.message,6000);return}
     $('#aiNote').innerHTML=`<div class="note">${esc(err.message||'Opzoeken lukte niet.')} Vul de gegevens zelf in.</div>`;
     fill({naam:body.text||'',foto:cur.foto},'Nieuwe wijn');
   }

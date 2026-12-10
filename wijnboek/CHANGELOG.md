@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.0
+- Alleen foto's van wijnflessen: bij scannen controleert de herkenning dit (geen extra kosten); bij een foto vervangen doet een goedkope snelle check dat. Geen wijn? Dan een melding en de foto wordt niet opgeslagen.
+
 ## 1.18.0
 - Vrienden is niet meer anoniem: bij Aanraders zie je wie een wijn proefde. Tik op een wijn voor reviews (naam, sterren, notitie, datum).
 - Het proost-icoon betekent nu Favoriet: je echte aanraders. Die staan bovenaan en zijn gemarkeerd.

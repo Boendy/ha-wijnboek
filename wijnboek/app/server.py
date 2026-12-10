@@ -30,6 +30,8 @@ PORT = int(os.environ.get("WIJN_PORT", "8099"))
 DEV_USER = os.environ.get("WIJN_DEV_USER")  # alleen voor lokaal testen
 INGRESS_IP = "172.30.32.2"
 MODEL = "claude-opus-5-5"
+CHECK_MODEL = "claude-haiku-5-5"  # goedkope controle of een foto een wijnfles is
+GEEN_WIJN = "Dit lijkt geen foto van een wijnfles. Maak een foto van de fles of het etiket."
 MAX_BODY = 12 * 1024 * 1024
 
 
@@ -416,7 +418,7 @@ def daily_backup_loop():
 
 # ---------------------------------------------------------------- Claude
 RECOGNISE = """Je bent een ervaren sommelier. Identificeer de wijn zo precies mogelijk. Antwoord ALLEEN met JSON, in het Nederlands, met deze velden (gebruik null als je het niet weet, verzin niets):
-{"naam": string, "producent": string|null, "jaargang": number|null, "land": string|null, "streek": string|null, "appellatie": string|null, "druiven": string[], "kleur": "Rood"|"Wit"|"Rosé"|"Mousserend"|"Dessert"|"Versterkt"|null, "alcohol": number|null, "profiel": {"body":1-5,"zuur":1-5,"zoet":1-5,"tannine":1-5,"eik":1-5} (typisch voor deze wijn), "drinkVan": jaartal|null, "drinkTot": jaartal|null, "info": "2 tot 4 korte zinnen over de streek, de druif en de stijl, voor een beginner", "zekerheid": "hoog"|"midden"|"laag"}"""
+{"naam": string, "producent": string|null, "jaargang": number|null, "land": string|null, "streek": string|null, "appellatie": string|null, "druiven": string[], "kleur": "Rood"|"Wit"|"Rosé"|"Mousserend"|"Dessert"|"Versterkt"|null, "alcohol": number|null, "profiel": {"body":1-5,"zuur":1-5,"zoet":1-5,"tannine":1-5,"eik":1-5} (typisch voor deze wijn), "drinkVan": jaartal|null, "drinkTot": jaartal|null, "info": "2 tot 4 korte zinnen over de streek, de druif en de stijl, voor een beginner", "zekerheid": "hoog"|"midden"|"laag", "isWijn": true|false (false als de foto geen wijnfles of wijnetiket toont, bijv. een auto, kamer, persoon of ander drankje)}"""
 
 
 def ask_claude(content, max_tokens=4000):
@@ -431,6 +433,23 @@ def ask_claude(content, max_tokens=4000):
     if resp.stop_reason == "refusal":
         raise ValueError("geweigerd")
     return "".join(b.text for b in resp.content if b.type == "text")
+
+
+def is_wijn_foto(data_url):
+    """Snelle, goedkope check (klein plaatje, 1 woord antwoord). Bij twijfel of fout: toestaan."""
+    try:
+        data = str(data_url).split(",", 1)[-1]
+        resp = client.messages.create(
+            model=CHECK_MODEL, max_tokens=5,
+            messages=[{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}},
+                {"type": "text", "text": "Staat op deze foto een wijnfles, wijnetiket of wijnglas? Antwoord alleen met ja of nee."}]}],
+        )
+        antwoord = "".join(b.text for b in resp.content if b.type == "text").strip().lower()
+        return not antwoord.startswith("nee")
+    except Exception as e:
+        print("Fotocheck mislukt (toegestaan):", e, flush=True)
+        return True
 
 
 def recognise(body):
@@ -726,7 +745,16 @@ class Handler(BaseHTTPRequestHandler):
         if p == "recognize" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
-            return self.send_json(recognise(self.body()))
+            res = recognise(self.body())
+            if res.get("isWijn") is False:
+                return self.send_json({"fout": GEEN_WIJN, "geenWijn": True}, 422)
+            return self.send_json(res)
+        if p == "checkfoto" and method == "POST":
+            if not client:
+                return self.send_json({"ok": True})
+            if not is_wijn_foto(self.body().get("image", "")):
+                return self.send_json({"fout": GEEN_WIJN, "geenWijn": True}, 422)
+            return self.send_json({"ok": True})
         if p == "zoek" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
