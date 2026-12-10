@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.4
+- Blokjes bij Aanraders en Tips even groot als op de Wijnen-pagina; prijs netjes als € 21,30.
+
 ## 1.15.3
 - "Onbekend" is nu een geldige keuze bij Gekocht bij en staat onderaan de lijst. Bovenaan staat "Kies een winkel".
 
