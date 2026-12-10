@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.0
+- Vlaggetje van het land met streek en soort wijn op elke wijnkaart (ook bij vrienden en Aanraders), bijv. 🇪🇸 Rioja · Rood.
+
 ## 1.14.1
 - "Vraag het Kurk" kan nu 2 keer per dag; advies onder Smaak blijft 1 keer per dag.
 
