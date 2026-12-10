@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.5
+- Herstel: de grote +-knop onderin was te smal geworden, waardoor het woord "Toevoegen" erachter uitstak.
+
 ## 1.15.4
 - Blokjes bij Aanraders en Tips even groot als op de Wijnen-pagina; prijs netjes als € 21,30.
 
