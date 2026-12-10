@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.10.1
+- Aanmeldpagina: knop "Naar het inlogscherm" na het aanmelden, en een knop "Ik heb al toegang: inloggen".
+
 ## 1.10.0
 - Openbare aanmeldpagina op /aanmelden: nieuwe mensen vullen naam en e-mailadres in (met bescherming tegen spam).
 - Je krijgt een Telegram-melding bij elke nieuwe aanmelding.

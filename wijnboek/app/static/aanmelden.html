@@ -27,6 +27,8 @@ button:disabled{opacity:.5}
 .err{color:#b3261e;font-weight:700;min-height:1.5em;margin:10px 0 0}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
 a{color:var(--wine);font-weight:800}
+.btn{display:flex;align-items:center;justify-content:center;min-height:60px;margin-top:20px;border-radius:14px;border:2px solid var(--wine);background:var(--wine);color:#fff;text-decoration:none;font-size:20px}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--line);font-size:18px}
 </style>
 </head>
 <body>
@@ -41,12 +43,13 @@ a{color:var(--wine);font-weight:800}
     <div class="hp" aria-hidden="true"><label for="website">Laat leeg</label><input id="website" tabindex="-1" autocomplete="off"></div>
     <p class="err" id="err" role="alert"></p>
     <button id="btn">Aanmelden</button>
-    <p class="hint" style="margin-top:18px">Heb je al toegang? <a href="/">Ga naar het wijnboek</a></p>
+    <a class="btn sec" href="/" style="margin-top:14px">Ik heb al toegang: inloggen</a>
   </form>
   <div id="ok" class="card" style="display:none" role="status">
     <h2>Bedankt!</h2>
     <p style="margin:0">Je aanmelding is binnen. Zodra je toegang hebt, hoor je het. Daarna open je <b id="site"></b> en log je in met <b id="mail"></b>.</p>
   </div>
+  <a class="btn" id="naarLogin" href="/" style="display:none">Naar het inlogscherm</a>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -61,7 +64,7 @@ $('#f').onsubmit=async e=>{
     const r=await fetch('/aanmelden/verstuur',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({naam,email,bericht:$('#bericht').value.trim(),website:$('#website').value})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.fout||'Aanmelden lukte niet. Probeer het later nog eens.');
-    $('#mail').textContent=email;$('#f').style.display='none';$('#ok').style.display='block';
+    $('#mail').textContent=email;$('#f').style.display='none';$('#ok').style.display='block';$('#naarLogin').style.display='flex';
   }catch(err){$('#err').textContent=err.message;$('#btn').disabled=false}
 };
 </script>
