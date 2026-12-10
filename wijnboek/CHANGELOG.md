@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.1
+- Winkel "Wijnhandel NL" vervangen door Hoogvliet. Oude wijnhandel-invoer telt nu als "Anders".
+
 ## 1.15.0
 - Vlaggetje van het land met streek en soort wijn op elke wijnkaart (ook bij vrienden en Aanraders), bijv. 🇪🇸 Rioja · Rood.
 

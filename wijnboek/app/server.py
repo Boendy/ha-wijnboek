@@ -157,11 +157,11 @@ LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het we
 
 
 # ---------------------------------------------------------------- groepsboek (anoniem)
-WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Wijnhandel NL"]
+WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Hoogvliet"]
 _WINKEL_HINTS = [("albert", "Albert Heijn"), ("ah", "Albert Heijn"), ("jumbo", "Jumbo"), ("gall", "Gall & Gall"),
                  ("lidl", "Lidl"), ("aldi", "Aldi"), ("plus", "Plus"), ("dirk", "Dirk"), ("buitenland", "Buitenland"),
-                 ("slijter", "Wijnhandel NL"), ("wijnhandel", "Wijnhandel NL"), ("wijnkoper", "Wijnhandel NL"),
-                 ("wijnkoperij", "Wijnhandel NL"), ("wijnwinkel", "Wijnhandel NL")]
+                 ("hoogvliet", "Hoogvliet"), ("slijter", "Anders"), ("wijnhandel", "Anders"), ("wijnkoper", "Anders"),
+                 ("wijnwinkel", "Anders")]
 
 
 def norm_winkel(v):
