@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.17.0
+- Slimme naamherkenning zonder AI: jaartal, accenten, kleine woorden en een tikfout tellen niet mee; Tinto/Blanco, Reserva/Gran Reserva e.d. blijven verschillend.
+- Lijkt een wijn op een die je al hebt, dan vraagt de app of je hem toch wilt toevoegen.
+- Nieuwe fles van een wijn die je al hebt: de app biedt aan de flessen erbij te tellen (of hem weer in huis te zetten).
+- Aanraders: dezelfde wijn met net iets andere schrijfwijze telt als één wijn.
+
 ## 1.16.1
 - Herstel: een wijn die je al op je lijst had (bijv. via Aanraders) kon via Tips van vrienden nog een keer worden toegevoegd. Nu wordt op naam gecontroleerd.
 

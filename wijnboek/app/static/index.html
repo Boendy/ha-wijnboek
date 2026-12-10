@@ -562,6 +562,17 @@ $('#form').addEventListener('submit',async e=>{
   if(w.status!=='wens'&&(!w.prijs||!w.winkel)){markReq();toast('Vul de prijs in en waar je hem kocht');$('#buyRow').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(!w.naam){toast('Vul een naam in');return}
   const isNew=!editId;w.id=editId||newId();
+  if(isNew){const lk=lijktOp(w.naam);if(lk){const m=lk.w,nf=parseInt(m.flessen)||0,erbij=parseInt(w.flessen)||1;
+    if(w.status==='kelder'){
+      const q=m.status==='kelder'?`Je hebt ${m.naam} al in huis (${nf} fles${nf===1?'':'sen'}). ${erbij===1?'Eén fles':erbij+' flessen'} erbij?`
+        :m.status==='wens'?`${m.naam} staat op je wenslijst. Wil je hem verplaatsen naar In huis?`:`Je hebt ${m.naam} al eerder geproefd. Weer in huis zetten?`;
+      if(await ask(q,'Ja','Nee, nieuwe wijn')){
+        const u={...m,status:'kelder',flessen:(m.status==='kelder'?nf:0)+erbij};if(m.status==='gedronken')u.geproefd=true;
+        if(!m.prijs&&w.prijs)u.prijs=w.prijs;if(!m.winkel&&w.winkel)u.winkel=w.winkel;
+        const ok=await save(u,m.status==='kelder'?'fles erbij':'weer in huis');if(!ok)return;toast(m.status==='kelder'?'Fles erbij gezet':'Staat weer in huis');
+        editId=null;const nw=wines.find(x=>x.id===m.id);if(nw)openLive(nw);return}
+    }else if(!await ask(`Dit lijkt op ${m.naam}, die je al hebt. Toch een nieuwe wijn maken?`,'Ja, nieuwe wijn','Nee, open bestaande')){editId=null;const nw=wines.find(x=>x.id===m.id);if(nw)openLive(nw);return}
+  }}
   if(isNew&&w.status==='gedronken')w.geproefdOp=today();
   const ok=await save(w,isNew?'toegevoegd':'gewijzigd');
   if(!ok)return;w.id=ok.id;
@@ -753,7 +764,7 @@ async function advise(ws,b){
 }
 
 /* ---------- vrienden ---------- */
-function hasTip(w){const k=normName(w.naam);return wines.some(x=>!x.verwijderd&&(x.bron===w.bronId||(k&&normName(x.naam)===k)))}
+function hasTip(w){if(wines.some(x=>!x.verwijderd&&x.bron===w.bronId))return true;const r=lijktOp(w.naam);return !!(r&&r.m===2)}
 function fline(w,ti,i){
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sub=[w.cijfer?starTxt(w.cijfer):'',herkomst(w)].filter(Boolean).join(' · ');
@@ -762,6 +773,7 @@ function fline(w,ti,i){
 }
 async function addTip(ti,i){
   const t=tops[ti];const w=t&&t.wijnen[i];if(!w||hasTip(w))return false;
+  const lk=lijktOp(w.naam);if(lk&&!await ask(`Dit lijkt op ${lk.w.naam}, die je al hebt. Toch toevoegen?`,'Toch toevoegen','Nee'))return false;
   const n={id:newId(),status:'wens',notitie:'Tip van '+t.naam,bron:w.bronId};
   for(const k of ['naam','producent','land','streek','appellatie','kleur','info','foto','winkel'])if(w[k])n[k]=String(w[k]);
   for(const k of ['jaargang','alcohol','drinkVan','drinkTot','prijs'])if(w[k])n[k]=w[k];
@@ -773,8 +785,23 @@ async function addTip(ti,i){
 let vTab='groep',groepData=null;
 $('#vSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;vTab=b.dataset.v;setSeg('#vSeg',vTab);$('#vGroep').style.display=vTab==='groep'?'block':'none';$('#vTips').style.display=vTab==='tips'?'block':'none';renderFriends()};
 $('#gq').addEventListener('input',()=>renderGroep());
-const inMine=g=>wines.some(x=>!x.verwijderd&&normName(x.naam)===g.key);
+const inMine=g=>{const r=lijktOp(g.naam);return !!(r&&r.m===2)};
 function normName(n){return String(n||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+/* Slim vergelijken van wijnnamen, zonder AI. */
+const STOP=new Set('de la le les el los las del di du des der die das den the of and et y e wine wijn vin vino wein chateau domaine bodega bodegas tenuta weingut'.split(' '));
+const STIJL=new Set('tinto blanco rosado rouge blanc rose rosso bianco rosato red white brut sec demi doux dry trocken halbtrocken feinherb crianza reserva gran riserva reserve superiore classico nature extra sweet zoet droog'.split(' '));
+function nameTok(n){return normName(n).split(' ').filter(t=>t&&!STOP.has(t)&&!/^(19|20)\d\d$/.test(t))}
+function lev1(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
+/* 2 = zelfde wijn, 1 = lijkt erop, 0 = anders */
+function nameMatch(a,b){const A=nameTok(a),B=nameTok(b);if(!A.length||!B.length)return 0;
+  const sa=A.filter(t=>STIJL.has(t)).sort().join(' '),sb=B.filter(t=>STIJL.has(t)).sort().join(' ');
+  if(sa&&sb&&sa!==sb)return 0;
+  const hit=(x,Y)=>Y.some(y=>lev1(x,y));const ia=A.filter(x=>hit(x,B)).length,ib=B.filter(y=>hit(y,A)).length;
+  if(ia===A.length&&ib===B.length&&sa===sb)return 2;
+  const small=Math.min(A.length,B.length),inter=Math.min(ia,ib);
+  return small>=2&&inter/small>=.75?1:0}
+function lijktOp(naam,skipId){let best=null,bs=0;for(const x of wines){if(x.verwijderd||x.id===skipId)continue;const m=nameMatch(naam,x.naam);if(m>bs){bs=m;best=x}}return best?{w:best,m:bs}:null}
 function renderGroep(){
   if(!groepData){$('#groep').innerHTML='<p class="hint">Laden…</p>';return}
   const q=$('#gq').value.trim().toLowerCase();
@@ -790,6 +817,7 @@ function renderGroep(){
    :`<div class="empty"><p>${groepData.length?'Geen wijnen gevonden met deze filters.':'Nog geen geproefde wijnen in de groep.'}</p></div>`;
 }
 $('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');if(!b)return;const g=groepData.find(x=>x.key===b.dataset.gadd);if(!g||inMine(g)){renderGroep();return}b.disabled=true;
+  const lk=lijktOp(g.naam);if(lk&&!await ask(`Dit lijkt op ${lk.w.naam}, die je al hebt. Toch toevoegen?`,'Toch toevoegen','Nee')){b.disabled=false;return}
   const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+g.aantal+'×, gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
   for(const k of ['naam','producent','land','streek','kleur','info','foto'])if(g[k])n[k]=String(g[k]);
   n.druiven=(g.druiven||[]).map(String);if(g.prijs)n.prijs=g.prijs;const nl=(g.winkels||[]).find(x=>x!=='Buitenland');if(nl)n.winkel=nl;

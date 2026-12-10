@@ -182,6 +182,52 @@ def name_key(w):
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
+_STOP = set("de la le les el los las del di du des der die das den the of and et y e wine wijn vin vino wein chateau domaine bodega bodegas tenuta weingut".split())
+_STIJL = set("tinto blanco rosado rouge blanc rose rosso bianco rosato red white brut sec demi doux dry trocken halbtrocken feinherb crianza reserva gran riserva reserve superiore classico nature extra sweet zoet droog".split())
+
+
+def name_tok(naam):
+    return [t for t in name_key({"naam": naam}).split() if t not in _STOP and not re.fullmatch(r"(19|20)\d\d", t)]
+
+
+def _lev1(a, b):
+    if a == b:
+        return True
+    if min(len(a), len(b)) < 5 or abs(len(a) - len(b)) > 1:
+        return False
+    i = j = d = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            i += 1; j += 1; continue
+        d += 1
+        if d > 1:
+            return False
+        if len(a) > len(b):
+            i += 1
+        elif len(b) > len(a):
+            j += 1
+        else:
+            i += 1; j += 1
+    return d + (len(a) - i) + (len(b) - j) <= 1
+
+
+def name_match(a, b):
+    """2 = zelfde wijn, 1 = lijkt erop, 0 = anders (zelfde regels als in de app)."""
+    A, B = name_tok(a), name_tok(b)
+    if not A or not B:
+        return 0
+    sa = " ".join(sorted(t for t in A if t in _STIJL))
+    sb = " ".join(sorted(t for t in B if t in _STIJL))
+    if sa and sb and sa != sb:
+        return 0
+    ia = sum(1 for x in A if any(_lev1(x, y) for y in B))
+    ib = sum(1 for y in B if any(_lev1(y, x) for x in A))
+    if ia == len(A) and ib == len(B) and sa == sb:
+        return 2
+    small = min(len(A), len(B))
+    return 1 if small >= 2 and min(ia, ib) / small >= 0.75 else 0
+
+
 def groep():
     """Alle geproefde wijnen met cijfer van iedereen die meedoet, anoniem samengevoegd per wijnnaam."""
     meedoen = {r["user"]: json.loads(r["meta"] or "{}").get("groep", True) for r in q("SELECT user, meta FROM profiles")}
@@ -195,6 +241,9 @@ def groep():
         k = name_key(w)
         if not k:
             continue
+        # Net iets anders geschreven? Dan bij dezelfde wijn optellen.
+        if k not in groups:
+            k = next((gk for gk, gg in groups.items() if name_match(w.get("naam"), gg["w"][0].get("naam")) == 2), k)
         g = groups.setdefault(k, {"users": {}, "w": []})
         g["users"].setdefault(r["user"], []).append(float(w["cijfer"]))
         g["w"].append(w)
