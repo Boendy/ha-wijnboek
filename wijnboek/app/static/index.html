@@ -6,30 +6,31 @@
 <title>Mijn wijnboek</title>
 <meta name="description" content="Persoonlijk wijnboek voor de telefoon. Fotografeer een etiket of typ een naam, en de wijn wordt herkend met land, streek, druiven en jaargang. Geef een cijfer en een notitie, zie welke wijnen en druiven je het lekkerst vindt en deel je topwijnen met vrienden. Met prullenbak, logboek en backup.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#6d1530">
+<meta name="theme-color" content="#141112">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wijnboek">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, rustig, groot en duidelijk; een persoonlijk kelderboek, geen techniek
-   IDEA: een wijnkelderboekje met etiketkaarten, elke fles een kaart
-   PICTURE: de lijst met etiketfoto's en grote cijferbadges is zelf het beeld
-   COLOUR and TYPE: diep bordeaux #6d1530 als vlak, wit papier, messing #b8892b accent; DM Serif Display titels, Manrope tekst 18px
-   LAYOUT: één kolom, max 720px, vaste onderbalk met vijf grote tabbladen */
+/* VOICE: stoer en helder, groot en duidelijk; een persoonlijk kelderboek, geen techniek
+   IDEA: het B-logo met fles: hoekige zwarte vormen op wijnrood
+   PICTURE: de lijst met etiketfoto's en rode cijferbadges is zelf het beeld
+   COLOUR and TYPE: wijnrood #b03242 en bijna-zwart #141112 uit het logo, wit papier; Archivo 900 titels, Archivo tekst 18px
+   LAYOUT: één kolom, max 720px, zwarte kop met logo, vaste onderbalk met vijf grote tabbladen */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#16090d);--card:light-dark(#faf6f4,#22121a);--ink:light-dark(#1d1014,#f6ecef);--mute:light-dark(#6b5a60,#b9a5ac);
---wine:light-dark(#6d1530,#8e2445);--wineink:#fff;--brass:light-dark(#8a6416,#d9ad4f);--line:light-dark(#e7dcdf,#3a2530);--ok:light-dark(#2d6a3e,#7fc896)}
+--bg:light-dark(#ffffff,#141112);--card:light-dark(#f7f3f3,#211b1c);--ink:light-dark(#141112,#f5efef);--mute:light-dark(#62585a,#b3a7a9);
+--wine:#b03242;--wineink:#fff;--black:#141112;--brass:light-dark(#141112,#e9707f);--line:light-dark(#e6dcdd,#3a3133);--ok:light-dark(#2d6a3e,#7fc896)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
-h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.1;margin:0 0 12px;text-wrap:balance}
-h1{font-size:34px}h2{font-size:28px}h3{font-size:22px}
-header{background:var(--wine);color:var(--wineink);padding:18px max(4vw,16px) 22px}
-header h1{margin:0}header p{margin:4px 0 0;opacity:.85;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:900;letter-spacing:-.01em;line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h1{font-size:30px}h2{font-size:27px}h3{font-size:21px}
+header{background:var(--black);color:#fff;padding:16px max(4vw,16px);display:flex;align-items:center;gap:16px;border-bottom:6px solid var(--wine)}
+header img{width:60px;height:60px;border-radius:12px;flex:none}
+header h1{margin:0}header p{margin:2px 0 0;opacity:.8;font-size:16px}
 main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px)}
 .view{display:none}.view.on{display:block}
 button,.btn{font:inherit;font-weight:800;min-height:56px;padding:12px 20px;border-radius:14px;border:2px solid var(--wine);background:var(--wine);color:var(--wineink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
@@ -48,12 +49,12 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .big svg{width:36px;height:36px;flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
 .wine{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px;margin:0 0 12px;min-height:100px;font-weight:400}
-.thumb{width:76px;height:96px;border-radius:10px;object-fit:cover;background:var(--wine);display:block}
-.ph{width:76px;height:96px;border-radius:10px;background:linear-gradient(160deg,var(--wine),#2a0710);display:grid;place-items:center;color:#fff;font-family:"DM Serif Display",serif;font-size:30px}
+.thumb{width:76px;height:96px;border-radius:10px;object-fit:cover;background:var(--black);display:block}
+.ph{width:76px;height:96px;border-radius:10px;background:var(--black);border-left:8px solid var(--wine);display:grid;place-items:center;color:#fff;font-weight:900;font-size:30px}
 .wine b{display:block;font-size:19px;line-height:1.25}
 .wine small{display:block;color:var(--mute);font-size:16px;line-height:1.35}
-.score{font-family:"DM Serif Display",serif;font-size:30px;min-width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:3px solid var(--brass);color:var(--ink)}
-.score.none{font-size:16px;font-family:Manrope,sans-serif;color:var(--mute);border-color:var(--line)}
+.score{font-weight:900;font-size:26px;min-width:56px;height:56px;border-radius:12px;display:grid;place-items:center;background:var(--wine);color:#fff}
+.score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chips button{min-height:48px;padding:8px 16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
 .chips button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
@@ -71,13 +72,13 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-colum
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:800}
 nav.tabs a svg{width:28px;height:28px}
 nav.tabs a[aria-current=page]{color:var(--wine)}
-nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-radius:50%;width:48px;height:48px;display:grid;place-items:center}
+nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-radius:12px;width:48px;height:48px;display:grid;place-items:center}
 .bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:17px}
 .bar i{display:block;height:18px;border-radius:9px;background:var(--wine)}
 .bar span:last-child{text-align:right;font-weight:800;white-space:nowrap}
 .meter{position:relative;height:14px;border-radius:7px;background:var(--line)}
-.meter i{position:absolute;top:-5px;width:24px;height:24px;border-radius:50%;background:var(--wine);border:3px solid var(--bg);transform:translateX(-50%)}
-.note{background:light-dark(#fff7e6,#2b2210);border:1px solid var(--brass);border-radius:14px;padding:12px 16px;margin:12px 0;font-size:17px}
+.meter i{position:absolute;top:-5px;width:24px;height:24px;border-radius:6px;background:var(--wine);border:3px solid var(--bg);transform:translateX(-50%)}
+.note{background:light-dark(#fbeef0,#2a1a1d);border:1px solid var(--wine);border-radius:14px;padding:12px 16px;margin:12px 0;font-size:17px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-weight:800;z-index:9;max-width:90vw;display:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:8}
 .modal .card{max-width:440px;width:100%;background:var(--bg)}
@@ -91,7 +92,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 </style>
 </head>
 <body>
-<header><h1>Mijn wijnboek</h1><p id="sub">Ontdek wat jij lekker vindt</p></header>
+<header><img src="logo.png" alt=""><div><h1>Mijn wijnboek</h1><p id="sub">Ontdek wat jij lekker vindt</p></div></header>
 <main>
 <div id="status" class="note" style="display:none"></div>
 
