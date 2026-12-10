@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.4.0
+- Tips van vrienden blijven gekoppeld aan de wijn van je vriend: past die prijs, winkel, foto of een ander gegeven aan, dan ziet iedereen die hem op "Wil ik proberen" heeft dat vanzelf. Je eigen notitie en cijfer blijven van jou.
+- Pas je zelf een gegeven van zo'n tip aan, dan wordt de koppeling losgemaakt en blijft jouw versie staan.
+- Deelt je vriend de wijn niet meer (of gooit hij hem weg), dan houd je de laatste gegevens.
+- Bestaande tips worden automatisch gekoppeld (op naam en jaargang).
+- Bij topwijnen van vrienden staat nu een grote **+** om een wijn met één tik op je lijst te zetten; een vinkje laat zien dat hij er al op staat.
+
 ## 1.3.0
 - Notitie achteraf aanpassen met de knop "Notitie aanpassen" direct onder de notitie.
 - Ook bij "In huis" en "Wil ik proberen" kun je nu een notitie schrijven.

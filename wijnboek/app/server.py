@@ -4,6 +4,7 @@ Draait als Home Assistant-app. Gebruikers worden herkend via Cloudflare Access
 (e-mail uit de ondertekende JWT) of via Home Assistant ingress (eigenaar).
 """
 import base64
+import hashlib
 import json
 import os
 import re
@@ -122,6 +123,84 @@ def save_profile(user, name=None, meta=None):
         p["meta"].update(meta)
     q("INSERT OR REPLACE INTO profiles(user,name,meta) VALUES(?,?,?)", (user, p["name"], json.dumps(p["meta"], ensure_ascii=False)))
     return p
+
+
+# ---------------------------------------------------------------- tips van vrienden
+# Feitelijke gegevens die bij een tip meeverversen met de wijn van de vriend.
+# Cijfer, notitie, status en flessen blijven van de gebruiker zelf.
+FACT = ("naam", "producent", "jaargang", "land", "streek", "appellatie", "druiven", "kleur", "alcohol",
+        "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "foto")
+VOLATILE = ("bronStatus", "bronNaam")
+
+
+def uhash(u):
+    return hashlib.sha1(("wijnboek:" + u).encode()).hexdigest()[:12]
+
+
+def users_by_hash():
+    return {uhash(r["user"]): r["user"] for r in q("SELECT DISTINCT user FROM wines")}
+
+
+def bron_source(bron, cache):
+    """Geeft (eigenaar, wijn) van een gedeelde bron-wijn, of (eigenaar|None, None)."""
+    try:
+        h, wid = str(bron).split(":", 1)
+    except ValueError:
+        return None, None
+    if "users" not in cache:
+        cache["users"] = users_by_hash()
+    owner = cache["users"].get(h)
+    if not owner:
+        return None, None
+    src = get_wine(owner, wid)
+    if not src or src.get("verwijderd") or not src.get("gedeeld"):
+        return owner, None
+    return owner, src
+
+
+def display_name(u):
+    return profile(u)["name"] or u.split("@")[0]
+
+
+def linked_wines(user):
+    """Wijnen van de gebruiker, met tips bijgewerkt vanuit de wijn van de vriend."""
+    rows = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))]
+    cache = {}
+    tops = None
+    for w in rows:
+        # Oudere tips (van voor de koppeling) alsnog koppelen op naam en jaargang.
+        if "bron" not in w and w.get("status") == "wens" and str(w.get("notitie", "")).startswith("Tip van "):
+            if tops is None:
+                tops = [(r["user"], json.loads(r["data"])) for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,))]
+            for u, sw in tops:
+                if sw.get("gedeeld") and sw.get("naam") == w.get("naam") and str(sw.get("jaargang") or "") == str(w.get("jaargang") or ""):
+                    w["bron"] = f"{uhash(u)}:{sw['id']}"
+                    break
+            if not w.get("bron"):
+                w["bron"] = None  # één keer gezocht, niets gevonden
+                q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(w, ensure_ascii=False), user, w["id"]))
+        if not w.get("bron"):
+            continue
+        owner, src = bron_source(w["bron"], cache)
+        w["bronNaam"] = display_name(owner) if owner else "je vriend"
+        if not src:
+            w["bronStatus"] = "los"
+            continue
+        w["bronStatus"] = "actief"
+        changed = False
+        for k in FACT:
+            if src.get(k) != w.get(k):
+                if src.get(k) in (None, "", []):
+                    if k in w:
+                        w.pop(k)
+                        changed = True
+                else:
+                    w[k] = src[k]
+                    changed = True
+        if changed or "bron" not in json.loads(q("SELECT data FROM wines WHERE user=? AND id=?", (user, w["id"]), one=True)["data"]):
+            store = {k: v for k, v in w.items() if k not in VOLATILE}
+            q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(store, ensure_ascii=False), user, w["id"]))
+    return rows
 
 
 # ---------------------------------------------------------------- backups
@@ -303,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
             pr = save_profile(user, name=str(b.get("naam", ""))[:40] if "naam" in b else None, meta=b.get("meta") if isinstance(b.get("meta"), dict) else None)
             return self.send_json({"ok": True, "naam": pr["name"], "meta": pr["meta"]})
         if p == "wines" and method == "GET":
-            return self.send_json([json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))])
+            return self.send_json(linked_wines(user))
         m = re.fullmatch(r"wines/([A-Za-z0-9_-]{1,40})(/trash|/restore)?", p)
         if m:
             wid, sub = m.group(1), m.group(2)
@@ -313,10 +392,19 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(w, dict) or not str(w.get("naam", "")).strip():
                     raise ValueError("naam ontbreekt")
                 w["id"] = wid
+                for k in VOLATILE:
+                    w.pop(k, None)
                 old = get_wine(user, wid)
+                extra = ""
+                if w.get("bron"):
+                    # Zelf feitelijke gegevens aangepast? Dan wordt de tip losgekoppeld.
+                    owner, src = bron_source(w["bron"], {})
+                    if src and any((w.get(k) or None) != (src.get(k) or None) for k in FACT):
+                        w["bron"] = None
+                        extra = " (losgekoppeld van tip)"
                 if old and old.get("verwijderd") and not w.get("verwijderd"):
                     w["verwijderd"] = old["verwijderd"]
-                action = str(b.get("actie") or ("gewijzigd" if old else "toegevoegd"))[:60]
+                action = (str(b.get("actie") or ("gewijzigd" if old else "toegevoegd"))[:60]) + extra
                 return self.send_json(put_wine(user, w, action))
             w = get_wine(user, wid)
             if not w:
@@ -366,12 +454,12 @@ class Handler(BaseHTTPRequestHandler):
             for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,)):
                 w = json.loads(r["data"])
                 if w.get("gedeeld"):
-                    out.setdefault(r["user"], []).append({k: w.get(k) for k in
+                    out.setdefault(r["user"], []).append({"bronId": f"{uhash(r['user'])}:{w['id']}", **{k: w.get(k) for k in
                         ("naam", "producent", "jaargang", "land", "streek", "appellatie", "druiven", "kleur", "alcohol",
-                         "cijfer", "notitie", "foto", "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "geproefdOp")})
+                         "cijfer", "notitie", "foto", "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "geproefdOp")}})
             res = []
             for u, ws in out.items():
-                nm = profile(u)["name"] or u.split("@")[0]
+                nm = display_name(u)
                 res.append({"naam": nm, "wijnen": sorted(ws, key=lambda w: -(w.get("cijfer") or 0))})
             return self.send_json(res)
         if p == "backup" and method == "GET":
