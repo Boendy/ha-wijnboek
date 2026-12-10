@@ -136,9 +136,9 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
     <div id="tasteBox">
       <label>Jouw cijfer (1 tot 10)</label>
       <div class="grade" id="fGrade"></div>
-      <label for="fNote">Wat vond je ervan?</label>
-      <textarea id="fNote" placeholder="Bijv. zacht, veel rood fruit, lekker bij de pasta"></textarea>
     </div>
+    <label for="fNote" id="fNoteLbl">Wat vond je ervan?</label>
+    <textarea id="fNote" placeholder="Bijv. zacht, veel rood fruit, lekker bij de pasta"></textarea>
     <label for="fName">Naam van de wijn</label><input id="fName" required>
     <div class="row">
       <div><label for="fProd">Producent</label><input id="fProd"></div>
@@ -269,7 +269,9 @@ function infoBlocks(w,own){
   const prof=w.profiel?PROF.filter(([k])=>w.profiel[k]).map(([k,n])=>`<span>${n}</span><div class="meter"><i style="left:${(w.profiel[k]-1)*25}%"></i></div>`).join(''):'';
   return `<h2 style="margin-top:16px">${esc(w.naam)}</h2>
   ${w.foto?`<img class="hero" src="${esc(w.foto)}" alt="Etiket">`:''}
-  <div class="card" style="display:flex;gap:16px;align-items:center">${w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:''}<div><b>${own?esc(STAT[w.status]||''):'Cijfer en notitie van '+esc(own===false&&friendView?tops[friendView[0]]?.naam:'')}</b>${w.notitie?`<p style="margin:6px 0 0">${esc(w.notitie)}</p>`:'<p class="hint" style="margin:6px 0 0">Geen notitie.</p>'}</div></div>
+  <div class="card" style="display:flex;gap:16px;align-items:center">${w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:''}<div style="flex:1"><b>${own?esc(STAT[w.status]||''):'Cijfer en notitie van '+esc(own===false&&friendView?tops[friendView[0]]?.naam:'')}</b>${w.notitie?`<p style="margin:6px 0 0;white-space:pre-line">${esc(w.notitie)}</p>`:`<p class="hint" style="margin:6px 0 0">${own?'Nog geen notitie.':'Geen notitie.'}</p>`}</div></div>
+  ${own?`<div id="noteEdit" class="card" style="display:none;margin-top:-6px"><label for="nText" style="margin-top:0">Notitie aanpassen</label><textarea id="nText"></textarea><div class="row" style="margin-top:12px"><button id="nSave">Notitie opslaan</button><button class="sec" id="nCancel">Annuleren</button></div></div>
+  <div class="row" id="noteBtnRow" style="margin:-4px 0 14px"><button class="sec" id="nOpen">${w.notitie?'Notitie aanpassen':'Notitie schrijven'}</button></div>`:''}
   ${rows.length?`<div class="card"><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`:''}
   ${prof?`<div class="card"><h3>Smaakprofiel</h3><div class="prof">${prof}</div></div>`:''}
   ${w.info?`<div class="card"><h3>Achtergrond</h3><p style="margin:0">${esc(w.info)}</p></div>`:''}`;
@@ -285,6 +287,9 @@ function renderDetail(){
   <div class="row" style="margin-top:12px"><button class="warn" id="dDel">Naar prullenbak</button></div>`;
   $('#dBack').onclick=()=>{location.hash==='#wijnen'?show('wijnen'):location.hash='#wijnen'};
   $('#dEdit').onclick=()=>openEdit(w);
+  $('#nOpen').onclick=()=>{$('#nText').value=w.notitie||'';$('#noteEdit').style.display='block';$('#noteBtnRow').style.display='none';$('#nText').focus()};
+  $('#nCancel').onclick=()=>{$('#noteEdit').style.display='none';$('#noteBtnRow').style.display=''};
+  $('#nSave').onclick=async()=>{const t=$('#nText').value.trim();if(t===(w.notitie||'')){$('#nCancel').click();return}if(await save({...w,notitie:t},'notitie aangepast')){toast('Notitie opgeslagen');renderDetail()}};
   const dd=$('#dDrunk');if(dd)dd.onclick=()=>openEdit({...w,status:'gedronken'});
   $('#dShare').onchange=async e=>{if(await save({...w,gedeeld:e.target.checked},e.target.checked?'gedeeld met vrienden':'niet meer gedeeld'))toast(e.target.checked?'Gedeeld met vrienden':'Niet meer gedeeld')};
   $('#dDel').onclick=async()=>{if(await ask(`"${w.naam}" naar de prullenbak verplaatsen? Je kunt hem later terugzetten.`)){if(await act('wines/'+w.id+'/trash','POST','In de prullenbak gezet'))location.hash==='#wijnen'?show('wijnen'):location.hash='#wijnen'}};
@@ -295,7 +300,7 @@ $('#fGrade').innerHTML=Array.from({length:10},(_,i)=>`<button type="button" data
 $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" min="0" max="5" step="1" id="p-${k}" aria-label="${n}">`).join('');
 function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
 $('#fGrade').onclick=e=>{const b=e.target.closest('button');if(b){cur.cijfer=+b.dataset.v;setSeg('#fGrade',cur.cijfer)}};
-$('#fStatus').onclick=e=>{const b=e.target.closest('button');if(b){cur.status=b.dataset.v;setSeg('#fStatus',cur.status);$('#tasteBox').style.display=cur.status==='gedronken'?'block':'none'}};
+$('#fStatus').onclick=e=>{const b=e.target.closest('button');if(b){cur.status=b.dataset.v;setSeg('#fStatus',cur.status);noteLbl()}};
 const F={naam:'#fName',producent:'#fProd',jaargang:'#fYear',land:'#fCountry',streek:'#fRegion',appellatie:'#fApp',kleur:'#fColor',alcohol:'#fAlc',prijs:'#fPrice',winkel:'#fWhere',drinkVan:'#fFrom',drinkTot:'#fTo',flessen:'#fBottles',info:'#fInfo',notitie:'#fNote'};
 function resetAdd(){editId=null;cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value=''}
 function fill(w,title){
@@ -303,11 +308,12 @@ function fill(w,title){
   for(const k in F)$(F[k]).value=w[k]??'';
   $('#fGrapes').value=(w.druiven||[]).join(', ');
   PROF.forEach(([k])=>$('#p-'+k).value=w.profiel?.[k]??0);
-  setSeg('#fGrade',cur.cijfer);setSeg('#fStatus',cur.status);$('#tasteBox').style.display=cur.status==='gedronken'?'block':'none';
+  setSeg('#fGrade',cur.cijfer);setSeg('#fStatus',cur.status);noteLbl();
   showPhoto();
   $('#formTitle').textContent=title;
   $('#addStart').style.display='none';$('#busy').style.display='none';$('#form').style.display='block';
 }
+function noteLbl(){$('#tasteBox').style.display=cur.status==='gedronken'?'block':'none';$('#fNoteLbl').textContent=cur.status==='gedronken'?'Wat vond je ervan?':'Notitie'}
 function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#btnNewPhoto').textContent=cur.foto?'Foto wijzigen':'Foto toevoegen';$('#btnDelPhoto').style.display=cur.foto?'':'none'}
 $('#btnNewPhoto').onclick=()=>$('#file2').click();
 $('#btnDelPhoto').onclick=()=>{delete cur.foto;showPhoto()};
@@ -485,7 +491,7 @@ function render(){
   const act=wines.filter(w=>!w.verwijderd).length;
   $('#sub').textContent=act?`${act} wijn${act===1?'':'en'} in je boek`:'Ontdek wat jij lekker vindt';
   const v=document.querySelector('.view.on')?.id;
-  if(v==='v-wijnen')renderList();if(v==='v-smaak')renderTaste();if(v==='v-vrienden')renderFriends();if(v==='v-meer')renderMeer();if(v==='v-detail')renderDetail();
+  if(v==='v-wijnen')renderList();if(v==='v-smaak')renderTaste();if(v==='v-vrienden')renderFriends();if(v==='v-meer')renderMeer();if(v==='v-detail'&&!($('#noteEdit')&&$('#noteEdit').style.display==='block'))renderDetail();
 }
 
 /* ---------- opstarten ---------- */

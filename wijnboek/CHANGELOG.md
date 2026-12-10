@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.3.0
+- Notitie achteraf aanpassen met de knop "Notitie aanpassen" direct onder de notitie.
+- Ook bij "In huis" en "Wil ik proberen" kun je nu een notitie schrijven.
+
 ## 1.2.0
 - Foto's zichtbaar bij de topwijnen van vrienden.
 - Tik op een wijn van een vriend voor alle informatie: streek, druiven, smaakprofiel, achtergrond, prijs en waar gekocht.
