@@ -11,6 +11,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 import uuid
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -132,6 +133,73 @@ def save_profile(user, name=None, meta=None):
         p["meta"].update(meta)
     q("INSERT OR REPLACE INTO profiles(user,name,meta) VALUES(?,?,?)", (user, p["name"], json.dumps(p["meta"], ensure_ascii=False)))
     return p
+
+
+# ---------------------------------------------------------------- groepsboek (anoniem)
+WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Wijnhandel NL"]
+_WINKEL_HINTS = [("albert", "Albert Heijn"), ("ah", "Albert Heijn"), ("jumbo", "Jumbo"), ("gall", "Gall & Gall"),
+                 ("lidl", "Lidl"), ("aldi", "Aldi"), ("plus", "Plus"), ("dirk", "Dirk"), ("buitenland", "Buitenland"),
+                 ("slijter", "Wijnhandel NL"), ("wijnhandel", "Wijnhandel NL"), ("wijnkoper", "Wijnhandel NL"),
+                 ("wijnkoperij", "Wijnhandel NL"), ("wijnwinkel", "Wijnhandel NL")]
+
+
+def norm_winkel(v):
+    """Zet vrije invoer bij 'Gekocht bij' om naar een vaste winkel (of laat hem staan)."""
+    v = str(v or "").strip()
+    if not v or v in WINKELS_NL or v in ("Buitenland", "Anders"):
+        return v
+    low = v.lower()
+    words = re.findall(r"[a-z]+", low)
+    for key, name in _WINKEL_HINTS:
+        if (key == "ah" and "ah" in words) or (key != "ah" and key in low):
+            return name
+    return v
+
+
+def name_key(w):
+    t = unicodedata.normalize("NFKD", str(w.get("naam") or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+def groep():
+    """Alle geproefde wijnen met cijfer van iedereen die meedoet, anoniem samengevoegd per wijnnaam."""
+    meedoen = {r["user"]: json.loads(r["meta"] or "{}").get("groep", True) for r in q("SELECT user, meta FROM profiles")}
+    groups = {}
+    for r in q("SELECT user, data FROM wines WHERE deleted=0"):
+        if not meedoen.get(r["user"], True):
+            continue
+        w = json.loads(r["data"])
+        if not w.get("cijfer") or not (w.get("status") == "gedronken" or w.get("geproefd")):
+            continue
+        k = name_key(w)
+        if not k:
+            continue
+        g = groups.setdefault(k, {"users": {}, "w": []})
+        g["users"].setdefault(r["user"], []).append(float(w["cijfer"]))
+        g["w"].append(w)
+    allscores = [sum(v) / len(v) for g in groups.values() for v in g["users"].values()]
+    prior = sum(allscores) / len(allscores) if allscores else 7.0
+    out = []
+    for k, g in groups.items():
+        per_user = [sum(v) / len(v) for v in g["users"].values()]
+        n = len(per_user)
+        avg = sum(per_user) / n
+        ws = sorted(g["w"], key=lambda w: -(w.get("bijgewerkt") or 0))
+        first = lambda f: next((w.get(f) for w in ws if w.get(f)), None)
+        kleuren = [w.get("kleur") for w in ws if w.get("kleur")]
+        prijzen = sorted(float(w["prijs"]) for w in ws if isinstance(w.get("prijs"), (int, float)) and w["prijs"] > 0)
+        winkels = sorted({norm_winkel(w.get("winkel")) for w in ws if w.get("winkel")} - {""})
+        out.append({
+            "key": k, "naam": first("naam"), "producent": first("producent"), "land": first("land"), "streek": first("streek"),
+            "druiven": first("druiven") or [], "kleur": max(set(kleuren), key=kleuren.count) if kleuren else None,
+            "jaargangen": sorted({w.get("jaargang") for w in ws if w.get("jaargang")}),
+            "foto": first("foto"), "profiel": first("profiel"), "info": first("info"),
+            "prijs": prijzen[len(prijzen) // 2] if prijzen else None,
+            "winkels": winkels, "nl": any(x in WINKELS_NL for x in winkels),
+            "aantal": n, "gemiddeld": round(avg, 1), "score": round((avg * n + prior * 2) / (n + 2), 2),
+        })
+    out.sort(key=lambda x: (-x["score"], -x["aantal"]))
+    return out
 
 
 # ---------------------------------------------------------------- tips van vrienden
@@ -594,6 +662,8 @@ class Handler(BaseHTTPRequestHandler):
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
             return self.send_json({"advies": advice(user)})
+        if p == "groep" and method == "GET":
+            return self.send_json({"wijnen": groep(), "winkels": WINKELS_NL})
         if p == "tops" and method == "GET":
             out = {}
             for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,)):

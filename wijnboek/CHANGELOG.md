@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.11.0
+- Groepsboek onder Vrienden: alle geproefde wijnen met cijfer van iedereen die meedoet, anoniem samengevoegd (gemiddeld cijfer en aantal vrienden), gesorteerd op beste score.
+- Filters in het groepsboek: Rood, Wit, prijs en "Alleen te koop in Nederland" (standaard aan); met + zet je een wijn op je wenslijst.
+- "Gekocht bij" is nu een vaste keuze (Albert Heijn, Jumbo, Gall & Gall, Lidl, Aldi, Plus, Dirk, Wijnhandel NL, Buitenland, Anders). Oude invoer wordt zo goed mogelijk omgezet.
+- Onder je profiel: schakelaar om je wijnen wel of niet anoniem mee te laten tellen (standaard aan).
+- De tips met naam (proost-knop) staan onder "Tips van vrienden".
+
 ## 1.10.1
 - Aanmeldpagina: knop "Naar het inlogscherm" na het aanmelden, en een knop "Ik heb al toegang: inloggen".
 
