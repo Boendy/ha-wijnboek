@@ -85,6 +85,7 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .active button{min-height:36px;padding:2px 12px;font-size:15px;font-weight:700;border-radius:999px}
 .sheet .card{max-height:85vh;overflow:auto;padding-bottom:18px}.fgroup{margin:0 0 14px}.fgroup b{display:block;margin-bottom:8px}
 .fgroup .opts{display:flex;flex-wrap:wrap;gap:8px}.fgroup .opts button{min-height:44px;padding:4px 14px;font-size:16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.fgroup .opts.een{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px}.fgroup .opts.een button{padding:4px 6px;font-size:15px;white-space:nowrap}
 .fgroup .opts button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
 .stars{display:flex;gap:6px}.stars button{flex:1;min-height:64px;padding:0;font-size:40px;line-height:1;background:transparent;border:0;color:var(--line)}
 .stars button.on{color:var(--wine)}
@@ -352,11 +353,11 @@ function applyF(ws,f,price,shops){
   return ws;
 }
 let fltTarget=null,fltDraft=null;
-function fGroup(title,key,opts){return `<div class="fgroup"><b>${title}</b><div class="opts">${opts.map(([v,l])=>`<button type="button" data-fk="${key}" data-fv="${esc(v)}" aria-pressed="${fltDraft[key]===v}">${esc(l)}</button>`).join('')}</div></div>`}
+function fGroup(title,key,opts,cls=''){return `<div class="fgroup"><b>${title}</b><div class="opts ${cls}">${opts.map(([v,l])=>`<button type="button" data-fk="${key}" data-fv="${esc(v)}" aria-pressed="${fltDraft[key]===v}">${esc(l)}</button>`).join('')}</div></div>`}
 function renderFlt(){
   const own=fltTarget==='own';
   $('#fltBody').innerHTML=`<h3 style="margin-top:0">Filters</h3>`+
-    (own?fGroup('Status','status',[['','Alle'],['gedronken','Geproefd'],['kelder','In huis'],['wens','Wenslijst']]):
+    (own?fGroup('Status','status',[['','Alle'],['gedronken','Geproefd'],['kelder','In huis'],['wens','Wenslijst']],'een'):
       `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Alleen te koop in Nederland</label>`)+
     fGroup('Soort','kleur',[['','Alle'],...SOORTEN.map(x=>[x,x])])+
     fGroup('Prijs','prijs',[['','Alle'],...PRIJZEN])+

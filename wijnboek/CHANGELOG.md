@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.3
+- Filter Status past nu op één regel.
+
 ## 1.19.2
 - Wijnfles op de toevoegknop groter, + beter zichtbaar.
 
