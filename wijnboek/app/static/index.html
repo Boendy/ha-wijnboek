@@ -63,6 +63,8 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .share svg{width:30px;height:30px}.share small{font-size:11px;line-height:1;color:inherit;display:block}
 .share .fill{fill:none;stroke:none}
 .share.on{background:var(--wine);border-color:var(--wine);color:#fff}.share.on .fill{fill:currentColor}
+.bottles{width:56px;height:56px;border-radius:12px;border:2px solid var(--wine);color:var(--wine);display:flex;align-items:center;justify-content:center;gap:5px}
+.bottles svg{width:12px;height:26px;fill:currentColor}.bottles b{font-size:24px;font-weight:900;display:inline;line-height:1;color:inherit}
 .score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chips button{min-height:48px;padding:8px 16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
@@ -281,8 +283,10 @@ function line(w){
   const sub2=[w.streek,w.land].filter(Boolean).join(', ')||(w.druiven||[]).join(', ');
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sc=w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:'';
+  const nf=parseInt(w.flessen)||0;
+  const bt=w.status==='kelder'&&nf?`<span class="bottles" aria-label="${nf} fles${nf===1?'':'sen'} in huis"><svg viewBox="0 0 16 32" aria-hidden="true"><path d="M6 1h4v8c0 1.5 4 3 4 7v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V16c0-4 4-5.5 4-7z"/></svg><b>${nf}</b></span>`:'';
   const sh=`<button class="share${w.gedeeld?' on':''}" data-share="${esc(w.id)}" aria-pressed="${!!w.gedeeld}" aria-label="${w.gedeeld?'Gedeeld met vrienden, tik om te stoppen':'Delen met vrienden'}">${CHEERS}<small>${w.gedeeld?'Gedeeld':'Delen'}</small></button>`;
-  return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}">${img}<span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.flessen?' ('+esc(w.flessen)+')':''}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small></span><span class="side">${sh}${sc}</span></div>`;
+  return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}">${img}<span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small></span><span class="side">${sh}${bt}${sc}</span></div>`;
 }
 function renderList(){
   const q=$('#q').value.trim().toLowerCase();

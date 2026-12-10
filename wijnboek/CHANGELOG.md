@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.7.2
+- Bij wijnen die je in huis hebt staat het aantal flessen nu in een eigen blokje met een flesje, onder het deelknopje.
+
 ## 1.7.1
 - Het grijze blokje met een streepje (wijn zonder cijfer) is weg; tik gewoon op de wijn.
 - "Wil ik proberen" heet nu "Wenslijst".
