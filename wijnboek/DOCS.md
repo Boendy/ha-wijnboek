@@ -43,9 +43,10 @@ Zonder Access-instellingen weigert de app iedereen die niet via Home Assistant z
 
 ## Aanmeldpagina openzetten in Cloudflare
 
-De pagina `https://wijn.boendy.com/aanmelden` moet zonder login bereikbaar zijn:
+De pagina `https://wijn.boendy.com/aanmelden` moet zonder login bereikbaar zijn. De rest blijft achter de login.
 
-1. Zero Trust → Access → Applications → **Add an application** → **Self-hosted**.
-2. Naam: `Wijnboek aanmelden`. Domein: `wijn.boendy.com`, pad: `aanmelden`.
-3. Policy: actie **Bypass**, regel **Include → Everyone**.
-4. Opslaan. De rest van wijn.boendy.com blijft achter de login.
+1. Zero Trust → Access controls → Applications → bij de wijnboek-applicatie: **Edit**.
+2. Tab **Destinations** → onder **Public path overrides**: **Manage public paths**.
+3. Voeg bij wijn.boendy.com deze drie patronen toe (elk met **Add path pattern**): `/aanmelden`, `/aanmelden/` en `/aanmelden/*`.
+4. **Apply** en daarna **Save**.
+5. Controleer in een privévenster: /aanmelden opent zonder login, de gewone site vraagt nog wel om in te loggen.
