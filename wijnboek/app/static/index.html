@@ -58,6 +58,11 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .add small{font-size:13px;font-weight:700;margin-top:2px;color:inherit}
 .add.done{background:transparent;color:var(--wine);border:2px solid var(--wine);font-size:28px;cursor:default}
 .wine[role=button]{cursor:pointer}
+.side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.share{min-height:0;width:56px;height:56px;padding:2px;border-radius:12px;background:transparent;color:var(--mute);border:2px solid var(--line);display:flex;flex-direction:column;gap:0;font-weight:700}
+.share svg{width:30px;height:30px}.share small{font-size:11px;line-height:1;color:inherit;display:block}
+.share .fill{fill:none;stroke:none}
+.share.on{background:var(--wine);border-color:var(--wine);color:#fff}.share.on .fill{fill:currentColor}
 .score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chips button{min-height:48px;padding:8px 16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
@@ -248,6 +253,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PROF=[['body','Body'],['zuur','Frisheid'],['zoet','Zoetheid'],['tannine','Tannine'],['eik','Hout']];
 const STAT={gedronken:'Geproefd',kelder:'In huis',wens:'Wil ik proberen'};
+const CHEERS='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-16 10 16)"><path d="M5 4h9l-.6 6.5a3.9 3.9 0 0 1-7.8 0z"/><path d="M9.5 14.5V25M6 25.5h7"/><path class="fill" d="M5.4 8h8.2l-.3 2.5a3.6 3.6 0 0 1-7.6 0z"/></g><g transform="rotate(16 22 16)"><path d="M18 4h9l-.6 6.5a3.9 3.9 0 0 1-7.8 0z"/><path d="M22.5 14.5V25M19 25.5h7"/><path class="fill" d="M18.4 8h8.2l-.3 2.5a3.6 3.6 0 0 1-7.6 0z"/></g><path d="M16 1.5v2M13 2.5l1 1.4M19 2.5l-1 1.4"/></svg>';
 const tasted=w=>w.status==='gedronken'||!!w.geproefd;
 let ai=false,profileName='';
 let wines=[],logs=[],tops=[],meta={},filter='alle',editId=null,cur={},detailId=null,loaded=false;
@@ -275,7 +281,8 @@ function line(w){
   const sub2=[w.streek,w.land].filter(Boolean).join(', ')||(w.druiven||[]).join(', ');
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sc=w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:`<span class="score none">${w.status==='wens'?'later':'—'}</span>`;
-  return `<button class="wine" data-id="${esc(w.id)}">${img}<span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.flessen?' ('+esc(w.flessen)+')':''}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small></span>${sc}</button>`;
+  const sh=`<button class="share${w.gedeeld?' on':''}" data-share="${esc(w.id)}" aria-pressed="${!!w.gedeeld}" aria-label="${w.gedeeld?'Gedeeld met vrienden, tik om te stoppen':'Delen met vrienden'}">${CHEERS}<small>${w.gedeeld?'Gedeeld':'Delen'}</small></button>`;
+  return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}">${img}<span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.flessen?' ('+esc(w.flessen)+')':''}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small></span><span class="side">${sh}${sc}</span></div>`;
 }
 function renderList(){
   const q=$('#q').value.trim().toLowerCase();
@@ -288,7 +295,8 @@ function renderList(){
 }
 $('#q').addEventListener('input',renderList);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;$('#filt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
-document.addEventListener('click',e=>{const b=e.target.closest('.wine');if(b&&b.dataset.id){friendView=null;detailId=b.dataset.id;const w=wines.find(x=>x.id===b.dataset.id);if(w)openLive(w)}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-share]');if(t){e.stopPropagation();const w=wines.find(x=>x.id===t.dataset.share);if(!w)return;t.disabled=true;const on=!w.gedeeld;if(await save({...w,gedeeld:on},on?'gedeeld met vrienden':'niet meer gedeeld'))toast(on?'Gedeeld met vrienden':'Niet meer gedeeld');t.disabled=false;return}
+  const b=e.target.closest('.wine');if(b&&b.dataset.id){friendView=null;detailId=b.dataset.id;const w=wines.find(x=>x.id===b.dataset.id);if(w)openLive(w)}});
 
 /* ---------- detail ---------- */
 let friendView=null;
@@ -398,10 +406,8 @@ function renderLiveExtra(){
   const w=cur;
   const link=w.bron?(w.bronStatus==='actief'?`<div class="note">Tip van <b>${esc(w.bronNaam)}</b>. Past ${esc(w.bronNaam)} de gegevens of de foto aan, dan zie je dat hier vanzelf. Pas je zelf naam, foto of andere gegevens aan, dan wordt de koppeling losgemaakt. Je cijfer en notitie blijven van jou.</div>`:`<div class="note">${esc(w.bronNaam||'Je vriend')} deelt deze wijn niet meer. Je houdt de laatst bekende gegevens.</div>`):'';
   $('#liveExtra').innerHTML=`${link}
-  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin-top:0"><input type="checkbox" id="dShare" style="width:32px;min-height:32px;accent-color:var(--wine)" ${w.gedeeld?'checked':''}>Delen als topwijn met vrienden</label>
   ${w.status!=='gedronken'?`<div class="row"><button type="button" id="dDrunk">${w.status==='kelder'?'Fles geopend':'Ik heb hem geproefd'}</button></div>`:''}
   <div class="row" style="margin-top:12px"><button type="button" class="warn" id="dDel">Naar prullenbak</button></div>`;
-  $('#dShare').onchange=e=>{cur.gedeeld=e.target.checked;autosave(true).then(()=>toast(cur.gedeeld?'Gedeeld met vrienden':'Niet meer gedeeld'))};
   const dd=$('#dDrunk');if(dd)dd.onclick=async()=>{
     await autosave(true);
     const n=parseInt($('#fBottles').value)||0;let st='gedronken',fl='';
@@ -619,7 +625,7 @@ async function addTip(ti,i){
 async function renderFriends(){
   const mine=wines.filter(w=>w.gedeeld&&!w.verwijderd).length;
   await loadTops();
-  $('#friends').innerHTML=`<p class="hint">Jij deelt nu ${mine} wijn${mine===1?'':'en'}. Delen doe je met het vinkje onderaan een wijn. Tik op een wijn voor meer informatie, of op de <b>+</b> om hem meteen op je lijst te zetten.</p>`+(tops.length?tops.map((t,ti)=>`<h3 style="margin-top:20px">${esc(t.naam)}</h3>${t.wijnen.map((w,i)=>fline(w,ti,i)).join('')}`).join(''):'<div class="empty"><p>Nog geen vrienden die wijnen delen.</p></div>');
+  $('#friends').innerHTML=`<p class="hint">Jij deelt nu ${mine} wijn${mine===1?'':'en'}. Delen doe je met het proost-icoon bij een wijn in je lijst. Tik op een wijn voor meer informatie, of op de <b>+</b> om hem meteen op je lijst te zetten.</p>`+(tops.length?tops.map((t,ti)=>`<h3 style="margin-top:20px">${esc(t.naam)}</h3>${t.wijnen.map((w,i)=>fline(w,ti,i)).join('')}`).join(''):'<div class="empty"><p>Nog geen vrienden die wijnen delen.</p></div>');
 }
 $('#friends').onclick=async e=>{
   const a=e.target.closest('[data-add]');
@@ -628,6 +634,7 @@ $('#friends').onclick=async e=>{
   friendView=b.dataset.f.split('|').map(Number);
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderFriendDetail();scrollTo(0,0);
 };
+$('#list').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-id]')){e.preventDefault();e.target.click()}};
 $('#friends').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-f]')){e.preventDefault();e.target.click()}};
 function renderFriendDetail(){
   const el=$('#v-detail');const t=tops[friendView[0]];const w=t&&t.wijnen[friendView[1]];

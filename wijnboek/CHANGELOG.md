@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.7.0
+- Delen met vrienden doe je nu direct in de lijst: tik op het proost-icoon (twee glazen) rechts bij een wijn. Rood = gedeeld. Het vinkje onderaan de wijn is weg.
+
 ## 1.6.1
 - Knop "Uitloggen" onder Meer (alleen via wijn.boendy.com; binnen Home Assistant is hij niet nodig).
 
