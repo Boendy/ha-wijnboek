@@ -30,7 +30,9 @@ h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:900;letter-spacing
 h1{font-size:30px}h2{font-size:27px}h3{font-size:21px}
 header{background:var(--black);color:#fff;padding:16px max(4vw,16px);display:flex;align-items:center;gap:16px;border-bottom:6px solid var(--wine)}
 header img{width:60px;height:60px;border-radius:12px;flex:none}
-header h1{margin:0}header p{margin:2px 0 0;opacity:.8;font-size:16px}
+header .me{flex:none;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:transparent;border:2px solid #fff;color:#fff;font-size:22px;font-weight:900}
+header .me[aria-current]{background:var(--wine);border-color:var(--wine)}
+header h1{margin:0;white-space:nowrap;font-size:clamp(21px,6.6vw,30px)}header p{margin:2px 0 0;opacity:.8;font-size:16px}
 main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px)}
 .view{display:none}.view.on{display:block}
 button,.btn{font:inherit;font-weight:800;min-height:56px;padding:12px 20px;border-radius:14px;border:2px solid var(--wine);background:var(--wine);color:var(--wineink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
@@ -117,12 +119,11 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><div><h1>Mijn wijnboek</h1><p id="sub">Ontdek wat jij lekker vindt</p></div></header>
+<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Mijn wijnboek</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
 <main>
 <div id="status" class="note" style="display:none"></div>
 
 <section class="view" id="v-wijnen">
-  <div id="backupNudge"></div>
   <input id="q" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken">
   <div class="chips" id="filt">
     <button data-f="alle" aria-pressed="true">Alle</button>
@@ -214,22 +215,21 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
   <div id="friends"></div>
 </section>
 
+<section class="view" id="v-profiel">
+  <h2>Mijn profiel</h2>
+  <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
+  <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
+  <div id="logoutBox" style="display:none"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
+  <p class="hint" style="margin-top:20px">Je wijnen worden elke dag automatisch bewaard. Iets per ongeluk aangepast of weggegooid? In het logboek onder <b>Meer</b> zet je het terug.</p>
+</section>
+
 <section class="view" id="v-meer">
-  <h2>Jouw naam</h2>
-  <div class="card"><label for="myName" style="margin-top:0">Zo zien vrienden je</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
-  <div class="row" style="margin:-4px 0 20px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
-  <div id="logoutBox" style="display:none;margin:-8px 0 24px"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
-  <h2>Backup</h2>
-  <div class="card">
-    <p id="bkInfo" style="margin-top:0">Je wijnen worden online bewaard. Download daarnaast af en toe een backup voor de zekerheid.</p>
-    <div class="row"><button id="btnBackup">Backup downloaden</button><button class="sec" id="btnRestore">Backup terugzetten</button></div>
-    <input id="restoreFile" type="file" accept=".json,application/json" hidden>
-    <p class="hint" style="margin-bottom:0">Een wijn per ongeluk aangepast? In het logboek hieronder zet je een eerdere versie terug.</p>
-  </div>
-  <h2>Prullenbak</h2>
-  <div id="trash"></div>
+  <h2>Feedback geven</h2>
+  <div class="card"><label for="fbText" style="margin-top:0">Wat kan er beter, of wat vind je fijn?</label><textarea id="fbText" maxlength="4000" placeholder="Bijv. de knop voor ... is lastig te vinden"></textarea><div class="row" style="margin-top:12px"><button id="btnFb">Versturen</button></div></div>
+  <div id="fbAdmin"></div>
   <h2 style="margin-top:28px">Logboek</h2>
-  <p class="hint">Alles wat er is toegevoegd, gewijzigd of weggegooid.</p>
+  <p class="hint">Alles wat er is toegevoegd, gewijzigd of weggegooid. Met de knop bij een regel zet je de versie van daarvoor terug.</p>
+  <div id="trashBox"><h3>Weggegooid</h3><div id="trash"></div></div>
   <div id="log"></div>
 </section>
 </main>
@@ -257,7 +257,7 @@ const PROF=[['body','Body'],['zuur','Frisheid'],['zoet','Zoetheid'],['tannine','
 const STAT={gedronken:'Geproefd',kelder:'In huis',wens:'Wenslijst'};
 const CHEERS='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-16 10 16)"><path d="M5 4h9l-.6 6.5a3.9 3.9 0 0 1-7.8 0z"/><path d="M9.5 14.5V25M6 25.5h7"/><path class="fill" d="M5.4 8h8.2l-.3 2.5a3.6 3.6 0 0 1-7.6 0z"/></g><g transform="rotate(16 22 16)"><path d="M18 4h9l-.6 6.5a3.9 3.9 0 0 1-7.8 0z"/><path d="M22.5 14.5V25M19 25.5h7"/><path class="fill" d="M18.4 8h8.2l-.3 2.5a3.6 3.6 0 0 1-7.6 0z"/></g><path d="M16 1.5v2M13 2.5l1 1.4M19 2.5l-1 1.4"/></svg>';
 const tasted=w=>w.status==='gedronken'||!!w.geproefd;
-let ai=false,profileName='';
+let ai=false,profileName='',eigenaar=false;
 let wines=[],logs=[],tops=[],meta={},filter='alle',editId=null,cur={},detailId=null,loaded=false;
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
@@ -271,10 +271,11 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function show(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#btnMe').toggleAttribute('aria-current',v==='profiel');
   if(v==='toevoegen'&&!editId)resetAdd();
   render();window.scrollTo(0,0);
 }
-function route(){const h=location.hash.slice(1);show(['wijnen','toevoegen','smaak','vrienden','meer'].includes(h)?h:'wijnen')}
+function route(){const h=location.hash.slice(1);show(['wijnen','toevoegen','smaak','vrienden','meer','profiel'].includes(h)?h:'wijnen')}
 addEventListener('hashchange',()=>{if(live){autosave(true);live=false;$('#form').classList.remove('live')}editId=null;friendView=null;route()});
 
 /* ---------- lijst ---------- */
@@ -294,8 +295,6 @@ function renderList(){
   if(q)ws=ws.filter(w=>[w.naam,w.producent,w.land,w.streek,w.kleur,(w.druiven||[]).join(' '),w.jaargang].join(' ').toLowerCase().includes(q));
   ws.sort((a,b)=>(b.bijgewerkt||0)-(a.bijgewerkt||0));
   $('#list').innerHTML=ws.length?ws.map(line).join(''):`<div class="empty"><p>${wines.some(w=>!w.verwijderd)?'Geen wijnen gevonden.':'Nog geen wijnen. Tik op <b>Toevoegen</b> om je eerste fles vast te leggen.'}</p></div>`;
-  const last=meta.laatsteBackup||0,days=(Date.now()-last)/864e5;
-  $('#backupNudge').innerHTML=act>=5&&days>30?`<div class="note">Je hebt ${last?'al '+Math.floor(days)+' dagen':'nog nooit'} een backup gedownload. <a href="#meer">Nu een backup maken</a></div>`:'';
 }
 $('#q').addEventListener('input',renderList);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;$('#filt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
@@ -464,7 +463,7 @@ async function api(path,opts={}){
 async function reload(){
   try{
     const [w,l,me]=await Promise.all([api('wines'),api('log'),api('me')]);
-    wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;$('#logoutBox').style.display=me.uitloggen?'block':'none';
+    wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;eigenaar=!!me.eigenaar;$('#logoutBox').style.display=me.uitloggen?'block':'none';
     if(!loaded){loaded=true;status('');if(!profileName)askName()}
     render();
   }catch(e){status(e.code===401?'Je bent niet ingelogd. Open de app via het adres dat je hebt gekregen en log in met je e-mailadres.':'Je wijnboek kon niet worden geladen. Heb je internet? Probeer het zo opnieuw.')}
@@ -507,33 +506,33 @@ async function save(w,action){
 async function act(path,method,msg){try{await api(path,{method});await reload();if(msg)toast(msg);return true}catch(err){toast(err.message||'Dat lukte niet');return false}}
 function renderMeer(){
   const tr=wines.filter(w=>w.verwijderd).sort((a,b)=>b.verwijderd-a.verwijderd);
+  $('#trashBox').style.display=tr.length?'block':'none';
   $('#trash').innerHTML=tr.length?tr.map(w=>`<div class="card"><b>${esc(w.naam)}</b><p class="hint">Weggegooid op ${esc(fmt(w.verwijderd))}</p><div class="row"><button data-back="${esc(w.id)}">Terugzetten</button><button class="warn" data-kill="${esc(w.id)}">Definitief wissen</button></div></div>`).join(''):'<p class="hint">De prullenbak is leeg.</p>';
   $('#log').innerHTML=logs.length?logs.slice(0,150).map(l=>`<div class="log"><time>${esc(fmt(l.t))}</time><b>${esc(l.name)}</b> ${esc(l.action)}${l.terug?` <button class="sec" style="min-height:44px;padding:4px 12px;margin-top:6px;display:flex" data-rev="${esc(l.id)}">Versie van vóór deze stap terugzetten</button>`:''}</div>`).join(''):'<p class="hint">Nog niets gebeurd.</p>';
-  $('#bkInfo').textContent='Je wijnen staan op je eigen Home Assistant en gaan mee in de gewone backups. Daarnaast wordt elke dag een kopie gemaakt. Je kunt ook zelf een backup downloaden. '+(meta.laatsteBackup?'Laatste download: '+fmt(meta.laatsteBackup)+'.':'');
-  $('#myName').value=profileName;
+  if(eigenaar)loadFeedback();
 }
+function renderProfiel(){$('#myName').value=profileName}
 $('#trash').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.back)act('wines/'+b.dataset.back+'/restore','POST','Teruggezet');
   if(b.dataset.kill){const w=wines.find(x=>x.id===b.dataset.kill);if(await ask(`"${w.naam}" definitief wissen? Dit kan niet ongedaan worden, tenzij je een backup hebt.`))act('wines/'+w.id,'DELETE','Gewist')}
 };
 $('#log').onclick=async e=>{const b=e.target.closest('[data-rev]');if(b&&await ask('De wijn terugzetten zoals hij was vóór deze stap?'))act('log/'+b.dataset.rev+'/revert','POST','Eerdere versie teruggezet')};
-$('#btnBackup').onclick=async()=>{
-  try{
-    const j=await api('backup');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:'application/json'}));a.download='wijnboek-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
-    toast('Backup gedownload');reload();
-  }catch{toast('Downloaden lukte niet')}
+$('#btnMe').onclick=()=>{location.hash==='#profiel'?show('profiel'):location.hash='#profiel'};
+$('#btnFb').onclick=async()=>{
+  const t=$('#fbText').value.trim();if(!t){toast('Schrijf eerst je feedback');$('#fbText').focus();return}
+  const b=$('#btnFb');b.disabled=true;
+  try{await api('feedback',{method:'POST',body:{tekst:t}});$('#fbText').value='';toast('Bedankt voor je feedback!');if(eigenaar)loadFeedback()}
+  catch(err){toast(err.message||'Versturen lukte niet')}
+  b.disabled=false;
 };
-$('#btnRestore').onclick=()=>$('#restoreFile').click();
-$('#restoreFile').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
+async function loadFeedback(){
   try{
-    const j=JSON.parse(await f.text());if(!Array.isArray(j.wijnen))throw 0;
-    if(!await ask(`Backup met ${j.wijnen.length} wijnen terugzetten? Wijnen die je sindsdien hebt aangepast blijven zoals ze nu zijn.`))return;
-    const r=await api('restore',{method:'POST',body:{wijnen:j.wijnen}});await reload();toast(r.teruggezet+' wijnen teruggezet');
-  }catch{toast('Dit bestand is geen geldige backup')}
-};
+    const f=await api('feedback');const open=f.filter(x=>!x.done);
+    $('#fbAdmin').innerHTML=f.length?`<details class="card"${open.length?' open':''}><summary><b>Ontvangen feedback</b>&nbsp;(${open.length} open)</summary>${f.map(x=>`<div class="log"><time>${esc(fmt(x.t))}</time><b>${esc(x.name||x.user)}</b> ${x.done?'<span class="hint">(afgehandeld)</span>':''}<p style="margin:4px 0;white-space:pre-wrap">${esc(x.text)}</p><button class="sec" style="min-height:44px;padding:4px 12px" data-fb="${x.id}" data-to="${x.done?'open':'klaar'}">${x.done?'Weer open zetten':'Afgehandeld'}</button></div>`).join('')}</details>`:'';
+  }catch{}
+}
+$('#fbAdmin').onclick=async e=>{const b=e.target.closest('[data-fb]');if(!b)return;try{await api('feedback/'+b.dataset.fb+'/'+b.dataset.to,{method:'POST'});loadFeedback()}catch{toast('Dat lukte niet')}};
 /* ---------- welkom ---------- */
 let wStep=0,installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if($('#welcome').classList.contains('on'))renderWelcome()});
@@ -577,7 +576,7 @@ function openWelcome(step=0){wStep=step;$('#welcome').classList.add('on');docume
 $('#btnLogout').onclick=async()=>{if(await ask('Wil je uitloggen?','Ja, uitloggen','Nee'))location.href='/cdn-cgi/access/logout'};
 $('#btnWelcome').onclick=()=>openWelcome(profileName?1:0);
 function askName(){openWelcome(0)}
-$('#btnName').onclick=async()=>{const n=$('#myName').value.trim();if(!n)return;try{await api('me',{method:'POST',body:{naam:n}});profileName=n;toast('Naam opgeslagen')}catch{toast('Opslaan lukte niet')}};
+$('#btnName').onclick=async()=>{const n=$('#myName').value.trim();if(!n)return;try{await api('me',{method:'POST',body:{naam:n}});profileName=n;render();toast('Naam opgeslagen')}catch{toast('Opslaan lukte niet')}};
 
 /* ---------- smaakanalyse ---------- */
 function groupBars(ws,key,title,mean){
@@ -655,10 +654,11 @@ function renderFriendDetail(){
 /* ---------- render ---------- */
 function render(){
   if(!loaded)return;
+  $('#meIni').textContent=(profileName||'?').trim().charAt(0).toUpperCase()||'?';
   const act=wines.filter(w=>!w.verwijderd).length;
   $('#sub').textContent=act?`${act} wijn${act===1?'':'en'} in je boek`:'Ontdek wat jij lekker vindt';
   const v=document.querySelector('.view.on')?.id;
-  if(v==='v-wijnen')renderList();if(v==='v-smaak')renderTaste();if(v==='v-vrienden')renderFriends();if(v==='v-meer')renderMeer();if(v==='v-detail'&&!($('#noteEdit')&&$('#noteEdit').style.display==='block'))renderDetail();
+  if(v==='v-wijnen')renderList();if(v==='v-smaak')renderTaste();if(v==='v-vrienden')renderFriends();if(v==='v-meer')renderMeer();if(v==='v-profiel')renderProfiel();if(v==='v-detail'&&!($('#noteEdit')&&$('#noteEdit').style.display==='block'))renderDetail();
 }
 
 /* ---------- opstarten ---------- */

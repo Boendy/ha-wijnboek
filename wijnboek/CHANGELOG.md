@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.8.0
+- Rechtsboven een profielknopje (je voorletter): naam aanpassen, uitleg opnieuw bekijken en uitloggen.
+- Meer bevat nu alleen nog Feedback geven en het Logboek (met weggegooide wijnen). Het backup-blok is weg: backups gaan automatisch, terugzetten doe je via het logboek.
+- Feedback komt binnen via Telegram (instelling feedback_telegram, standaard notify.boendy) en is voor de beheerder ook onder Meer terug te lezen.
+
 ## 1.7.2
 - Bij wijnen die je in huis hebt staat het aantal flessen nu in een eigen blokje met een flesje, onder het deelknopje.
 

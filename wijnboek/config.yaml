@@ -1,5 +1,5 @@
 name: Wijnboek
-version: "1.7.2"
+version: "1.8.0"
 slug: wijnboek
 description: Persoonlijk wijnboek met etiketherkenning, smaakanalyse en topwijnen delen met vrienden
 url: https://github.com/Boendy/ha-wijnboek
@@ -16,15 +16,18 @@ panel_title: Wijnboek
 map:
   - share:rw
 backup: hot
+homeassistant_api: true
 options:
   owner_email: ""
   anthropic_api_key: ""
   cf_team_domain: ""
   cf_aud: ""
   backup_keep_days: 30
+  feedback_telegram: "notify.boendy"
 schema:
   owner_email: email
   anthropic_api_key: password?
   cf_team_domain: str?
   cf_aud: str?
   backup_keep_days: int(1,365)
+  feedback_telegram: str?

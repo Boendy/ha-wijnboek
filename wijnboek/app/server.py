@@ -15,6 +15,7 @@ import uuid
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+import urllib.request
 
 import anthropic
 import jwt
@@ -59,6 +60,7 @@ CREATE TABLE IF NOT EXISTS wines(user TEXT, id TEXT, data TEXT, updated INTEGER,
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, t INTEGER, action TEXT,
   name TEXT, wine_id TEXT, before TEXT);
 CREATE TABLE IF NOT EXISTS profiles(user TEXT PRIMARY KEY, name TEXT, meta TEXT);
+CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, name TEXT, t INTEGER, text TEXT, done INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS log_user ON log(user, t);
 """
 )
@@ -207,6 +209,30 @@ def linked_wines(user):
             store = {k: v for k, v in w.items() if k not in VOLATILE}
             q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(store, ensure_ascii=False), user, w["id"]))
     return rows
+
+
+# ---------------------------------------------------------------- feedback naar Telegram
+TG_TARGET = (OPT.get("feedback_telegram") or "").strip()
+
+
+def send_telegram(text):
+    """Stuurt feedback via Home Assistant (telegram_bot) door. Mag nooit de app laten vallen."""
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    if not (TG_TARGET and token):
+        return
+    data = {"message": text, "parse_mode": "plain_text"}
+    if TG_TARGET.startswith("notify."):
+        data["entity_id"] = TG_TARGET
+    else:
+        data["target"] = [int(x) for x in TG_TARGET.replace(" ", "").split(",") if x.lstrip("-").isdigit()]
+    try:
+        req = urllib.request.Request(
+            "http://supervisor/core/api/services/telegram_bot/send_message",
+            data=json.dumps(data).encode(), method="POST",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=15).read()
+    except Exception as e:
+        print("Telegram-melding mislukt:", e, flush=True)
 
 
 # ---------------------------------------------------------------- backups
@@ -433,6 +459,26 @@ class Handler(BaseHTTPRequestHandler):
                                 (user, now_ms(), "definitief gewist", w.get("naam", ""), wid, json.dumps(snap, ensure_ascii=False)))
                     con.commit()
                 return self.send_json({"ok": True})
+        if p == "feedback" and method == "POST":
+            b = self.body()
+            text = str(b.get("tekst", "")).strip()[:4000]
+            if not text:
+                return self.send_json({"fout": "Schrijf eerst je feedback"}, 400)
+            name = display_name(user)
+            q("INSERT INTO feedback(user,name,t,text) VALUES(?,?,?,?)", (user, name, now_ms(), text))
+            threading.Thread(target=send_telegram, args=(f"🍷 Feedback wijnboek van {name} ({user}):\n\n{text}",), daemon=True).start()
+            return self.send_json({"ok": True})
+        if p == "feedback" and method == "GET":
+            if user != OWNER:
+                return self.send_json({"fout": "Alleen voor de beheerder"}, 403)
+            rows = q("SELECT id,user,name,t,text,done FROM feedback ORDER BY t DESC LIMIT 200")
+            return self.send_json([dict(r) for r in rows])
+        m = re.fullmatch(r"feedback/(\d+)/(klaar|open)", p)
+        if m and method == "POST":
+            if user != OWNER:
+                return self.send_json({"fout": "Alleen voor de beheerder"}, 403)
+            q("UPDATE feedback SET done=? WHERE id=?", (1 if m.group(2) == "klaar" else 0, int(m.group(1))))
+            return self.send_json({"ok": True})
         if p == "log" and method == "GET":
             rows = q("SELECT id,t,action,name,wine_id,before IS NOT NULL AS terug FROM log WHERE user=? ORDER BY t DESC LIMIT 300", (user,))
             return self.send_json([dict(r) for r in rows])
