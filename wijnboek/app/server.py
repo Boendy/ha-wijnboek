@@ -268,7 +268,7 @@ def recognise(body):
 
 def advice(user):
     ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
-    ws = [w for w in ws if w.get("status") == "gedronken" and w.get("cijfer")]
+    ws = [w for w in ws if (w.get("status") == "gedronken" or w.get("geproefd")) and w.get("cijfer")]
     lines = "\n".join(
         f"- {w.get('naam','')} | {w.get('producent','')} | {w.get('jaargang','')} | {w.get('land','')}, {w.get('streek','')} | "
         f"{'/'.join(w.get('druiven') or [])} | {w.get('kleur','')} | cijfer {w.get('cijfer')}/10 | {(w.get('notitie') or '')[:160]}"

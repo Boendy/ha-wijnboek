@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.5.0
+- Bij een wijn die je in huis hebt heet de knop nu "Fles geopend". Je krijgt de vraag of je nog flessen over hebt. Zo ja, dan blijft de wijn onder "In huis" staan (met één fles minder) en geef je toch je cijfer en notitie. Zo nee, dan gaat hij naar "Geproefd".
+- Wijnen die in huis staan en al geproefd zijn, tellen mee in je smaakanalyse en staan ook onder het filter "Geproefd".
+
 ## 1.4.0
 - Tips van vrienden blijven gekoppeld aan de wijn van je vriend: past die prijs, winkel, foto of een ander gegeven aan, dan ziet iedereen die hem op "Wil ik proberen" heeft dat vanzelf. Je eigen notitie en cijfer blijven van jou.
 - Pas je zelf een gegeven van zo'n tip aan, dan wordt de koppeling losgemaakt en blijft jouw versie staan.
