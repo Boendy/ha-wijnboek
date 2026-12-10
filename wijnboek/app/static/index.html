@@ -94,7 +94,8 @@ nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-ra
 .note{background:light-dark(#fbeef0,#2a1a1d);border:1px solid var(--wine);border-radius:14px;padding:12px 16px;margin:12px 0;font-size:17px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:14px;font-weight:800;z-index:9;max-width:90vw;display:none}
 .liveonly{display:none}#form.live .liveonly{display:block}#form.live .newonly{display:none}
-.saveState{color:var(--mute);font-size:16px;margin:-6px 0 12px}.saveState.ok{color:var(--wine);font-weight:700}
+.saveState{position:fixed;top:14px;right:14px;z-index:6;margin:0;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s}.saveState.show{opacity:.92}.saveState.ok{background:var(--wine);color:#fff}
+.photoTap{display:block;width:100%;min-height:0;padding:0;background:transparent;border:0;color:inherit;font-weight:400}.photoTap .hint{display:block;text-align:center;margin:-8px 0 12px;font-size:14px}
 .welcome{position:fixed;inset:0;z-index:7;background:var(--bg);overflow:auto;display:none}
 .welcome.on{display:block}
 .welcome .top{background:var(--black);color:#fff;border-bottom:6px solid var(--wine);padding:28px max(4vw,16px) 22px;text-align:center}
@@ -150,9 +151,9 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
   <form id="form" style="display:none">
     <div class="liveonly" style="margin-bottom:14px"><button type="button" class="sec" id="liveBack">← Terug</button></div>
     <h2 id="formTitle">Nieuwe wijn</h2>
-    <p class="liveonly saveState" id="saveState" aria-live="polite">Wijzigingen worden meteen bewaard.</p>
-    <img id="fPhoto" class="hero" alt="Etiket" style="display:none">
-    <div class="row" id="photoBtns" style="margin-bottom:8px"><button type="button" class="sec" id="btnNewPhoto">Foto wijzigen</button><button type="button" class="warn" id="btnDelPhoto">Foto weghalen</button></div>
+    <p class="saveState" id="saveState" aria-live="polite"></p>
+    <button type="button" class="photoTap" id="photoTap" aria-label="Foto wijzigen of weghalen"><img id="fPhoto" class="hero" alt="Etiket" style="display:none"></button>
+    <button type="button" class="sec" id="btnNewPhoto" style="width:100%;margin-bottom:8px">📷 Foto toevoegen</button>
     <input id="file2" type="file" accept="image/*" capture="environment" hidden>
     <div id="aiNote"></div>
     <label>Wat is de status?</label>
@@ -246,6 +247,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
   <div class="top"><img src="logo.png" alt=""><h1 id="wTitle">Welkom bij Mijn wijnboek</h1><p>Jouw eigen boekje voor lekkere wijnen</p></div>
   <div class="in" id="wBody"></div>
 </div>
+<div class="modal" id="photoSheet"><div class="card"><p style="font-size:19px;margin-top:0;font-weight:800">Foto</p><div style="display:grid;gap:10px"><button id="psNew">Andere foto maken of kiezen</button><button class="warn" id="psDel">Foto weghalen</button><button class="sec" id="psNo">Annuleren</button></div></div></div>
 <div class="modal" id="modal"><div class="card"><p id="mText" style="font-size:19px;margin-top:0"></p><div class="row"><button id="mYes">Ja</button><button class="sec" id="mNo">Nee</button></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -362,9 +364,14 @@ function fill(w,title){
   $('#addStart').style.display='none';$('#busy').style.display='none';$('#form').style.display='block';
 }
 function noteLbl(){const t=tasted(cur);$('#tasteBox').style.display=t?'block':'none';$('#fNoteLbl').textContent=t?'Wat vond je ervan?':'Notitie'}
-function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#btnNewPhoto').textContent=cur.foto?'Foto wijzigen':'Foto toevoegen';$('#btnDelPhoto').style.display=cur.foto?'':'none'}
+function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#photoTap').style.display=cur.foto?'block':'none';$('#btnNewPhoto').style.display=cur.foto?'none':''}
 $('#btnNewPhoto').onclick=()=>$('#file2').click();
-$('#btnDelPhoto').onclick=()=>{delete cur.foto;showPhoto();autosave(true)};
+const sheet=on=>$('#photoSheet').style.display=on?'flex':'none';
+$('#photoTap').onclick=()=>sheet(true);
+$('#psNo').onclick=()=>sheet(false);
+$('#psNew').onclick=()=>{sheet(false);$('#file2').click()};
+$('#psDel').onclick=()=>{sheet(false);delete cur.foto;showPhoto();autosave(true)};
+$('#photoSheet').onclick=e=>{if(e.target.id==='photoSheet')sheet(false)};
 $('#file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const img=await loadImg(f);cur.foto=toCanvas(img,420).toDataURL('image/jpeg',.65);showPhoto();autosave(true)}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
 function openEdit(w){editId=w.id;setTimeout(()=>{$('#aiNote').innerHTML=w.bron&&w.bronStatus==='actief'?`<div class="note">De gegevens van deze wijn komen van <b>${esc(w.bronNaam)}</b> en worden automatisch bijgewerkt. Pas je zelf iets aan bij naam, foto of de andere gegevens, dan wordt de koppeling verbroken. Je cijfer en notitie kun je gewoon aanpassen.</div>`:''},0);document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-toevoegen'));$('#aiNote').innerHTML='';fill(w,'Wijn aanpassen');scrollTo(0,0)}
 $('#btnHand').onclick=()=>{$('#aiNote').innerHTML='';fill({naam:$('#zoek').value.trim()},'Nieuwe wijn')};
@@ -385,7 +392,7 @@ function collect(){
 /* ---------- direct aanpassen ---------- */
 let live=false,liveLast='',liveTimer=null,liveBusy=Promise.resolve();
 const strip=w=>{const o={...w};['bijgewerkt','aangemaakt','bronStatus','bronNaam'].forEach(k=>delete o[k]);return JSON.stringify(o)};
-function setState(t,ok){const e=$('#saveState');e.textContent=t;e.classList.toggle('ok',!!ok)}
+function setState(t,ok){const e=$('#saveState');clearTimeout(setState.t);if(!t){e.classList.remove('show');return}e.textContent=t;e.classList.toggle('ok',!!ok);e.classList.add('show');if(ok)setState.t=setTimeout(()=>e.classList.remove('show'),1800)}
 function autosave(now){
   if(!live)return;clearTimeout(liveTimer);
   if(!now){liveTimer=setTimeout(()=>autosave(true),1200);return}
@@ -394,7 +401,6 @@ function autosave(now){
     const w=collect();
     if(!w.naam){setState('Vul een naam in, dan wordt het bewaard.');return}
     if(strip(w)===liveLast)return;
-    setState('Bezig met bewaren…');
     try{
       const saved=await api('wines/'+encodeURIComponent(w.id),{method:'PUT',body:{wijn:w,actie:'gewijzigd'}});
       liveLast=strip(w);const i=wines.findIndex(x=>x.id===w.id);const nw={...w,...(saved&&typeof saved==='object'?saved:{})};
@@ -428,7 +434,7 @@ function openLive(w){
   editId=w.id;detailId=w.id;live=true;$('#form').classList.add('live');
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-toevoegen'));
   $('#aiNote').innerHTML='';fill(w,w.naam||'Wijn');liveLast=strip(collect());
-  setState('Wijzigingen worden meteen bewaard.');renderLiveExtra();scrollTo(0,0);
+  setState('');renderLiveExtra();scrollTo(0,0);
   if(location.hash!=='#wijnen'){history.replaceState(null,'','#wijnen');document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v==='wijnen'?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
 }
 async function leaveLive(){

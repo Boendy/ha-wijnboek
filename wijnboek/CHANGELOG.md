@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.1
+- Hulptekst bij een wijn weg; na een wijziging verschijnt rechtsboven even "Opgeslagen ✓".
+- Foto wijzigen of weghalen: tik op de foto zelf. Geen foto? Dan staat er één knop "Foto toevoegen".
+
 ## 1.8.0
 - Rechtsboven een profielknopje (je voorletter): naam aanpassen, uitleg opnieuw bekijken en uitloggen.
 - Meer bevat nu alleen nog Feedback geven en het Logboek (met weggegooide wijnen). Het backup-blok is weg: backups gaan automatisch, terugzetten doe je via het logboek.
