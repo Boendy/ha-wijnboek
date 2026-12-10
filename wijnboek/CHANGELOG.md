@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.6.1
+- Knop "Uitloggen" onder Meer (alleen via wijn.boendy.com; binnen Home Assistant is hij niet nodig).
+
 ## 1.6.0
 - Welkomstscherm bij de eerste keer: naam invullen, korte uitleg en stap voor stap het wijnboek op het beginscherm zetten (iPhone en Android). Later terug te zien onder Meer.
 - Geen knop "Aanpassen" meer: tik op een wijn en pas direct aan. Alles wordt meteen bewaard ("Opgeslagen ✓").

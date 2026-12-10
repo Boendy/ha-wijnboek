@@ -211,6 +211,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
   <h2>Jouw naam</h2>
   <div class="card"><label for="myName" style="margin-top:0">Zo zien vrienden je</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
   <div class="row" style="margin:-4px 0 20px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
+  <div id="logoutBox" style="display:none;margin:-8px 0 24px"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
   <h2>Backup</h2>
   <div class="card">
     <p id="bkInfo" style="margin-top:0">Je wijnen worden online bewaard. Download daarnaast af en toe een backup voor de zekerheid.</p>
@@ -453,7 +454,7 @@ async function api(path,opts={}){
 async function reload(){
   try{
     const [w,l,me]=await Promise.all([api('wines'),api('log'),api('me')]);
-    wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;
+    wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;$('#logoutBox').style.display=me.uitloggen?'block':'none';
     if(!loaded){loaded=true;status('');if(!profileName)askName()}
     render();
   }catch(e){status(e.code===401?'Je bent niet ingelogd. Open de app via het adres dat je hebt gekregen en log in met je e-mailadres.':'Je wijnboek kon niet worden geladen. Heb je internet? Probeer het zo opnieuw.')}
@@ -563,6 +564,7 @@ function renderWelcome(){
   if(wStep===0)setTimeout(()=>$('#wName')&&$('#wName').focus(),50);
 }
 function openWelcome(step=0){wStep=step;$('#welcome').classList.add('on');document.body.style.overflow='hidden';renderWelcome()}
+$('#btnLogout').onclick=async()=>{if(await ask('Wil je uitloggen?','Ja, uitloggen','Nee'))location.href='/cdn-cgi/access/logout'};
 $('#btnWelcome').onclick=()=>openWelcome(profileName?1:0);
 function askName(){openWelcome(0)}
 $('#btnName').onclick=async()=>{const n=$('#myName').value.trim();if(!n)return;try{await api('me',{method:'POST',body:{naam:n}});profileName=n;toast('Naam opgeslagen')}catch{toast('Opslaan lukte niet')}};

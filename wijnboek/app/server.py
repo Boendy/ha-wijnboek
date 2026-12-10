@@ -382,7 +382,7 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, method, p, user, qs):
         if p == "me" and method == "GET":
             pr = profile(user)
-            return self.send_json({"email": user, "naam": pr["name"], "meta": pr["meta"], "ai": bool(client), "eigenaar": user == OWNER})
+            return self.send_json({"email": user, "naam": pr["name"], "meta": pr["meta"], "ai": bool(client), "eigenaar": user == OWNER, "uitloggen": bool(jwks) and self.client_address[0] != INGRESS_IP})
         if p == "me" and method == "POST":
             b = self.body()
             pr = save_profile(user, name=str(b.get("naam", ""))[:40] if "naam" in b else None, meta=b.get("meta") if isinstance(b.get("meta"), dict) else None)
