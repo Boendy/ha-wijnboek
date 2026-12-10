@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.7.1
+- Het grijze blokje met een streepje (wijn zonder cijfer) is weg; tik gewoon op de wijn.
+- "Wil ik proberen" heet nu "Wenslijst".
+
 ## 1.7.0
 - Delen met vrienden doe je nu direct in de lijst: tik op het proost-icoon (twee glazen) rechts bij een wijn. Rood = gedeeld. Het vinkje onderaan de wijn is weg.
 
