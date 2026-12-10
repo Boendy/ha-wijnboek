@@ -1,0 +1,415 @@
+"""Wijnboek: kleine webserver met SQLite voor een persoonlijk wijnboek.
+
+Draait als Home Assistant-app. Gebruikers worden herkend via Cloudflare Access
+(e-mail uit de ondertekende JWT) of via Home Assistant ingress (eigenaar).
+"""
+import base64
+import json
+import os
+import re
+import sqlite3
+import threading
+import time
+import uuid
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import anthropic
+import jwt
+
+OPTIONS_FILE = os.environ.get("WIJN_OPTIONS", "/data/options.json")
+DB_FILE = os.environ.get("WIJN_DB", "/data/wijnboek.db")
+BACKUP_DIR = os.environ.get("WIJN_BACKUP_DIR", "/share/wijnboek")
+STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+PORT = int(os.environ.get("WIJN_PORT", "8099"))
+DEV_USER = os.environ.get("WIJN_DEV_USER")  # alleen voor lokaal testen
+INGRESS_IP = "172.30.32.2"
+MODEL = "claude-opus-5-5"
+MAX_BODY = 12 * 1024 * 1024
+
+
+def load_options():
+    try:
+        with open(OPTIONS_FILE) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+OPT = load_options()
+OWNER = (OPT.get("owner_email") or "").strip().lower()
+API_KEY = (OPT.get("anthropic_api_key") or os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+TEAM = (OPT.get("cf_team_domain") or "").strip().replace("https://", "").strip("/")
+AUD = (OPT.get("cf_aud") or "").strip()
+KEEP_DAYS = int(OPT.get("backup_keep_days") or 30)
+
+client = anthropic.Anthropic(api_key=API_KEY) if API_KEY else None
+jwks = jwt.PyJWKClient(f"https://{TEAM}/cdn-cgi/access/certs", cache_keys=True) if TEAM and AUD else None
+
+# ---------------------------------------------------------------- database
+_lock = threading.Lock()
+con = sqlite3.connect(DB_FILE, check_same_thread=False)
+con.row_factory = sqlite3.Row
+con.executescript(
+    """
+CREATE TABLE IF NOT EXISTS wines(user TEXT, id TEXT, data TEXT, updated INTEGER, deleted INTEGER,
+  PRIMARY KEY(user, id));
+CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, t INTEGER, action TEXT,
+  name TEXT, wine_id TEXT, before TEXT);
+CREATE TABLE IF NOT EXISTS profiles(user TEXT PRIMARY KEY, name TEXT, meta TEXT);
+CREATE INDEX IF NOT EXISTS log_user ON log(user, t);
+"""
+)
+con.commit()
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def q(sql, args=(), one=False):
+    with _lock:
+        cur = con.execute(sql, args)
+        rows = cur.fetchall()
+        con.commit()
+    return (rows[0] if rows else None) if one else rows
+
+
+def get_wine(user, wid):
+    r = q("SELECT data FROM wines WHERE user=? AND id=?", (user, wid), one=True)
+    return json.loads(r["data"]) if r else None
+
+
+def put_wine(user, w, action, log_before=True):
+    old = get_wine(user, w["id"])
+    w["bijgewerkt"] = now_ms()
+    w.setdefault("aangemaakt", w["bijgewerkt"])
+    before = None
+    if old and log_before:
+        snap = dict(old)
+        snap.pop("foto", None)  # foto niet in elke versie opslaan
+        before = json.dumps(snap, ensure_ascii=False)
+    with _lock:
+        con.execute(
+            "INSERT OR REPLACE INTO wines(user,id,data,updated,deleted) VALUES(?,?,?,?,?)",
+            (user, w["id"], json.dumps(w, ensure_ascii=False), w["bijgewerkt"], w.get("verwijderd") or 0),
+        )
+        con.execute(
+            "INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)",
+            (user, now_ms(), action, w.get("naam", ""), w["id"], before),
+        )
+        con.commit()
+    return w
+
+
+def add_log(user, action, name="", wine_id=""):
+    q("INSERT INTO log(user,t,action,name,wine_id) VALUES(?,?,?,?,?)", (user, now_ms(), action, name, wine_id))
+
+
+def profile(user):
+    r = q("SELECT name, meta FROM profiles WHERE user=?", (user,), one=True)
+    if not r:
+        return {"name": "", "meta": {}}
+    return {"name": r["name"] or "", "meta": json.loads(r["meta"] or "{}")}
+
+
+def save_profile(user, name=None, meta=None):
+    p = profile(user)
+    if name is not None:
+        p["name"] = name
+    if meta is not None:
+        p["meta"].update(meta)
+    q("INSERT OR REPLACE INTO profiles(user,name,meta) VALUES(?,?,?)", (user, p["name"], json.dumps(p["meta"], ensure_ascii=False)))
+    return p
+
+
+# ---------------------------------------------------------------- backups
+def export_all():
+    out = {}
+    for r in q("SELECT user, data FROM wines"):
+        out.setdefault(r["user"], []).append(json.loads(r["data"]))
+    return out
+
+
+def daily_backup_loop():
+    while True:
+        try:
+            os.makedirs(BACKUP_DIR, exist_ok=True)
+            name = os.path.join(BACKUP_DIR, f"wijnboek-{datetime.now():%Y-%m-%d}.json")
+            if not os.path.exists(name):
+                tmp = name + ".tmp"
+                with open(tmp, "w") as f:
+                    json.dump({"gemaakt": datetime.now().isoformat(), "gebruikers": export_all()}, f, ensure_ascii=False)
+                os.replace(tmp, name)
+                print("Backup geschreven:", name, flush=True)
+            cutoff = datetime.now() - timedelta(days=KEEP_DAYS)
+            for fn in os.listdir(BACKUP_DIR):
+                m = re.match(r"wijnboek-(\d{4}-\d{2}-\d{2})\.json$", fn)
+                if m and datetime.strptime(m.group(1), "%Y-%m-%d") < cutoff:
+                    os.remove(os.path.join(BACKUP_DIR, fn))
+        except Exception as e:  # backup mag de app nooit laten crashen
+            print("Backup mislukt:", e, flush=True)
+        time.sleep(3600)
+
+
+# ---------------------------------------------------------------- Claude
+RECOGNISE = """Je bent een ervaren sommelier. Identificeer de wijn zo precies mogelijk. Antwoord ALLEEN met JSON, in het Nederlands, met deze velden (gebruik null als je het niet weet, verzin niets):
+{"naam": string, "producent": string|null, "jaargang": number|null, "land": string|null, "streek": string|null, "appellatie": string|null, "druiven": string[], "kleur": "Rood"|"Wit"|"Rosé"|"Mousserend"|"Dessert"|"Versterkt"|null, "alcohol": number|null, "profiel": {"body":1-5,"zuur":1-5,"zoet":1-5,"tannine":1-5,"eik":1-5} (typisch voor deze wijn), "drinkVan": jaartal|null, "drinkTot": jaartal|null, "info": "2 tot 4 korte zinnen over de streek, de druif en de stijl, voor een beginner", "zekerheid": "hoog"|"midden"|"laag"}"""
+
+
+def ask_claude(content, max_tokens=4000):
+    resp = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=max_tokens,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        output_config={"effort": "low"},
+        messages=[{"role": "user", "content": content}],
+    )
+    if resp.stop_reason == "refusal":
+        raise ValueError("geweigerd")
+    return "".join(b.text for b in resp.content if b.type == "text")
+
+
+def recognise(body):
+    content = []
+    if body.get("image"):
+        data = body["image"].split(",", 1)[-1]
+        content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
+        content.append({"type": "text", "text": RECOGNISE + "\n\nDe foto toont het etiket van de fles."})
+    else:
+        content.append({"type": "text", "text": RECOGNISE + "\n\nDe wijn heet: " + str(body.get("text", ""))[:300]})
+    text = ask_claude(content)
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        raise ValueError("geen JSON")
+    return json.loads(m.group(0))
+
+
+def advice(user):
+    ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
+    ws = [w for w in ws if w.get("status") == "gedronken" and w.get("cijfer")]
+    lines = "\n".join(
+        f"- {w.get('naam','')} | {w.get('producent','')} | {w.get('jaargang','')} | {w.get('land','')}, {w.get('streek','')} | "
+        f"{'/'.join(w.get('druiven') or [])} | {w.get('kleur','')} | cijfer {w.get('cijfer')}/10 | {(w.get('notitie') or '')[:160]}"
+        for w in ws
+    )
+    text = ask_claude(
+        "Je bent een vriendelijke sommelier die een beginner helpt ontdekken wat hij lekker vindt. Hieronder staan geproefde wijnen "
+        f"met cijfer (1-10) en notitie.\n\n{lines}\n\nSchrijf in eenvoudig Nederlands, zonder opmaaktekens als * of #:\n"
+        "1. In 2 zinnen: wat voor wijn vindt hij lekker (stijl, druiven, streken).\n"
+        "2. Drie concrete wijnen of stijlen om nu te proberen, elk met een zin waarom, en of ze in een gewone Nederlandse supermarkt of slijterij te vinden zijn.\n"
+        "3. Een wijnstijl die hij waarschijnlijk minder lekker vindt.\nMaximaal 180 woorden."
+    )
+    text = re.sub(r"[*#]", "", text).strip()
+    save_profile(user, meta={"advies": text, "adviesOp": now_ms()})
+    return text
+
+
+# ---------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Wijnboek/1.0"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    # --- helpers
+    def send_json(self, obj, code=200, headers=None):
+        data = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            raise ValueError("te groot")
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def user(self):
+        if DEV_USER:
+            return DEV_USER
+        if self.client_address[0] == INGRESS_IP and OWNER:
+            return OWNER  # via Home Assistant zelf: altijd de eigenaar
+        if jwks:
+            token = self.headers.get("Cf-Access-Jwt-Assertion")
+            if not token:
+                m = re.search(r"CF_Authorization=([^;]+)", self.headers.get("Cookie", ""))
+                token = m.group(1) if m else None
+            if token:
+                try:
+                    key = jwks.get_signing_key_from_jwt(token).key
+                    claims = jwt.decode(token, key, algorithms=["RS256"], audience=AUD)
+                    email = (claims.get("email") or "").lower()
+                    if email:
+                        return email
+                except Exception as e:
+                    print("Ongeldige Access-token:", e, flush=True)
+        return None
+
+    def static(self, path):
+        rel = path.lstrip("/") or "index.html"
+        full = os.path.realpath(os.path.join(STATIC, rel))
+        if not full.startswith(os.path.realpath(STATIC)) or not os.path.isfile(full):
+            full = os.path.join(STATIC, "index.html")
+        ctype = {
+            ".html": "text/html; charset=utf-8", ".png": "image/png", ".json": "application/json",
+            ".webmanifest": "application/manifest+json", ".js": "text/javascript", ".svg": "image/svg+xml",
+        }.get(os.path.splitext(full)[1], "application/octet-stream")
+        with open(full, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    # --- routing
+    def route(self, method):
+        url = urlparse(self.path)
+        path = re.sub(r"^.*?/api/", "/api/", url.path) if "/api/" in url.path else url.path
+        if not path.startswith("/api/"):
+            if method != "GET":
+                return self.send_json({"fout": "niet gevonden"}, 404)
+            return self.static(os.path.basename(path))
+        user = self.user()
+        if not user:
+            return self.send_json({"fout": "niet ingelogd", "uitleg": "Open de app via je Cloudflare-adres en log in met je e-mail."}, 401)
+        try:
+            return self.api(method, path[5:], user, parse_qs(url.query))
+        except anthropic.AuthenticationError:
+            return self.send_json({"fout": "De Claude API-sleutel klopt niet."}, 502)
+        except anthropic.RateLimitError:
+            return self.send_json({"fout": "Even te veel verzoeken. Probeer het over een minuut opnieuw."}, 429)
+        except anthropic.APIError as e:
+            print("Claude-fout:", e, flush=True)
+            return self.send_json({"fout": "Opzoeken lukte niet."}, 502)
+        except (ValueError, KeyError, json.JSONDecodeError) as e:
+            return self.send_json({"fout": str(e)}, 400)
+
+    def api(self, method, p, user, qs):
+        if p == "me" and method == "GET":
+            pr = profile(user)
+            return self.send_json({"email": user, "naam": pr["name"], "meta": pr["meta"], "ai": bool(client), "eigenaar": user == OWNER})
+        if p == "me" and method == "POST":
+            b = self.body()
+            pr = save_profile(user, name=str(b.get("naam", ""))[:40] if "naam" in b else None, meta=b.get("meta") if isinstance(b.get("meta"), dict) else None)
+            return self.send_json({"ok": True, "naam": pr["name"], "meta": pr["meta"]})
+        if p == "wines" and method == "GET":
+            return self.send_json([json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))])
+        m = re.fullmatch(r"wines/([A-Za-z0-9_-]{1,40})(/trash|/restore)?", p)
+        if m:
+            wid, sub = m.group(1), m.group(2)
+            if method == "PUT" and not sub:
+                b = self.body()
+                w = b.get("wijn") or {}
+                if not isinstance(w, dict) or not str(w.get("naam", "")).strip():
+                    raise ValueError("naam ontbreekt")
+                w["id"] = wid
+                old = get_wine(user, wid)
+                if old and old.get("verwijderd") and not w.get("verwijderd"):
+                    w["verwijderd"] = old["verwijderd"]
+                action = str(b.get("actie") or ("gewijzigd" if old else "toegevoegd"))[:60]
+                return self.send_json(put_wine(user, w, action))
+            w = get_wine(user, wid)
+            if not w:
+                return self.send_json({"fout": "onbekende wijn"}, 404)
+            if method == "POST" and sub == "/trash":
+                w["verwijderd"] = now_ms()
+                w["gedeeld"] = False
+                return self.send_json(put_wine(user, w, "naar prullenbak"))
+            if method == "POST" and sub == "/restore":
+                w.pop("verwijderd", None)
+                return self.send_json(put_wine(user, w, "teruggezet uit prullenbak"))
+            if method == "DELETE" and not sub:
+                if not w.get("verwijderd"):
+                    raise ValueError("eerst naar de prullenbak")
+                snap = dict(w)
+                snap.pop("foto", None)
+                with _lock:
+                    con.execute("DELETE FROM wines WHERE user=? AND id=?", (user, wid))
+                    con.execute("INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)",
+                                (user, now_ms(), "definitief gewist", w.get("naam", ""), wid, json.dumps(snap, ensure_ascii=False)))
+                    con.commit()
+                return self.send_json({"ok": True})
+        if p == "log" and method == "GET":
+            rows = q("SELECT id,t,action,name,wine_id,before IS NOT NULL AS terug FROM log WHERE user=? ORDER BY t DESC LIMIT 300", (user,))
+            return self.send_json([dict(r) for r in rows])
+        m = re.fullmatch(r"log/(\d+)/revert", p)
+        if m and method == "POST":
+            r = q("SELECT before, wine_id, name FROM log WHERE user=? AND id=?", (user, int(m.group(1))), one=True)
+            if not r or not r["before"]:
+                raise ValueError("geen eerdere versie")
+            snap = json.loads(r["before"])
+            cur = get_wine(user, r["wine_id"])
+            if cur and cur.get("foto"):
+                snap["foto"] = cur["foto"]
+            snap.pop("verwijderd", None)
+            return self.send_json(put_wine(user, snap, "eerdere versie teruggezet"))
+        if p == "recognize" and method == "POST":
+            if not client:
+                return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            return self.send_json(recognise(self.body()))
+        if p == "advice" and method == "POST":
+            if not client:
+                return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            return self.send_json({"advies": advice(user)})
+        if p == "tops" and method == "GET":
+            out = {}
+            for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,)):
+                w = json.loads(r["data"])
+                if w.get("gedeeld"):
+                    out.setdefault(r["user"], []).append({k: w.get(k) for k in
+                        ("naam", "producent", "jaargang", "land", "streek", "druiven", "kleur", "cijfer", "notitie")})
+            res = []
+            for u, ws in out.items():
+                nm = profile(u)["name"] or u.split("@")[0]
+                res.append({"naam": nm, "wijnen": sorted(ws, key=lambda w: -(w.get("cijfer") or 0))})
+            return self.send_json(res)
+        if p == "backup" and method == "GET":
+            ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))]
+            save_profile(user, meta={"laatsteBackup": now_ms()})
+            add_log(user, "backup gedownload", f"{len(ws)} wijnen")
+            fn = f"wijnboek-backup-{datetime.now():%Y-%m-%d}.json"
+            return self.send_json({"app": "Mijn wijnboek", "versie": 1, "gemaakt": datetime.now().isoformat(), "wijnen": ws},
+                                  headers={"Content-Disposition": f'attachment; filename="{fn}"'})
+        if p == "restore" and method == "POST":
+            ws = self.body().get("wijnen")
+            if not isinstance(ws, list):
+                raise ValueError("geen geldige backup")
+            n = 0
+            for w in ws:
+                if not isinstance(w, dict) or not w.get("naam") or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", str(w.get("id", ""))):
+                    continue
+                cur = get_wine(user, w["id"])
+                if cur and (cur.get("bijgewerkt") or 0) >= (w.get("bijgewerkt") or 0):
+                    continue
+                put_wine(user, w, "teruggezet uit backup")
+                n += 1
+            return self.send_json({"teruggezet": n})
+        return self.send_json({"fout": "niet gevonden"}, 404)
+
+    def do_GET(self):
+        self.route("GET")
+
+    def do_POST(self):
+        self.route("POST")
+
+    def do_PUT(self):
+        self.route("PUT")
+
+    def do_DELETE(self):
+        self.route("DELETE")
+
+
+if __name__ == "__main__":
+    threading.Thread(target=daily_backup_loop, daemon=True).start()
+    print(f"Wijnboek luistert op poort {PORT}. AI: {'aan' if client else 'uit'}. Cloudflare Access: {'aan' if jwks else 'uit'}.", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
