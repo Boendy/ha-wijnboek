@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.18.0
+- Vrienden is niet meer anoniem: bij Aanraders zie je wie een wijn proefde. Tik op een wijn voor reviews (naam, sterren, notitie, datum).
+- Het proost-icoon betekent nu Favoriet: je echte aanraders. Die staan bovenaan en zijn gemarkeerd.
+- Tips van vrienden: kies eerst een vriend en zie alles wat hij of zij proefde, favorieten bovenaan.
+- De schakelaar 'anoniem meetellen' in het profiel is weg.
+
 ## 1.17.0
 - Slimme naamherkenning zonder AI: jaartal, accenten, kleine woorden en een tikfout tellen niet mee; Tinto/Blanco, Reserva/Gran Reserva e.d. blijven verschillend.
 - Lijkt een wijn op een die je al hebt, dan vraagt de app of je hem toch wilt toevoegen.

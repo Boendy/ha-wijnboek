@@ -75,6 +75,8 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .chips button{min-height:46px;padding:6px 8px;font-size:15px;white-space:nowrap;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
 .stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}.stepper button{min-height:56px;padding:0;font-size:28px;font-weight:900}.stepper input{text-align:center;font-size:22px;font-weight:800}
 .chips.sub{grid-template-columns:repeat(5,1fr);margin-top:-4px}.chips.sub button{font-size:14px;padding:4px 2px;min-height:40px}
+.favtag{color:var(--wine)!important;font-weight:700}.review{border-top:1px solid var(--line);padding:12px 0}.review:first-of-type{border-top:0;padding-top:4px}.review .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}.review .rs{background:var(--wine);color:#fff;border-radius:10px;padding:2px 10px;font-weight:800}.review p{margin:6px 0 2px}
+.wine.friend{grid-template-columns:56px minmax(0,1fr) auto;min-height:0}.ph.av{width:56px;height:56px;border-radius:50%;border-left:0;font-size:24px}.chev{font-size:34px;color:var(--mute);padding:0 6px}
 .gscore{min-width:56px;height:56px;border-radius:12px;background:var(--wine);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:20px;line-height:1;letter-spacing:-.02em}.gscore small{font-size:12px;font-weight:700;color:#fff;margin-top:3px;display:block}
 .searchRow{display:grid;grid-template-columns:1fr 60px;gap:8px;margin-bottom:14px}.filterBtn{min-height:56px;padding:0;position:relative}
 .filterBtn .cnt{position:absolute;top:-8px;right:-2px;background:var(--wine);color:#fff;border-radius:999px;font-size:13px;min-width:22px;height:22px;display:none;align-items:center;justify-content:center;padding:0 5px}
@@ -230,14 +232,12 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 <section class="view" id="v-vrienden">
   <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders</button><button type="button" data-v="tips" aria-pressed="false">Tips van vrienden</button></div>
   <div id="vGroep">
-    <p class="hint" style="margin-top:0">De best beoordeelde wijnen van de hele groep, anoniem. Tik op <b>+</b> om er een op je wenslijst te zetten.</p>
+    <p class="hint" style="margin-top:0">De best beoordeelde wijnen van alle vrienden. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
     <div class="searchRow"><input id="gq" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
     <div class="active" id="actGrp"></div>
     <div id="groep"></div>
   </div>
   <div id="vTips" style="display:none">
-    <h2>Topwijnen van vrienden</h2>
-    <p class="hint">Hier zie je de wijnen die vrienden met hun naam als tip hebben gedeeld, met foto en hun sterren.</p>
     <div id="friends"></div>
   </div>
 </section>
@@ -245,7 +245,6 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 <section class="view" id="v-profiel">
   <h2>Mijn profiel</h2>
   <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
-  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin:0 0 16px"><input type="checkbox" id="grpToggle" style="width:32px;min-height:32px;flex:none;accent-color:var(--wine)"><span>Mijn geproefde wijnen anoniem laten meetellen bij de aanraders<br><span class="hint" style="font-weight:400">Alleen de gegevens van de wijn, zoals naam, foto, sterren, prijs en winkel. Nooit je naam of je notities.</span></span></label>
   <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
   <div id="logoutBox" style="display:none"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
   <p class="hint" style="margin-top:20px">Je wijnen worden elke dag automatisch bewaard. Iets per ongeluk aangepast of weggegooid? In het logboek onder <b>Meer</b> zet je het terug.</p>
@@ -308,7 +307,7 @@ function show(v){
   render();window.scrollTo(0,0);
 }
 function route(){const h=location.hash.slice(1);show(['wijnen','toevoegen','smaak','vrienden','meer','profiel'].includes(h)?h:'wijnen')}
-addEventListener('hashchange',()=>{if(live){autosave(true);live=false;$('#form').classList.remove('live')}editId=null;friendView=null;route()});
+addEventListener('hashchange',()=>{if(live){autosave(true);live=false;$('#form').classList.remove('live')}editId=null;friendView=null;groepView=null;route()});
 
 /* ---------- lijst ---------- */
 const LANDCODE={frankrijk:'FR',spanje:'ES',italie:'IT','italië':'IT',portugal:'PT',duitsland:'DE',oostenrijk:'AT',zwitserland:'CH',griekenland:'GR',hongarije:'HU',
@@ -328,7 +327,7 @@ function line(w){
   const sc=w.cijfer?`<span class="score star">${esc(starTxt(w.cijfer))}</span>`:'';
   const nf=parseInt(w.flessen)||0;
   const bt=w.status==='kelder'&&nf?`<span class="bottles" aria-label="${nf} fles${nf===1?'':'sen'} in huis"><svg viewBox="0 0 16 32" aria-hidden="true"><path d="M6 1h4v8c0 1.5 4 3 4 7v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V16c0-4 4-5.5 4-7z"/></svg><b>${nf} fles${nf===1?'':'sen'}</b></span>`:'';
-  const sh=`<button class="share${w.gedeeld?' on':''}" data-share="${esc(w.id)}" aria-pressed="${!!w.gedeeld}" aria-label="${w.gedeeld?'Gedeeld met vrienden, tik om te stoppen':'Delen met vrienden'}">${CHEERS}<small>${w.gedeeld?'Gedeeld':'Delen'}</small></button>`;
+  const sh=`<button class="share${w.gedeeld?' on':''}" data-share="${esc(w.id)}" aria-pressed="${!!w.gedeeld}" aria-label="${w.gedeeld?'Favoriet, tik om weg te halen':'Markeer als favoriet'}">${CHEERS}<small>Favoriet</small></button>`;
   return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}"><span class="pic">${img}${pr}</span><span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small>${bt}</span><span class="side">${sh}${sc}</span></div>`;
 }
 function renderList(){
@@ -378,7 +377,7 @@ function showActive(own){const f=own?ownF:grpF,l=activeChips(f,own),id=own?'Own'
   $('#flt'+id).classList.toggle('on',l.length>0);$('#flt'+id+'N').textContent=l.length||''}
 $('#actOwn').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){ownF[b.dataset.rm]='';renderList()}};
 $('#actGrp').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){if(b.dataset.rm==='nl')grpF.nl=true;else grpF[b.dataset.rm]='';renderGroep()}};
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-share]');if(t){e.stopPropagation();const w=wines.find(x=>x.id===t.dataset.share);if(!w)return;t.disabled=true;const on=!w.gedeeld;if(await save({...w,gedeeld:on},on?'gedeeld met vrienden':'niet meer gedeeld'))toast(on?'Gedeeld met vrienden':'Niet meer gedeeld');t.disabled=false;return}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-share]');if(t){e.stopPropagation();const w=wines.find(x=>x.id===t.dataset.share);if(!w)return;t.disabled=true;const on=!w.gedeeld;if(await save({...w,gedeeld:on},on?'favoriet gemaakt':'geen favoriet meer'))toast(on?'Favoriet! Je vrienden zien dit':'Geen favoriet meer');t.disabled=false;return}
   const b=e.target.closest('.wine');if(b&&b.dataset.id){friendView=null;detailId=b.dataset.id;const w=wines.find(x=>x.id===b.dataset.id);if(w)openLive(w)}});
 
 /* ---------- detail ---------- */
@@ -396,6 +395,7 @@ function infoBlocks(w,own){
   ${w.info?`<div class="card"><h3>Achtergrond</h3><p style="margin:0">${esc(w.info)}</p></div>`:''}`;
 }
 function renderDetail(){
+  if(groepView)return renderGroepDetail();
   if(friendView)return renderFriendDetail();
   const w=wines.find(x=>x.id===detailId);const el=$('#v-detail');
   if(w&&!w.verwijderd){openLive(w);return}
@@ -403,7 +403,7 @@ function renderDetail(){
   const link=w.bron?(w.bronStatus==='actief'?`<div class="note">Tip van <b>${esc(w.bronNaam)}</b>. Past ${esc(w.bronNaam)} de gegevens of de foto aan, dan zie je dat hier vanzelf. Je eigen sterren en notitie blijven van jou.</div>`:`<div class="note">${esc(w.bronNaam||'Je vriend')} deelt deze wijn niet meer. Je houdt de laatst bekende gegevens.</div>`):'';
   el.innerHTML=`<button class="sec" id="dBack">← Terug</button>
   ${infoBlocks(w,true)}${link}
-  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin-top:0"><input type="checkbox" id="dShare" style="width:32px;min-height:32px;accent-color:var(--wine)" ${w.gedeeld?'checked':''}>Delen als topwijn met vrienden</label>
+  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin-top:0"><input type="checkbox" id="dShare" style="width:32px;min-height:32px;accent-color:var(--wine)" ${w.gedeeld?'checked':''}>Favoriet: een echte aanrader voor vrienden</label>
   <div class="row"><button id="dEdit">Aanpassen</button>${w.status!=='gedronken'?`<button class="sec" id="dDrunk">${w.status==='kelder'?'Fles geopend':'Ik heb hem geproefd'}</button>`:''}</div>
   <div class="row" style="margin-top:12px"><button class="warn" id="dDel">Naar prullenbak</button></div>`;
   $('#dBack').onclick=()=>{location.hash==='#wijnen'?show('wijnen'):location.hash='#wijnen'};
@@ -419,7 +419,7 @@ function renderDetail(){
     }
     openEdit({...w,status:'gedronken',flessen:'',geproefdOp:today()});
   };
-  $('#dShare').onchange=async e=>{if(await save({...w,gedeeld:e.target.checked},e.target.checked?'gedeeld met vrienden':'niet meer gedeeld'))toast(e.target.checked?'Gedeeld met vrienden':'Niet meer gedeeld')};
+  $('#dShare').onchange=async e=>{if(await save({...w,gedeeld:e.target.checked},e.target.checked?'favoriet gemaakt':'geen favoriet meer'))toast(e.target.checked?'Favoriet! Je vrienden zien dit':'Geen favoriet meer')};
   $('#dDel').onclick=async()=>{if(await ask(`"${w.naam}" naar de prullenbak verplaatsen? Je kunt hem later terugzetten.`)){if(await act('wines/'+w.id+'/trash','POST','In de prullenbak gezet'))location.hash==='#wijnen'?show('wijnen'):location.hash='#wijnen'}};
 }
 
@@ -638,8 +638,7 @@ function renderMeer(){
   $('#log').innerHTML=logs.length?logs.slice(0,150).map(l=>`<div class="log"><time>${esc(fmt(l.t))}</time><b>${esc(l.name)}</b> ${esc(l.action)}${l.terug?` <button class="sec" style="min-height:44px;padding:4px 12px;margin-top:6px;display:flex" data-rev="${esc(l.id)}">Versie van vóór deze stap terugzetten</button>`:''}</div>`).join(''):'<p class="hint">Nog niets gebeurd.</p>';
   if(eigenaar){loadFeedback();loadSignups()}
 }
-function renderProfiel(){$('#myName').value=profileName;$('#grpToggle').checked=meta.groep!==false}
-$('#grpToggle').onchange=async e=>{const v=e.target.checked;try{await api('me',{method:'POST',body:{meta:{groep:v}}});meta.groep=v;toast(v?'Je wijnen tellen anoniem mee':'Je wijnen tellen niet meer mee')}catch{e.target.checked=!v;toast('Opslaan lukte niet')}};
+function renderProfiel(){$('#myName').value=profileName}
 $('#trash').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.back)act('wines/'+b.dataset.back+'/restore','POST','Teruggezet');
@@ -647,7 +646,7 @@ $('#trash').onclick=async e=>{
 };
 $('#log').onclick=async e=>{const b=e.target.closest('[data-rev]');if(b&&await ask('De wijn terugzetten zoals hij was vóór deze stap?'))act('log/'+b.dataset.rev+'/revert','POST','Eerdere versie teruggezet')};
 document.querySelector('nav.tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;
-  if(location.hash==='#'+a.dataset.v){e.preventDefault();if(live){autosave(true);live=false;editId=null;$('#form').classList.remove('live')}friendView=null;show(a.dataset.v)}});
+  if(location.hash==='#'+a.dataset.v){e.preventDefault();if(live){autosave(true);live=false;editId=null;$('#form').classList.remove('live')}friendView=null;groepView=null;show(a.dataset.v)}});
 $('#btnMe').onclick=()=>{location.hash==='#profiel'?show('profiel'):location.hash='#profiel'};
 $('#btnFb').onclick=async()=>{
   const t=$('#fbText').value.trim();if(!t){toast('Schrijf eerst je feedback');$('#fbText').focus();return}
@@ -699,7 +698,7 @@ function renderWelcome(){
   if(wStep===1)h=`<h2>Zo werkt het</h2><ol class="steps">
     <li><span><b>Maak een foto van het etiket.</b> Kurk zoekt zelf land, streek, druif en jaargang op.</span></li>
     <li><span><b>Geef sterren en schrijf wat je ervan vond.</b> Zo leer je wat jij lekker vindt; dat zie je onder <b>Smaak</b>.</span></li>
-    <li><span><b>Deel je favorieten</b> met vrienden als je wilt. Je lijst is verder alleen van jou.</span></li></ol>
+    <li><span><b>Proef samen met vrienden.</b> Je geproefde wijnen, sterren en notities zijn zichtbaar voor je vrienden. Met het proost-icoon markeer je je echte favorieten.</span></li></ol>
     <p class="hint">Alles wordt elke dag automatisch bewaard. Iets per ongeluk weggegooid? Dat staat in de prullenbak onder <b>Meer</b>.</p>
     <button class="big" id="wNext">Verder</button><button class="sec big" id="wBack">Terug</button>`;
   if(wStep===2)h=`<h2>Op je beginscherm</h2>${homeHelp()}
@@ -768,8 +767,8 @@ function hasTip(w){if(wines.some(x=>!x.verwijderd&&x.bron===w.bronId))return tru
 function fline(w,ti,i){
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sub=[w.cijfer?starTxt(w.cijfer):'',herkomst(w)].filter(Boolean).join(' · ');
-  const add=hasTip(w)?`<span class="add done" aria-label="Staat op je wenslijst">✓<small>Op lijst</small></span>`:`<button class="add" data-add="${ti}|${i}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
-  return `<div class="wine" role="button" tabindex="0" data-f="${ti}|${i}">${img}<span><b>${esc(w.naam||'')}</b><small>${esc([w.producent,w.jaargang].filter(Boolean).join(' · '))}</small><small>${esc(sub)}</small>${w.notitie?`<small style="color:var(--ink)">"${esc(w.notitie.length>70?w.notitie.slice(0,70)+'…':w.notitie)}"</small>`:''}</span>${add}</div>`;
+  const add=hasTip(w)?`<span class="add done" aria-label="Staat al bij jou">✓<small>Heb ik</small></span>`:`<button class="add" data-add="${ti}|${i}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
+  return `<div class="wine" role="button" tabindex="0" data-f="${ti}|${i}">${img}<span><b>${esc(w.naam||'')}</b><small>${esc([w.producent,w.jaargang].filter(Boolean).join(' · '))}</small><small>${esc(sub)}</small>${w.fav?'<small class="favtag">🥂 Favoriet</small>':''}${w.notitie?`<small style="color:var(--ink)">"${esc(w.notitie.length>70?w.notitie.slice(0,70)+'…':w.notitie)}"</small>`:''}</span><span class="side">${add}</span></div>`;
 }
 async function addTip(ti,i){
   const t=tops[ti];const w=t&&t.wijnen[i];if(!w||hasTip(w))return false;
@@ -782,7 +781,7 @@ async function addTip(ti,i){
   if(await save(n,'op verlanglijst gezet (tip van '+t.naam+')')){toast('Op je wenslijst gezet');return true}
   return false;
 }
-let vTab='groep',groepData=null;
+let vTab='groep',groepData=null,friendSel=null;
 $('#vSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;vTab=b.dataset.v;setSeg('#vSeg',vTab);$('#vGroep').style.display=vTab==='groep'?'block':'none';$('#vTips').style.display=vTab==='tips'?'block':'none';renderFriends()};
 $('#gq').addEventListener('input',()=>renderGroep());
 const inMine=g=>{const r=lijktOp(g.naam);return !!(r&&r.m===2)};
@@ -813,23 +812,34 @@ function renderGroep(){
     const img=g.foto?`<img class="thumb" src="${esc(g.foto)}" alt="">`:`<div class="ph">${esc((g.naam||'?')[0])}</div>`;
     const waar=[(g.winkels||[]).join(', '),g.prijs?'± € '+Number(g.prijs).toFixed(2).replace('.',','):''].filter(Boolean).join(' · ');
     const add=inMine(g)?`<span class="add done" aria-label="Staat al bij jou">✓<small>Heb ik</small></span>`:`<button class="add" data-gadd="${esc(g.key)}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
-    return `<div class="wine">${img}<span><b>${esc(g.naam)}</b><small>${esc(herkomst(g))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}<small>Geproefd door ${g.aantal} ${g.aantal===1?'vriend':'vrienden'}</small></span><span class="side"><span class="gscore">${esc(starTxt(g.gemiddeld))}</span>${add}</span></div>`}).join('')
+    return `<div class="wine" role="button" tabindex="0" data-g="${esc(g.key)}">${img}<span><b>${esc(g.naam)}</b><small>${esc(herkomst(g))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}${(g.favs||[]).length?`<small class="favtag">🥂 Favoriet van ${esc(namenTxt(g.favs))}</small>`:''}<small>Geproefd door ${esc(namenTxt(g.vrienden||[],g.aantal))}</small></span><span class="side"><span class="gscore">${esc(starTxt(g.gemiddeld))}</span>${add}</span></div>`}).join('')
    :`<div class="empty"><p>${groepData.length?'Geen wijnen gevonden met deze filters.':'Nog geen geproefde wijnen in de groep.'}</p></div>`;
 }
-$('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');if(!b)return;const g=groepData.find(x=>x.key===b.dataset.gadd);if(!g||inMine(g)){renderGroep();return}b.disabled=true;
-  const lk=lijktOp(g.naam);if(lk&&!await ask(`Dit lijkt op ${lk.w.naam}, die je al hebt. Toch toevoegen?`,'Toch toevoegen','Nee')){b.disabled=false;return}
-  const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+g.aantal+'×, gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
+function namenTxt(l,n){l=(l||[]).slice();n=n||l.length;if(!l.length)return n+' '+(n===1?'vriend':'vrienden');if(l.length>3)return l.slice(0,2).join(', ')+' en '+(l.length-2)+' anderen';return l.length===1?l[0]:l.slice(0,-1).join(', ')+' en '+l[l.length-1]}
+let groepView=null;
+async function addGroep(g){
+  if(!g||inMine(g))return false;
+  const lk=lijktOp(g.naam);if(lk&&!await ask(`Dit lijkt op ${lk.w.naam}, die je al hebt. Toch toevoegen?`,'Toch toevoegen','Nee'))return false;
+  const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+namenTxt(g.vrienden,g.aantal)+', gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
   for(const k of ['naam','producent','land','streek','kleur','info','foto'])if(g[k])n[k]=String(g[k]);
   n.druiven=(g.druiven||[]).map(String);if(g.prijs)n.prijs=g.prijs;const nl=(g.winkels||[]).find(x=>x!=='Buitenland');if(nl)n.winkel=nl;
   if(g.profiel&&typeof g.profiel==='object'){n.profiel={};PROF.forEach(([k])=>{const v=+g.profiel[k];if(v>=1&&v<=5)n.profiel[k]=v})}
-  if(await save(n,'op wenslijst gezet (aanraders)'))toast('Op je wenslijst gezet');renderGroep()};
+  if(await save(n,'op wenslijst gezet (aanraders)')){toast('Op je wenslijst gezet');return true}return false}
+$('#groep').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-g]')){e.preventDefault();e.target.click()}};
+$('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');
+  if(!b){const c=e.target.closest('.wine[data-g]');if(!c)return;groepView=c.dataset.g;friendView=null;
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderGroepDetail();scrollTo(0,0);return}const g=groepData.find(x=>x.key===b.dataset.gadd);b.disabled=true;await addGroep(g);renderGroep()};
 async function renderFriends(){
   if(vTab==='groep'){try{const r=await api('groep');groepData=r.wijnen||[]}catch{groepData=groepData||[]}renderGroep();return}
-  const mine=wines.filter(w=>w.gedeeld&&!w.verwijderd).length;
   await loadTops();
-  $('#friends').innerHTML=`<p class="hint">Jij deelt nu ${mine} wijn${mine===1?'':'en'}. Delen doe je met het proost-icoon bij een wijn in je lijst. Tik op een wijn voor meer informatie, of op de <b>+</b> om hem meteen op je wenslijst te zetten.</p>`+(tops.length?tops.map((t,ti)=>`<h3 style="margin-top:20px">${esc(t.naam)}</h3>${t.wijnen.map((w,i)=>fline(w,ti,i)).join('')}`).join(''):'<div class="empty"><p>Nog geen vrienden die wijnen delen.</p></div>');
+  if(friendSel!=null&&tops[friendSel]){const t=tops[friendSel];
+    $('#friends').innerHTML=`<button class="sec" id="fAll">← Alle vrienden</button><h2 style="margin-top:16px">${esc(t.naam)}</h2><p class="hint">${t.favorieten?`${t.favorieten} favoriet${t.favorieten===1?'':'en'} bovenaan, daarna alles wat ${esc(t.naam)} heeft geproefd.`:`Alles wat ${esc(t.naam)} heeft geproefd.`} Tik op een wijn voor meer, of op <b>+</b> voor je wenslijst.</p>${t.wijnen.map((w,i)=>fline(w,friendSel,i)).join('')}`;
+    $('#fAll').onclick=()=>{friendSel=null;renderFriends()};return}
+  friendSel=null;
+  $('#friends').innerHTML=tops.length?`<p class="hint" style="margin-top:0">Kies een vriend om te zien wat hij of zij heeft geproefd.</p>`+tops.map((t,ti)=>`<div class="wine friend" role="button" tabindex="0" data-fr="${ti}"><div class="ph av">${esc((t.naam||'?')[0].toUpperCase())}</div><span><b>${esc(t.naam)}</b><small>${t.wijnen.length} wijn${t.wijnen.length===1?'':'en'}${t.favorieten?` · 🥂 ${t.favorieten} favoriet${t.favorieten===1?'':'en'}`:''}</small></span><span class="chev" aria-hidden="true">›</span></div>`).join(''):'<div class="empty"><p>Nog geen vrienden met geproefde wijnen.</p></div>';
 }
 $('#friends').onclick=async e=>{
+  const fr=e.target.closest('[data-fr]');if(fr){friendSel=+fr.dataset.fr;renderFriends();scrollTo(0,0);return}
   const a=e.target.closest('[data-add]');
   if(a){a.disabled=true;const[ti,i]=a.dataset.add.split('|').map(Number);await addTip(ti,i);renderFriends();return}
   const b=e.target.closest('#friends .wine[data-f]');if(!b)return;
@@ -837,16 +847,37 @@ $('#friends').onclick=async e=>{
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderFriendDetail();scrollTo(0,0);
 };
 $('#list').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-id]')){e.preventDefault();e.target.click()}};
-$('#friends').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-f]')){e.preventDefault();e.target.click()}};
+$('#friends').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.wine[data-f],.wine[data-fr]')){e.preventDefault();e.target.click()}};
+function renderGroepDetail(){
+  const el=$('#v-detail');const g=(groepData||[]).find(x=>x.key===groepView);
+  if(!g){el.innerHTML='<button class="sec" id="dBack">← Terug naar aanraders</button><p class="empty">Deze wijn is niet meer te vinden.</p>';$('#dBack').onclick=backFriends;return}
+  const have=inMine(g);
+  const rows=[['Producent',g.producent],['Jaargangen',(g.jaargangen||[]).join(', ')],['Land',g.land],['Streek',g.streek],['Druiven',(g.druiven||[]).join(', ')],['Soort',g.kleur],['Te koop bij',(g.winkels||[]).join(', ')],['Prijs',g.prijs?'± € '+Number(g.prijs).toFixed(2).replace('.',','):'']].filter(r=>r[1]);
+  const prof=g.profiel?PROF.filter(([k])=>g.profiel[k]).map(([k,n])=>`<span>${n}</span><div class="meter"><i style="left:${(g.profiel[k]-1)*25}%"></i></div>`).join(''):'';
+  const rev=(g.reviews||[]).map(r=>`<div class="review"><div class="rh"><b>${esc(r.ik?'Jij':r.naam)}</b>${r.cijfer?`<span class="rs">${esc(starTxt(r.cijfer))}</span>`:''}</div>${r.fav?'<small class="favtag">🥂 Favoriet</small>':''}${r.notitie?`<p>${esc(r.notitie)}</p>`:'<p class="hint">Geen notitie.</p>'}${[r.jaargang,r.datum?fmtDag(r.datum):''].filter(Boolean).length?`<small>${esc([r.jaargang?'Jaargang '+r.jaargang:'',r.datum?'Geproefd '+fmtDag(r.datum):''].filter(Boolean).join(' · '))}</small>`:''}</div>`).join('');
+  el.innerHTML=`<button class="sec" id="dBack">← Terug naar aanraders</button>
+  <h2 style="margin-top:16px">${esc(g.naam)}</h2>
+  ${g.foto?`<img class="hero" src="${esc(g.foto)}" alt="Etiket">`:''}
+  <div class="card" style="display:flex;gap:16px;align-items:center"><span class="score star">${esc(starTxt(g.gemiddeld))}</span><div style="flex:1"><b>Gemiddeld van ${esc(namenTxt(g.vrienden,g.aantal))}</b>${(g.favs||[]).length?`<p style="margin:4px 0 0">🥂 Favoriet van ${esc(namenTxt(g.favs))}</p>`:''}</div></div>
+  <div class="row" style="margin:-4px 0 14px">${have?'<p class="hint">Deze wijn staat al in je eigen lijst.</p>':'<button id="gWish">Op mijn wenslijst</button>'}</div>
+  <div class="card"><h3>Reviews</h3>${rev||'<p class="hint">Nog geen reviews.</p>'}</div>
+  ${rows.length?`<div class="card"><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`:''}
+  ${prof?`<div class="card"><h3>Smaakprofiel</h3><div class="prof">${prof}</div></div>`:''}
+  ${g.info?`<div class="card"><h3>Achtergrond</h3><p style="margin:0">${esc(g.info)}</p></div>`:''}`;
+  $('#dBack').onclick=backFriends;
+  const b=$('#gWish');if(b)b.onclick=async()=>{b.disabled=true;if(await addGroep(g))renderGroepDetail();else b.disabled=false};
+}
+function fmtDag(d){const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]} ${['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][m[2]-1]} ${m[1]}`:''}
+function backFriends(){friendView=null;groepView=null;location.hash==='#vrienden'?show('vrienden'):location.hash='#vrienden'}
 function renderFriendDetail(){
   const el=$('#v-detail');const t=tops[friendView[0]];const w=t&&t.wijnen[friendView[1]];
   if(!w){el.innerHTML='<p class="empty">Deze wijn wordt niet meer gedeeld.</p>';return}
   const have=hasTip(w);
   el.innerHTML=`<button class="sec" id="dBack">← Terug naar vrienden</button>
-  <p class="hint" style="margin:14px 0 -6px">Gedeeld door <b>${esc(t.naam)}</b></p>
+  <p class="hint" style="margin:14px 0 -6px">Van <b>${esc(t.naam)}</b>${w.fav?' · 🥂 favoriet':''}</p>
   ${infoBlocks(w,false)}
   <div class="row">${have?'<p class="hint">Deze wijn staat al in je eigen lijst.</p>':'<button id="dWish">Op mijn wenslijst</button>'}</div>`;
-  $('#dBack').onclick=()=>{friendView=null;location.hash==='#vrienden'?show('vrienden'):location.hash='#vrienden'};
+  $('#dBack').onclick=backFriends;
   const b=$('#dWish');if(b)b.onclick=async()=>{b.disabled=true;if(await addTip(friendView[0],friendView[1]))renderFriendDetail();else b.disabled=false};
 }
 

@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import re
 import sqlite3
 import threading
@@ -228,14 +229,13 @@ def name_match(a, b):
     return 1 if small >= 2 and min(ia, ib) / small >= 0.75 else 0
 
 
-def groep():
-    """Alle geproefde wijnen met cijfer van iedereen die meedoet, anoniem samengevoegd per wijnnaam."""
-    meedoen = {r["user"]: json.loads(r["meta"] or "{}").get("groep", True) for r in q("SELECT user, meta FROM profiles")}
+def groep(viewer):
+    """Alle geproefde wijnen met sterren van iedereen, samengevoegd per wijn, met reviews (naam, sterren, notitie)."""
     groups = {}
+    namen = {}
     for r in q("SELECT user, data FROM wines WHERE deleted=0"):
-        if not meedoen.get(r["user"], True):
-            continue
         w = json.loads(r["data"])
+        w["_u"] = r["user"]
         if not w.get("cijfer") or not (w.get("status") == "gedronken" or w.get("geproefd")):
             continue
         k = name_key(w)
@@ -247,6 +247,8 @@ def groep():
         g = groups.setdefault(k, {"users": {}, "w": []})
         g["users"].setdefault(r["user"], []).append(float(w["cijfer"]))
         g["w"].append(w)
+        if r["user"] not in namen:
+            namen[r["user"]] = display_name(r["user"])
     allscores = [sum(v) / len(v) for g in groups.values() for v in g["users"].values()]
     prior = sum(allscores) / len(allscores) if allscores else 7.0
     out = []
@@ -259,11 +261,19 @@ def groep():
         kleuren = [w.get("kleur") for w in ws if w.get("kleur")]
         prijzen = sorted(float(w["prijs"]) for w in ws if isinstance(w.get("prijs"), (int, float)) and w["prijs"] > 0)
         winkels = sorted({norm_winkel(w.get("winkel")) for w in ws if w.get("winkel")} - {""})
+        fotos = [w["foto"] for w in ws if w.get("foto")]
+        reviews = sorted(({"naam": namen[w["_u"]], "ik": w["_u"] == viewer, "cijfer": w.get("cijfer"),
+                           "notitie": (w.get("notitie") or "")[:1000], "jaargang": w.get("jaargang"),
+                           "datum": w.get("geproefdOp") or "", "fav": bool(w.get("gedeeld"))} for w in ws),
+                         key=lambda x: (not x["fav"], -(x["cijfer"] or 0)))
+        favs = sorted({namen[w["_u"]] for w in ws if w.get("gedeeld") and w["_u"] != viewer})
         out.append({
             "key": k, "naam": first("naam"), "producent": first("producent"), "land": first("land"), "streek": first("streek"),
             "druiven": first("druiven") or [], "kleur": max(set(kleuren), key=kleuren.count) if kleuren else None,
             "jaargangen": sorted({w.get("jaargang") for w in ws if w.get("jaargang")}),
-            "foto": first("foto"), "profiel": first("profiel"), "info": first("info"),
+            "foto": random.choice(fotos) if fotos else None, "profiel": first("profiel"), "info": first("info"),
+            "reviews": reviews, "favs": favs,
+            "vrienden": sorted({namen[w["_u"]] for w in ws if w["_u"] != viewer}) + (["jou"] if viewer in g["users"] else []),
             "prijs": prijzen[len(prijzen) // 2] if prijzen else None,
             "winkels": winkels, "nl": any(x in WINKELS_NL for x in winkels),
             "aantal": n, "gemiddeld": round(avg, 1), "score": round((avg * n + prior * 2) / (n + 2), 2),
@@ -300,7 +310,7 @@ def bron_source(bron, cache):
     if not owner:
         return None, None
     src = get_wine(owner, wid)
-    if not src or src.get("verwijderd") or not src.get("gedeeld"):
+    if not src or src.get("verwijderd"):
         return owner, None
     return owner, src
 
@@ -320,7 +330,7 @@ def linked_wines(user):
             if tops is None:
                 tops = [(r["user"], json.loads(r["data"])) for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,))]
             for u, sw in tops:
-                if sw.get("gedeeld") and sw.get("naam") == w.get("naam") and str(sw.get("jaargang") or "") == str(w.get("jaargang") or ""):
+                if sw.get("naam") == w.get("naam") and str(sw.get("jaargang") or "") == str(w.get("jaargang") or ""):
                     w["bron"] = f"{uhash(u)}:{sw['id']}"
                     break
             if not w.get("bron"):
@@ -739,19 +749,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"fout": LIMIET_TEKST["advies"], "limiet": True}, 429)
             return self.send_json({"advies": advice(user)})
         if p == "groep" and method == "GET":
-            return self.send_json({"wijnen": groep(), "winkels": WINKELS_NL})
+            return self.send_json({"wijnen": groep(user), "winkels": WINKELS_NL})
         if p == "tops" and method == "GET":
             out = {}
             for r in q("SELECT user, data FROM wines WHERE user<>? AND deleted=0", (user,)):
                 w = json.loads(r["data"])
-                if w.get("gedeeld"):
-                    out.setdefault(r["user"], []).append({"bronId": f"{uhash(r['user'])}:{w['id']}", **{k: w.get(k) for k in
+                # Alles wat een vriend geproefd heeft, plus zijn favorieten.
+                if w.get("gedeeld") or w.get("status") == "gedronken" or w.get("geproefd"):
+                    out.setdefault(r["user"], []).append({"bronId": f"{uhash(r['user'])}:{w['id']}", "fav": bool(w.get("gedeeld")), **{k: w.get(k) for k in
                         ("naam", "producent", "jaargang", "land", "streek", "appellatie", "druiven", "kleur", "alcohol",
                          "cijfer", "notitie", "foto", "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "geproefdOp")}})
             res = []
             for u, ws in out.items():
                 nm = display_name(u)
-                res.append({"naam": nm, "wijnen": sorted(ws, key=lambda w: -(w.get("cijfer") or 0))})
+                res.append({"naam": nm, "favorieten": sum(1 for w in ws if w["fav"]),
+                            "wijnen": sorted(ws, key=lambda w: (not w["fav"], -(w.get("cijfer") or 0)))})
+            res.sort(key=lambda t: t["naam"].lower())
             return self.send_json(res)
         if p == "backup" and method == "GET":
             ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))]
