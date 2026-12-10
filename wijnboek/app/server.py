@@ -167,7 +167,7 @@ _WINKEL_HINTS = [("albert", "Albert Heijn"), ("ah", "Albert Heijn"), ("jumbo", "
 def norm_winkel(v):
     """Zet vrije invoer bij 'Gekocht bij' om naar een vaste winkel (of laat hem staan)."""
     v = str(v or "").strip()
-    if not v or v in WINKELS_NL or v in ("Buitenland", "Anders"):
+    if not v or v in WINKELS_NL or v in ("Buitenland", "Anders", "Onbekend"):
         return v
     low = v.lower()
     words = re.findall(r"[a-z]+", low)

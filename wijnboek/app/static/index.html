@@ -431,12 +431,12 @@ $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" mi
 function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
 $('#fGrade').onclick=e=>{const b=e.target.closest('button');if(b){cur.cijfer=+b.dataset.v;setStars(cur.cijfer);autosave(true)}};
 $('#fStatus').onclick=e=>{const b=e.target.closest('button');if(b){cur.status=b.dataset.v;setSeg('#fStatus',cur.status);noteLbl();if(live){autosave(true);renderLiveExtra()}}};
-const WINKELS=['Albert Heijn','Jumbo','Gall & Gall','Lidl','Aldi','Plus','Dirk','Hoogvliet','Buitenland','Anders'];
+const WINKELS=['Albert Heijn','Jumbo','Gall & Gall','Lidl','Aldi','Plus','Dirk','Hoogvliet','Buitenland','Anders','Onbekend'];
 function normWinkel(v){v=String(v||'').trim();if(!v||WINKELS.includes(v))return v;const l=v.toLowerCase(),words=l.match(/[a-z]+/g)||[];
   for(const[k,n]of[['albert','Albert Heijn'],['ah','Albert Heijn'],['jumbo','Jumbo'],['gall','Gall & Gall'],['lidl','Lidl'],['aldi','Aldi'],['plus','Plus'],['dirk','Dirk'],['buitenland','Buitenland'],['hoogvliet','Hoogvliet'],['slijter','Anders'],['wijnhandel','Anders'],['wijnkoper','Anders'],['wijnwinkel','Anders']])
     if(k==='ah'?words.includes('ah'):l.includes(k))return n;return v}
-function winkelOpts(v){const n=normWinkel(v);const opts=['',...WINKELS];if(n&&!opts.includes(n))opts.push(n);
-  $('#fWhere').innerHTML=opts.map(o=>`<option value="${esc(o)}"${o===n?' selected':''}>${o?esc(o):'Onbekend'}</option>`).join('')}
+function winkelOpts(v){const n=normWinkel(v);const opts=['',...WINKELS];if(n&&!opts.includes(n))opts.splice(opts.length-1,0,n);
+  $('#fWhere').innerHTML=opts.map(o=>`<option value="${esc(o)}"${o===n?' selected':''}>${o?esc(o):'Kies een winkel'}</option>`).join('')}
 const F={naam:'#fName',producent:'#fProd',jaargang:'#fYear',land:'#fCountry',streek:'#fRegion',appellatie:'#fApp',kleur:'#fColor',alcohol:'#fAlc',prijs:'#fPrice',winkel:'#fWhere',drinkVan:'#fFrom',drinkTot:'#fTo',flessen:'#fBottles',notitie:'#fNote'};
 function resetAdd(){editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value=''}
 function fill(w,title){

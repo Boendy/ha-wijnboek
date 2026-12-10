@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.3
+- "Onbekend" is nu een geldige keuze bij Gekocht bij en staat onderaan de lijst. Bovenaan staat "Kies een winkel".
+
 ## 1.15.2
 - Prijs klein onder de foto. Ontbreekt de prijs, dan staat er "€ ?" (niet bij de wenslijst).
 
