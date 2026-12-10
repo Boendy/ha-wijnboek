@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.2
+- Wijnfles op de toevoegknop groter, + beter zichtbaar.
+
 ## 1.19.1
 - Toevoegknop onderin is nu een wijnfles (lijntekening) met een + erin.
 

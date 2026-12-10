@@ -106,7 +106,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-colum
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;color:var(--mute);text-decoration:none;font-size:14px;font-weight:800}
 nav.tabs a svg{width:28px;height:28px}
 nav.tabs a[aria-current=page]{color:var(--wine)}
-nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-radius:12px;width:48px;height:48px;display:grid;place-items:center}nav.tabs a.add span.c svg.bottle{width:30px;height:44px}
+nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-radius:12px;width:48px;height:48px;display:grid;place-items:center}nav.tabs a.add>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}nav.tabs a.add span.c:has(svg.bottle){width:54px;height:64px}nav.tabs a.add span.c svg.bottle{width:32px;height:58px;stroke-width:1.6}
 .bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:17px}
 .bar i{display:block;height:18px;border-radius:9px;background:var(--wine)}
 .bar span:last-child{text-align:right;font-weight:800;white-space:nowrap}
@@ -265,7 +265,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 <nav class="tabs" aria-label="Menu">
   <a href="#wijnen" data-v="wijnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8l-1 6a3 3 0 0 1-6 0z"/><path d="M12 12v8M8 21h8"/></svg>Wijnen</a>
   <a href="#smaak" data-v="smaak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></svg>Smaak</a>
-  <a href="#toevoegen" data-v="toevoegen" class="add"><span class="c"><svg class="bottle" viewBox="0 0 24 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M10.2 2v7.5c0 1.6-4.7 3.4-4.7 8.5v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V18c0-5.1-4.7-6.9-4.7-8.5V2"/><path d="M12 19.5v8M8 23.5h8" stroke-width="2.6"/></svg></span><span style="color:var(--wine)">Toevoegen</span></a>
+  <a href="#toevoegen" data-v="toevoegen" class="add"><span class="c"><svg class="bottle" viewBox="4.3 1 15.4 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M10.2 2v7.5c0 1.6-4.7 3.4-4.7 8.5v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V18c0-5.1-4.7-6.9-4.7-8.5V2"/><path d="M12 18.5v10M7.5 23.5h9" stroke-width="2.4"/></svg></span><span style="color:var(--wine)">Toevoegen</span></a>
   <a href="#vrienden" data-v="vrienden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 2 6 5"/></svg>Vrienden</a>
   <a href="#meer" data-v="meer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Meer</a>
 </nav>
