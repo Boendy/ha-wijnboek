@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS wines(user TEXT, id TEXT, data TEXT, updated INTEGER,
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, t INTEGER, action TEXT,
   name TEXT, wine_id TEXT, before TEXT);
 CREATE TABLE IF NOT EXISTS profiles(user TEXT PRIMARY KEY, name TEXT, meta TEXT);
+CREATE TABLE IF NOT EXISTS aanmeldingen(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, naam TEXT, bericht TEXT, t INTEGER, status TEXT DEFAULT 'nieuw');
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, name TEXT, t INTEGER, text TEXT, done INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS log_user ON log(user, t);
 """
@@ -213,6 +214,7 @@ def linked_wines(user):
 
 # ---------------------------------------------------------------- feedback naar Telegram
 TG_TARGET = (OPT.get("feedback_telegram") or "").strip()
+_signup_hits = {}
 
 
 def send_telegram(text):
@@ -417,10 +419,44 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    # --- openbare aanmelding (via Cloudflare zonder login bereikbaar)
+    def aanmelden(self):
+        ip = self.headers.get("Cf-Connecting-IP") or self.client_address[0]
+        nu = time.time()
+        hits = [t for t in _signup_hits.get(ip, []) if nu - t < 3600]
+        if len(hits) >= 5:
+            return self.send_json({"fout": "Te veel aanmeldingen vanaf dit adres. Probeer het later nog eens."}, 429)
+        _signup_hits[ip] = hits + [nu]
+        try:
+            b = self.body()
+        except Exception:
+            return self.send_json({"fout": "Ongeldig verzoek"}, 400)
+        if b.get("website"):  # honeypot: robots vullen dit veld
+            return self.send_json({"ok": True})
+        naam = str(b.get("naam", "")).strip()[:60]
+        email = str(b.get("email", "")).strip().lower()[:120]
+        bericht = str(b.get("bericht", "")).strip()[:500]
+        if not naam or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}", email):
+            return self.send_json({"fout": "Vul je naam en een geldig e-mailadres in."}, 400)
+        if q("SELECT 1 FROM aanmeldingen WHERE email=?", (email,), one=True):
+            return self.send_json({"ok": True})  # al aangemeld: niet nog een melding sturen
+        q("INSERT INTO aanmeldingen(email,naam,bericht,t) VALUES(?,?,?,?)", (email, naam, bericht, now_ms()))
+        bekend = q("SELECT 1 FROM profiles WHERE user=?", (email,), one=True)
+        tekst = (f"🍷 Nieuwe aanmelding voor het wijnboek\n\nNaam: {naam}\nE-mail: {email}"
+                 + (f"\nBericht: {bericht}" if bericht else "")
+                 + ("\n\n(Dit adres heeft al eens ingelogd.)" if bekend else
+                    "\n\nVoeg dit e-mailadres toe aan de Access-policy in Cloudflare en laat het weten."))
+        threading.Thread(target=send_telegram, args=(tekst,), daemon=True).start()
+        return self.send_json({"ok": True})
+
     # --- routing
     def route(self, method):
         url = urlparse(self.path)
         path = re.sub(r"^.*?/api/", "/api/", url.path) if "/api/" in url.path else url.path
+        if url.path.rstrip("/") == "/aanmelden/verstuur" and method == "POST":
+            return self.aanmelden()
+        if url.path.rstrip("/") == "/aanmelden" and method == "GET":
+            return self.static("aanmelden.html")
         if not path.startswith("/api/"):
             if method != "GET":
                 return self.send_json({"fout": "niet gevonden"}, 404)
@@ -502,6 +538,17 @@ class Handler(BaseHTTPRequestHandler):
             name = display_name(user)
             q("INSERT INTO feedback(user,name,t,text) VALUES(?,?,?,?)", (user, name, now_ms(), text))
             threading.Thread(target=send_telegram, args=(f"🍷 Feedback wijnboek van {name} ({user}):\n\n{text}",), daemon=True).start()
+            return self.send_json({"ok": True})
+        if p == "aanmeldingen" and method == "GET":
+            if user != OWNER:
+                return self.send_json({"fout": "Alleen voor de beheerder"}, 403)
+            rows = q("SELECT a.id,a.email,a.naam,a.bericht,a.t,a.status, EXISTS(SELECT 1 FROM profiles p WHERE p.user=a.email) AS ingelogd FROM aanmeldingen a ORDER BY a.t DESC LIMIT 200")
+            return self.send_json([dict(r) for r in rows])
+        m = re.fullmatch(r"aanmeldingen/(\d+)/(toegevoegd|nieuw|afgewezen)", p)
+        if m and method == "POST":
+            if user != OWNER:
+                return self.send_json({"fout": "Alleen voor de beheerder"}, 403)
+            q("UPDATE aanmeldingen SET status=? WHERE id=?", (m.group(2), int(m.group(1))))
             return self.send_json({"ok": True})
         if p == "feedback" and method == "GET":
             if user != OWNER:

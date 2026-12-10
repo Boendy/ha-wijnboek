@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.10.0
+- Openbare aanmeldpagina op /aanmelden: nieuwe mensen vullen naam en e-mailadres in (met bescherming tegen spam).
+- Je krijgt een Telegram-melding bij elke nieuwe aanmelding.
+- Onder Meer (alleen voor de beheerder): lijst Aanmeldingen met de aanmeldlink om te delen en knoppen Toegevoegd / Afwijzen.
+- Let op: in Cloudflare moet /aanmelden zonder login bereikbaar zijn (zie DOCS.md).
+
 ## 1.9.0
 - Onderin op Wijnen tikken brengt je altijd terug naar de lijst, ook als je in een wijn zit.
 - Aantal flessen (bij In huis) met − en +, standaard 1. Staat nu direct onder de status.

@@ -237,6 +237,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 <section class="view" id="v-meer">
   <h2>Feedback geven</h2>
   <div class="card"><label for="fbText" style="margin-top:0">Wat kan er beter, of wat vind je fijn?</label><textarea id="fbText" maxlength="4000" placeholder="Bijv. de knop voor ... is lastig te vinden"></textarea><div class="row" style="margin-top:12px"><button id="btnFb">Versturen</button></div></div>
+  <div id="suAdmin"></div>
   <div id="fbAdmin"></div>
   <h2 style="margin-top:28px">Logboek</h2>
   <p class="hint">Alles wat er is toegevoegd, gewijzigd of weggegooid. Met de knop bij een regel zet je de versie van daarvoor terug.</p>
@@ -538,7 +539,7 @@ function renderMeer(){
   $('#trashBox').style.display=tr.length?'block':'none';
   $('#trash').innerHTML=tr.length?tr.map(w=>`<div class="card"><b>${esc(w.naam)}</b><p class="hint">Weggegooid op ${esc(fmt(w.verwijderd))}</p><div class="row"><button data-back="${esc(w.id)}">Terugzetten</button><button class="warn" data-kill="${esc(w.id)}">Definitief wissen</button></div></div>`).join(''):'<p class="hint">De prullenbak is leeg.</p>';
   $('#log').innerHTML=logs.length?logs.slice(0,150).map(l=>`<div class="log"><time>${esc(fmt(l.t))}</time><b>${esc(l.name)}</b> ${esc(l.action)}${l.terug?` <button class="sec" style="min-height:44px;padding:4px 12px;margin-top:6px;display:flex" data-rev="${esc(l.id)}">Versie van vóór deze stap terugzetten</button>`:''}</div>`).join(''):'<p class="hint">Nog niets gebeurd.</p>';
-  if(eigenaar)loadFeedback();
+  if(eigenaar){loadFeedback();loadSignups()}
 }
 function renderProfiel(){$('#myName').value=profileName}
 $('#trash').onclick=async e=>{
@@ -557,6 +558,19 @@ $('#btnFb').onclick=async()=>{
   catch(err){toast(err.message||'Versturen lukte niet')}
   b.disabled=false;
 };
+async function loadSignups(){
+  try{
+    const a=await api('aanmeldingen');const nieuw=a.filter(x=>x.status==='nieuw');
+    const link=(location.pathname.includes('hassio_ingress')||location.hostname.startsWith('ha.')?'https://wijn.boendy.com':location.origin)+'/aanmelden';
+    const st={nieuw:'Nieuw',toegevoegd:'Toegevoegd in Cloudflare',afgewezen:'Afgewezen'};
+    $('#suAdmin').innerHTML=`<details class="card"${nieuw.length?' open':''}><summary><b>Aanmeldingen</b>&nbsp;(${nieuw.length} nieuw)</summary>
+    <p class="hint">Aanmeldlink om door te sturen:<br><b style="word-break:break-all">${esc(link)}</b></p><div class="row"><button class="sec" id="suShare">Link delen</button></div>
+    <p class="hint">Nieuwe aanmelding? Voeg het e-mailadres toe aan de Access-policy in Cloudflare en zet hem hier op "Toegevoegd".</p>
+    ${a.map(x=>`<div class="log"><time>${esc(fmt(x.t))}</time><b>${esc(x.naam)}</b> · ${esc(x.email)}<br><span class="hint">${st[x.status]||x.status}${x.ingelogd?' · heeft al ingelogd':''}</span>${x.bericht?`<p style="margin:4px 0;white-space:pre-wrap">${esc(x.bericht)}</p>`:''}<div class="row" style="margin-top:6px">${x.status!=='toegevoegd'?`<button class="sec" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="toegevoegd">Toegevoegd</button>`:''}${x.status==='nieuw'?`<button class="warn" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="afgewezen">Afwijzen</button>`:`<button class="sec" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="nieuw">Terug naar nieuw</button>`}</div></div>`).join('')}</details>`;
+    $('#suShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Mijn wijnboek',text:'Doe mee met mijn wijnboek:',url:link});else{await navigator.clipboard.writeText(link);toast('Link gekopieerd')}}catch{}};
+  }catch{}
+}
+$('#suAdmin').onclick=async e=>{const b=e.target.closest('[data-su]');if(!b)return;try{await api('aanmeldingen/'+b.dataset.su+'/'+b.dataset.to,{method:'POST'});loadSignups()}catch{toast('Dat lukte niet')}};
 async function loadFeedback(){
   try{
     const f=await api('feedback');const open=f.filter(x=>!x.done);

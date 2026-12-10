@@ -39,3 +39,13 @@ Zonder Access-instellingen weigert de app iedereen die niet via Home Assistant z
 - Verwijderen gaat eerst naar de prullenbak. Het logboek toont alles wat is toegevoegd, gewijzigd
   of weggegooid, en kan een eerdere versie van een wijn terugzetten.
 - In de app kan iedereen zijn eigen backup downloaden en terugzetten.
+
+
+## Aanmeldpagina openzetten in Cloudflare
+
+De pagina `https://wijn.boendy.com/aanmelden` moet zonder login bereikbaar zijn:
+
+1. Zero Trust → Access → Applications → **Add an application** → **Self-hosted**.
+2. Naam: `Wijnboek aanmelden`. Domein: `wijn.boendy.com`, pad: `aanmelden`.
+3. Policy: actie **Bypass**, regel **Include → Everyone**.
+4. Opslaan. De rest van wijn.boendy.com blijft achter de login.
