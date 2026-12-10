@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.1
+- Toevoegknop onderin is nu een wijnfles (lijntekening) met een + erin.
+
 ## 1.19.0
 - Alleen foto's van wijnflessen: bij scannen controleert de herkenning dit (geen extra kosten); bij een foto vervangen doet een goedkope snelle check dat. Geen wijn? Dan een melding en de foto wordt niet opgeslagen.
 
