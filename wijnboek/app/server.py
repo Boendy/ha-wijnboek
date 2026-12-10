@@ -96,10 +96,16 @@ def put_wine(user, w, action, log_before=True):
             "INSERT OR REPLACE INTO wines(user,id,data,updated,deleted) VALUES(?,?,?,?,?)",
             (user, w["id"], json.dumps(w, ensure_ascii=False), w["bijgewerkt"], w.get("verwijderd") or 0),
         )
-        con.execute(
-            "INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)",
-            (user, now_ms(), action, w.get("naam", ""), w["id"], before),
-        )
+        last = con.execute("SELECT id, t, action, wine_id FROM log WHERE user=? ORDER BY id DESC LIMIT 1", (user,)).fetchone()
+        if (action == "gewijzigd" and last and last[2] == "gewijzigd" and last[3] == w["id"]
+                and now_ms() - last[1] < 10 * 60 * 1000):
+            # direct aanpassen: opeenvolgende wijzigingen aan dezelfde wijn samenvoegen tot één logregel
+            con.execute("UPDATE log SET t=?, name=? WHERE id=?", (now_ms(), w.get("naam", ""), last[0]))
+        else:
+            con.execute(
+                "INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)",
+                (user, now_ms(), action, w.get("naam", ""), w["id"], before),
+            )
         con.commit()
     return w
 

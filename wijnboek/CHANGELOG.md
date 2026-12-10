@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.6.0
+- Welkomstscherm bij de eerste keer: naam invullen, korte uitleg en stap voor stap het wijnboek op het beginscherm zetten (iPhone en Android). Later terug te zien onder Meer.
+- Geen knop "Aanpassen" meer: tik op een wijn en pas direct aan. Alles wordt meteen bewaard ("Opgeslagen ✓").
+- Opeenvolgende wijzigingen aan dezelfde wijn worden in het logboek samengevoegd tot één regel, zodat je nog steeds de versie van daarvoor kunt terugzetten.
+
 ## 1.5.1
 - Zet je een geproefde wijn via Aanpassen terug op "In huis", dan blijven je cijfer en notitie bewaard.
 
