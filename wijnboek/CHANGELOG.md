@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.14.0
+- AI-advies (Smaak) en "Vraag het Kurk" kun je elk 1 keer per dag gebruiken, om de kosten laag te houden.
+
 ## 1.13.1
 - Bovenin staat nu "8 wijnen · 5 flessen in huis" in plaats van "8 wijnen in je boek".
 

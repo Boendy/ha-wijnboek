@@ -135,6 +135,19 @@ def save_profile(user, name=None, meta=None):
     return p
 
 
+def vandaag():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def al_gebruikt(user, soort):
+    """AI-advies en AI-zoeken mogen elk 1 keer per dag (scheelt tokens)."""
+    return profile(user)["meta"].get(soort + "Dag") == vandaag()
+
+
+LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het weer.",
+                "zoek": "Je hebt vandaag al iets gevraagd. Morgen kan het weer."}
+
+
 # ---------------------------------------------------------------- groepsboek (anoniem)
 WINKELS_NL = ["Albert Heijn", "Jumbo", "Gall & Gall", "Lidl", "Aldi", "Plus", "Dirk", "Wijnhandel NL"]
 _WINKEL_HINTS = [("albert", "Albert Heijn"), ("ah", "Albert Heijn"), ("jumbo", "Jumbo"), ("gall", "Gall & Gall"),
@@ -384,7 +397,7 @@ def advice(user):
         "3. Een wijnstijl die hij waarschijnlijk minder lekker vindt.\nMaximaal 180 woorden."
     )
     text = re.sub(r"[*#]", "", text).strip()
-    save_profile(user, meta={"advies": text, "adviesOp": now_ms()})
+    save_profile(user, meta={"advies": text, "adviesOp": now_ms(), "adviesDag": vandaag()})
     return text
 
 
@@ -653,14 +666,20 @@ class Handler(BaseHTTPRequestHandler):
             vraag = str(self.body().get("vraag", "")).strip()
             if not vraag:
                 return self.send_json({"fout": "Typ eerst wat je zoekt"}, 400)
+            if al_gebruikt(user, "zoek"):
+                return self.send_json({"fout": LIMIET_TEKST["zoek"], "limiet": True}, 429)
             try:
-                return self.send_json(zoek(user, vraag))
+                res = zoek(user, vraag)
+                save_profile(user, meta={"zoekDag": vandaag()})
+                return self.send_json(res)
             except Exception as e:
                 print("Zoeken mislukt:", e, flush=True)
                 return self.send_json({"fout": "Zoeken lukte niet. Probeer het nog eens."}, 502)
         if p == "advice" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            if al_gebruikt(user, "advies"):
+                return self.send_json({"fout": LIMIET_TEKST["advies"], "limiet": True}, 429)
             return self.send_json({"advies": advice(user)})
         if p == "groep" and method == "GET":
             return self.send_json({"wijnen": groep(), "winkels": WINKELS_NL})
