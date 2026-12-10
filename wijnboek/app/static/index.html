@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mijn wijnboek</title>
-<meta name="description" content="Persoonlijk wijnboek voor de telefoon. Fotografeer een etiket of typ een naam, en de wijn wordt herkend met land, streek, druiven en jaargang. Geef een cijfer en een notitie, zie welke wijnen en druiven je het lekkerst vindt en deel je topwijnen met vrienden. Met prullenbak, logboek en backup.">
+<title>Kurk</title>
+<meta name="description" content="Kurk: jouw wijnen op je telefoon. Fotografeer een etiket of typ een naam, en de wijn wordt herkend met land, streek, druiven en jaargang. Geef een cijfer en een notitie, zie welke wijnen en druiven je het lekkerst vindt en deel je topwijnen met vrienden. Met prullenbak, logboek en backup.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#141112">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wijnboek">
+<meta name="apple-mobile-web-app-title" content="Kurk">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -137,7 +137,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Mijn wijnboek</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
+<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Kurk</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
 <main>
 <div id="status" class="note" style="display:none"></div>
 
@@ -221,15 +221,15 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 
 <section class="view" id="v-smaak">
   <h2>Jouw smaak</h2>
-  <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het je wijnboek</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><div id="zUit"></div></div>
+  <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het Kurk</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><div id="zUit"></div></div>
   <div id="taste"></div>
 </section>
 
 <section class="view" id="v-vrienden">
-  <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Groepsboek</button><button type="button" data-v="tips" aria-pressed="false">Tips van vrienden</button></div>
+  <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders</button><button type="button" data-v="tips" aria-pressed="false">Tips van vrienden</button></div>
   <div id="vGroep">
     <p class="hint" style="margin-top:0">De best beoordeelde wijnen van de hele groep, anoniem. Tik op <b>+</b> om er een op je wenslijst te zetten.</p>
-    <div class="searchRow"><input id="gq" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken in het groepsboek"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
+    <div class="searchRow"><input id="gq" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
     <div class="active" id="actGrp"></div>
     <div id="groep"></div>
   </div>
@@ -243,7 +243,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 <section class="view" id="v-profiel">
   <h2>Mijn profiel</h2>
   <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
-  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin:0 0 16px"><input type="checkbox" id="grpToggle" style="width:32px;min-height:32px;flex:none;accent-color:var(--wine)"><span>Mijn geproefde wijnen anoniem laten meetellen in het groepsboek<br><span class="hint" style="font-weight:400">Alleen de gegevens van de wijn, zoals naam, foto, sterren, prijs en winkel. Nooit je naam of je notities.</span></span></label>
+  <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin:0 0 16px"><input type="checkbox" id="grpToggle" style="width:32px;min-height:32px;flex:none;accent-color:var(--wine)"><span>Mijn geproefde wijnen anoniem laten meetellen bij de aanraders<br><span class="hint" style="font-weight:400">Alleen de gegevens van de wijn, zoals naam, foto, sterren, prijs en winkel. Nooit je naam of je notities.</span></span></label>
   <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
   <div id="logoutBox" style="display:none"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
   <p class="hint" style="margin-top:20px">Je wijnen worden elke dag automatisch bewaard. Iets per ongeluk aangepast of weggegooid? In het logboek onder <b>Meer</b> zet je het terug.</p>
@@ -270,7 +270,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 </nav>
 
 <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle">
-  <div class="top"><img src="logo.png" alt=""><h1 id="wTitle">Welkom bij Mijn wijnboek</h1><p>Jouw eigen boekje voor lekkere wijnen</p></div>
+  <div class="top"><img src="logo.png" alt=""><h1 id="wTitle">Welkom bij Kurk</h1><p>Jouw eigen boekje voor lekkere wijnen</p></div>
   <div class="in" id="wBody"></div>
 </div>
 <div class="modal sheet" id="fltSheet"><div class="card"><div id="fltBody"></div><div class="row" style="position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 4px;margin-top:8px"><button id="fltApply">Toon resultaten</button><button class="sec" id="fltClear">Wis filters</button></div></div></div>
@@ -548,7 +548,7 @@ $('#form').addEventListener('submit',async e=>{
   if(isNew&&w.status==='gedronken')w.geproefdOp=today();
   const ok=await save(w,isNew?'toegevoegd':'gewijzigd');
   if(!ok)return;w.id=ok.id;
-    toast(isNew?'Opgeslagen in je wijnboek':'Wijziging opgeslagen');
+    toast(isNew?'Opgeslagen in Kurk':'Wijziging opgeslagen');
   editId=null;detailId=w.id;const nw=wines.find(x=>x.id===w.id);if(nw)openLive(nw);
 });
 
@@ -565,7 +565,7 @@ async function reload(){
     wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;eigenaar=!!me.eigenaar;$('#logoutBox').style.display=me.uitloggen?'block':'none';
     if(!loaded){loaded=true;status('');if(!profileName)askName()}
     render();
-  }catch(e){status(e.code===401?'Je bent niet ingelogd. Open de app via het adres dat je hebt gekregen en log in met je e-mailadres.':'Je wijnboek kon niet worden geladen. Heb je internet? Probeer het zo opnieuw.')}
+  }catch(e){status(e.code===401?'Je bent niet ingelogd. Open de app via het adres dat je hebt gekregen en log in met je e-mailadres.':'Kurk kon niet worden geladen. Heb je internet? Probeer het zo opnieuw.')}
 }
 async function loadTops(){try{tops=await api('tops')}catch{tops=[]}}
 
@@ -637,7 +637,7 @@ async function loadSignups(){
     <p class="hint">Aanmeldlink om door te sturen:<br><b style="word-break:break-all">${esc(link)}</b></p><div class="row"><button class="sec" id="suShare">Link delen</button></div>
     <p class="hint">Nieuwe aanmelding? Voeg het e-mailadres toe aan de Access-policy in Cloudflare en zet hem hier op "Toegevoegd".</p>
     ${a.map(x=>`<div class="log"><time>${esc(fmt(x.t))}</time><b>${esc(x.naam)}</b> · ${esc(x.email)}<br><span class="hint">${st[x.status]||x.status}${x.ingelogd?' · heeft al ingelogd':''}</span>${x.bericht?`<p style="margin:4px 0;white-space:pre-wrap">${esc(x.bericht)}</p>`:''}<div class="row" style="margin-top:6px">${x.status!=='toegevoegd'?`<button class="sec" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="toegevoegd">Toegevoegd</button>`:''}${x.status==='nieuw'?`<button class="warn" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="afgewezen">Afwijzen</button>`:`<button class="sec" style="min-height:44px;padding:4px 12px" data-su="${x.id}" data-to="nieuw">Terug naar nieuw</button>`}</div></div>`).join('')}</details>`;
-    $('#suShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Mijn wijnboek',text:'Doe mee met mijn wijnboek:',url:link});else{await navigator.clipboard.writeText(link);toast('Link gekopieerd')}}catch{}};
+    $('#suShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Kurk',text:'Doe mee met Kurk, mijn wijnapp:',url:link});else{await navigator.clipboard.writeText(link);toast('Link gekopieerd')}}catch{}};
   }catch{}
 }
 $('#suAdmin').onclick=async e=>{const b=e.target.closest('[data-su]');if(!b)return;try{await api('aanmeldingen/'+b.dataset.su+'/'+b.dataset.to,{method:'POST'});loadSignups()}catch{toast('Dat lukte niet')}};
@@ -655,12 +655,12 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function homeHelp(){
   if(standalone())return '<div class="note">Mooi, je gebruikt de app al vanaf je beginscherm.</div>';
-  if(installEvt)return '<p>Zet het wijnboek op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p><button class="big" id="wInstall">Op beginscherm zetten</button>';
-  if(isIOS())return `<p>Zet het wijnboek op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p>
+  if(installEvt)return '<p>Zet Kurk op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p><button class="big" id="wInstall">Op beginscherm zetten</button>';
+  if(isIOS())return `<p>Zet Kurk op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p>
   <ol class="steps"><li><span>Open deze pagina in <b>Safari</b>.</span></li><li><span>Tik onderin op het <b>deel-icoon</b> (vierkantje met pijltje omhoog <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8"/></svg>).</span></li><li><span>Scroll omlaag en kies <b>Zet op beginscherm</b>.</span></li><li><span>Tik rechtsboven op <b>Voeg toe</b>.</span></li></ol>`;
-  if(/Android/.test(navigator.userAgent))return `<p>Zet het wijnboek op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p>
+  if(/Android/.test(navigator.userAgent))return `<p>Zet Kurk op je beginscherm, dan open je het voortaan met één tik, net als een gewone app.</p>
   <ol class="steps"><li><span>Tik in <b>Chrome</b> rechtsboven op de <b>drie puntjes ⋮</b>.</span></li><li><span>Kies <b>Toevoegen aan startscherm</b> of <b>App installeren</b>.</span></li><li><span>Tik op <b>Toevoegen</b>.</span></li></ol>`;
-  return '<p>Op een telefoon kun je het wijnboek op je beginscherm zetten. Open deze pagina daarvoor op je telefoon.</p>';
+  return '<p>Op een telefoon kun je Kurk op je beginscherm zetten. Open deze pagina daarvoor op je telefoon.</p>';
 }
 function renderWelcome(){
   const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>`;
@@ -669,9 +669,9 @@ function renderWelcome(){
     <label for="wName">Je naam</label><input id="wName" maxlength="40" autocomplete="given-name" value="${esc(profileName)}">
     <button class="big" id="wNext">Verder</button>`;
   if(wStep===1)h=`<h2>Zo werkt het</h2><ol class="steps">
-    <li><span><b>Maak een foto van het etiket.</b> Het wijnboek zoekt zelf land, streek, druif en jaargang op.</span></li>
+    <li><span><b>Maak een foto van het etiket.</b> Kurk zoekt zelf land, streek, druif en jaargang op.</span></li>
     <li><span><b>Geef sterren en schrijf wat je ervan vond.</b> Zo leer je wat jij lekker vindt; dat zie je onder <b>Smaak</b>.</span></li>
-    <li><span><b>Deel je favorieten</b> met vrienden als je wilt. Je wijnboek is verder alleen van jou.</span></li></ol>
+    <li><span><b>Deel je favorieten</b> met vrienden als je wilt. Je lijst is verder alleen van jou.</span></li></ol>
     <p class="hint">Alles wordt elke dag automatisch bewaard. Iets per ongeluk weggegooid? Dat staat in de prullenbak onder <b>Meer</b>.</p>
     <button class="big" id="wNext">Verder</button><button class="sec big" id="wBack">Terug</button>`;
   if(wStep===2)h=`<h2>Op je beginscherm</h2>${homeHelp()}
@@ -702,7 +702,7 @@ function groupBars(ws,key,title,mean){
 }
 $('#btnZoekAI').onclick=async()=>{
   const v=$('#zVraag').value.trim();if(!v){toast('Typ eerst wat je zoekt');$('#zVraag').focus();return}
-  const b=$('#btnZoekAI');b.disabled=true;$('#zUit').innerHTML='<p class="hint">Even zoeken in je wijnboek…</p>';
+  const b=$('#btnZoekAI');b.disabled=true;$('#zUit').innerHTML='<p class="hint">Even zoeken in je wijnen…</p>';
   try{const r=await api('zoek',{method:'POST',body:{vraag:v}});
     const hits=(r.keuzes||[]).map(k=>({w:wines.find(x=>x.id===k.id),k})).filter(x=>x.w);
     $('#zUit').innerHTML=(hits.length?hits.map(({w,k})=>`<div style="margin-top:14px">${line(w)}<p style="margin:-4px 4px 6px">${esc(k.waarom||'')}</p></div>`).join(''):'')+(r.tip?`<div class="note">${esc(r.tip)}</div>`:'');
@@ -766,16 +766,16 @@ function renderGroep(){
   $('#groep').innerHTML=ws.length?ws.slice(0,60).map((g,i)=>{
     const img=g.foto?`<img class="thumb" src="${esc(g.foto)}" alt="">`:`<div class="ph">${esc((g.naam||'?')[0])}</div>`;
     const waar=[(g.winkels||[]).join(', '),g.prijs?'± €'+String(g.prijs).replace('.',','):''].filter(Boolean).join(' · ');
-    const add=inMine(g)?`<span class="add done" aria-label="Staat al in je wijnboek">✓<small>In boek</small></span>`:`<button class="add" data-gadd="${esc(g.key)}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
+    const add=inMine(g)?`<span class="add done" aria-label="Staat al bij jou">✓<small>Heb ik</small></span>`:`<button class="add" data-gadd="${esc(g.key)}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
     return `<div class="wine">${img}<span><b>${esc(g.naam)}</b><small>${esc([g.kleur,g.land].filter(Boolean).join(' · '))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}<small>Geproefd door ${g.aantal} ${g.aantal===1?'vriend':'vrienden'}</small></span><span class="side"><span class="gscore">${(g.gemiddeld/2).toFixed(1).replace('.',',')}★<small>${g.aantal}×</small></span>${add}</span></div>`}).join('')
    :`<div class="empty"><p>${groepData.length?'Geen wijnen gevonden met deze filters.':'Nog geen geproefde wijnen in de groep.'}</p></div>`;
 }
 $('#groep').onclick=async e=>{const b=e.target.closest('[data-gadd]');if(!b)return;const g=groepData.find(x=>x.key===b.dataset.gadd);if(!g)return;b.disabled=true;
-  const n={id:newId(),status:'wens',notitie:'Tip uit het groepsboek ('+g.aantal+'×, gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
+  const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+g.aantal+'×, gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
   for(const k of ['naam','producent','land','streek','kleur','info','foto'])if(g[k])n[k]=String(g[k]);
   n.druiven=(g.druiven||[]).map(String);if(g.prijs)n.prijs=g.prijs;const nl=(g.winkels||[]).find(x=>x!=='Buitenland');if(nl)n.winkel=nl;
   if(g.profiel&&typeof g.profiel==='object'){n.profiel={};PROF.forEach(([k])=>{const v=+g.profiel[k];if(v>=1&&v<=5)n.profiel[k]=v})}
-  if(await save(n,'op wenslijst gezet (groepsboek)'))toast('Op je wenslijst gezet');renderGroep()};
+  if(await save(n,'op wenslijst gezet (aanraders)'))toast('Op je wenslijst gezet');renderGroep()};
 async function renderFriends(){
   if(vTab==='groep'){try{const r=await api('groep');groepData=r.wijnen||[]}catch{groepData=groepData||[]}renderGroep();return}
   const mine=wines.filter(w=>w.gedeeld&&!w.verwijderd).length;
@@ -798,7 +798,7 @@ function renderFriendDetail(){
   el.innerHTML=`<button class="sec" id="dBack">← Terug naar vrienden</button>
   <p class="hint" style="margin:14px 0 -6px">Gedeeld door <b>${esc(t.naam)}</b></p>
   ${infoBlocks(w,false)}
-  <div class="row">${have?'<p class="hint">Deze wijn staat al in je eigen wijnboek.</p>':'<button id="dWish">Op mijn wenslijst</button>'}</div>`;
+  <div class="row">${have?'<p class="hint">Deze wijn staat al in je eigen lijst.</p>':'<button id="dWish">Op mijn wenslijst</button>'}</div>`;
   $('#dBack').onclick=()=>{friendView=null;location.hash==='#vrienden'?show('vrienden'):location.hash='#vrienden'};
   const b=$('#dWish');if(b)b.onclick=async()=>{b.disabled=true;if(await addTip(friendView[0],friendView[1]))renderFriendDetail();else b.disabled=false};
 }
@@ -815,7 +815,7 @@ function render(){
 
 /* ---------- opstarten ---------- */
 route();
-status('Je wijnboek wordt geladen…');
+status('Kurk wordt geladen…');
 reload();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loaded)reload()});
 }

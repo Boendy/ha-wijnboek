@@ -1,4 +1,4 @@
-# Wijnboek
+# Kurk (voorheen Wijnboek)
 
 Persoonlijk wijnboek voor op de telefoon. Fotografeer een etiket, geef een cijfer en een notitie,
 en ontdek welke wijnen, druiven en streken je het lekkerst vindt. Vrienden krijgen elk een eigen,

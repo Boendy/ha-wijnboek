@@ -406,7 +406,7 @@ def zoek(user, vraag):
                 (w.get("notitie") or "")[:80]]
         lines.append(f"{w['id']}: " + " | ".join(b for b in bits if b))
     if not lines:
-        return {"keuzes": [], "tip": "Je wijnboek is nog leeg. Voeg eerst wat wijnen toe."}
+        return {"keuzes": [], "tip": "Je lijst is nog leeg. Voeg eerst wat wijnen toe."}
     text = ask_claude(
         "Je bent een vriendelijke sommelier. Iemand zoekt in zijn eigen wijnboek. Zijn vraag: " + json.dumps(vraag[:300], ensure_ascii=False) +
         "\n\nZijn wijnen (id: gegevens; 'in huis' = heeft hij nu staan):\n" + "\n".join(lines) +
@@ -510,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})  # al aangemeld: niet nog een melding sturen
         q("INSERT INTO aanmeldingen(email,naam,bericht,t) VALUES(?,?,?,?)", (email, naam, bericht, now_ms()))
         bekend = q("SELECT 1 FROM profiles WHERE user=?", (email,), one=True)
-        tekst = (f"🍷 Nieuwe aanmelding voor het wijnboek\n\nNaam: {naam}\nE-mail: {email}"
+        tekst = (f"🍷 Nieuwe aanmelding voor Kurk\n\nNaam: {naam}\nE-mail: {email}"
                  + (f"\nBericht: {bericht}" if bericht else "")
                  + ("\n\n(Dit adres heeft al eens ingelogd.)" if bekend else
                     "\n\nVoeg dit e-mailadres toe aan de Access-policy in Cloudflare en laat het weten."))
@@ -605,7 +605,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"fout": "Schrijf eerst je feedback"}, 400)
             name = display_name(user)
             q("INSERT INTO feedback(user,name,t,text) VALUES(?,?,?,?)", (user, name, now_ms(), text))
-            threading.Thread(target=send_telegram, args=(f"🍷 Feedback wijnboek van {name} ({user}):\n\n{text}",), daemon=True).start()
+            threading.Thread(target=send_telegram, args=(f"🍷 Feedback Kurk van {name} ({user}):\n\n{text}",), daemon=True).start()
             return self.send_json({"ok": True})
         if p == "aanmeldingen" and method == "GET":
             if user != OWNER:

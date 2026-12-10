@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.13.0
+- Nieuwe naam: de app heet nu Kurk (ook op het beginscherm).
+- Het groepsboek heet nu Aanraders.
+
 ## 1.12.2
 - Aantal flessen staat nu als klein label onder de status; rechts per wijn hooguit twee blokjes, zodat de kaart minder hoog is.
 
