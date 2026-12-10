@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.12.0
+- 5 sterren in plaats van een cijfer van 1 tot 10. Oude cijfers worden gedeeld door 2 (een 7 wordt 3,5 ster).
+- Achtergrondinformatie staat niet meer als tekstveld in het formulier, maar achter een rond i-knopje naast de naam.
+- Eén filterknop naast de zoekbalk (in je lijst en in het groepsboek) met status, soort (ook Mousserend, Rosé, Dessert, Versterkt), prijs en winkel. Actieve filters zie je als knopjes onder de zoekbalk; tik erop om ze weg te halen.
+- Prijs en "Gekocht bij" staan nu direct onder naam en jaargang en zijn verplicht bij een nieuwe wijn (niet bij de wenslijst).
+
 ## 1.11.0
 - Groepsboek onder Vrienden: alle geproefde wijnen met cijfer van iedereen die meedoet, anoniem samengevoegd (gemiddeld cijfer en aantal vrienden), gesorteerd op beste score.
 - Filters in het groepsboek: Rood, Wit, prijs en "Alleen te koop in Nederland" (standaard aan); met + zet je een wijn op je wenslijst.
