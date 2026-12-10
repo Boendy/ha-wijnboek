@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.12.2
+- Aantal flessen staat nu als klein label onder de status; rechts per wijn hooguit twee blokjes, zodat de kaart minder hoog is.
+
 ## 1.12.1
 - Ruimte tussen de zoekbalk en de eerste wijn.
 
