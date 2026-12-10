@@ -808,7 +808,8 @@ function render(){
   if(!loaded)return;
   $('#meIni').textContent=(profileName||'?').trim().charAt(0).toUpperCase()||'?';
   const act=wines.filter(w=>!w.verwijderd).length;
-  $('#sub').textContent=act?`${act} wijn${act===1?'':'en'} in je boek`:'Ontdek wat jij lekker vindt';
+  const fl=wines.filter(w=>!w.verwijderd&&w.status==='kelder').reduce((t,w)=>t+(parseInt(w.flessen)||0),0);
+  $('#sub').textContent=act?`${act} wijn${act===1?'':'en'} · ${fl} fles${fl===1?'':'sen'} in huis`:'Ontdek wat jij lekker vindt';
   const v=document.querySelector('.view.on')?.id;
   if(v==='v-wijnen')renderList();if(v==='v-smaak')renderTaste();if(v==='v-vrienden')renderFriends();if(v==='v-meer')renderMeer();if(v==='v-profiel')renderProfiel();if(v==='v-detail'&&!($('#noteEdit')&&$('#noteEdit').style.display==='block'))renderDetail();
 }

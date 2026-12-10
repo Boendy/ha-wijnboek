@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.13.1
+- Bovenin staat nu "8 wijnen · 5 flessen in huis" in plaats van "8 wijnen in je boek".
+
 ## 1.13.0
 - Nieuwe naam: de app heet nu Kurk (ook op het beginscherm).
 - Het groepsboek heet nu Aanraders.
