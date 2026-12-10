@@ -221,7 +221,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 
 <section class="view" id="v-smaak">
   <h2>Jouw smaak</h2>
-  <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het Kurk</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Je kunt dit 1 keer per dag vragen.</p><div id="zUit"></div></div>
+  <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het Kurk</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Je kunt dit 2 keer per dag vragen.</p><div id="zUit"></div></div>
   <div id="taste"></div>
 </section>
 
@@ -703,8 +703,9 @@ function groupBars(ws,key,title,mean){
 $('#btnZoekAI').onclick=async()=>{
   const v=$('#zVraag').value.trim();if(!v){toast('Typ eerst wat je zoekt');$('#zVraag').focus();return}
   const b=$('#btnZoekAI');b.disabled=true;$('#zUit').innerHTML='<p class="hint">Even zoeken in je wijnen…</p>';
-  if(meta.zoekDag===today()){$('#zUit').innerHTML='<div class="note">Je kunt 1 keer per dag iets vragen. Morgen kan het weer.</div>';return}
-  try{const r=await api('zoek',{method:'POST',body:{vraag:v}});meta.zoekDag=today();
+  const nz=meta.zoekDag===today()?(+meta.zoekAantal||1):0;
+  if(nz>=2){$('#zUit').innerHTML='<div class="note">Je hebt vandaag al 2 keer iets gevraagd. Morgen kan het weer.</div>';return}
+  try{const r=await api('zoek',{method:'POST',body:{vraag:v}});meta.zoekDag=today();meta.zoekAantal=nz+1;
     const hits=(r.keuzes||[]).map(k=>({w:wines.find(x=>x.id===k.id),k})).filter(x=>x.w);
     $('#zUit').innerHTML=(hits.length?hits.map(({w,k})=>`<div style="margin-top:14px">${line(w)}<p style="margin:-4px 4px 6px">${esc(k.waarom||'')}</p></div>`).join(''):'')+(r.tip?`<div class="note">${esc(r.tip)}</div>`:'');
   }catch(err){$('#zUit').innerHTML='';toast(err.message||'Zoeken lukte niet')}

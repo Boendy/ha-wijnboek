@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.14.1
+- "Vraag het Kurk" kan nu 2 keer per dag; advies onder Smaak blijft 1 keer per dag.
+
 ## 1.14.0
 - AI-advies (Smaak) en "Vraag het Kurk" kun je elk 1 keer per dag gebruiken, om de kosten laag te houden.
 

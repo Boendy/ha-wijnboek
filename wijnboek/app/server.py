@@ -139,13 +139,21 @@ def vandaag():
     return datetime.now().strftime("%Y-%m-%d")
 
 
+MAX_PER_DAG = {"advies": 1, "zoek": 2}
+
+
+def keer_vandaag(user, soort):
+    m = profile(user)["meta"]
+    return int(m.get(soort + "Aantal") or 1) if m.get(soort + "Dag") == vandaag() else 0
+
+
 def al_gebruikt(user, soort):
-    """AI-advies en AI-zoeken mogen elk 1 keer per dag (scheelt tokens)."""
-    return profile(user)["meta"].get(soort + "Dag") == vandaag()
+    """AI-advies 1x en AI-zoeken 2x per dag (scheelt tokens)."""
+    return keer_vandaag(user, soort) >= MAX_PER_DAG[soort]
 
 
 LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het weer.",
-                "zoek": "Je hebt vandaag al iets gevraagd. Morgen kan het weer."}
+                "zoek": "Je hebt vandaag al 2 keer iets gevraagd. Morgen kan het weer."}
 
 
 # ---------------------------------------------------------------- groepsboek (anoniem)
@@ -670,7 +678,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"fout": LIMIET_TEKST["zoek"], "limiet": True}, 429)
             try:
                 res = zoek(user, vraag)
-                save_profile(user, meta={"zoekDag": vandaag()})
+                save_profile(user, meta={"zoekDag": vandaag(), "zoekAantal": keer_vandaag(user, "zoek") + 1})
                 return self.send_json(res)
             except Exception as e:
                 print("Zoeken mislukt:", e, flush=True)
