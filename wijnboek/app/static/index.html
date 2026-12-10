@@ -51,6 +51,7 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .big svg{width:36px;height:36px;flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
 .wine{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px;margin:0 0 12px;min-height:100px;font-weight:400}
+.pic{display:flex;flex-direction:column;align-items:center;gap:4px}.pic small{font-size:14px;font-weight:700;color:var(--mute);line-height:1}.pic small.mis{color:var(--wine);font-weight:600}
 .thumb{width:76px;height:96px;border-radius:10px;object-fit:cover;background:var(--black);display:block}
 .ph{width:76px;height:96px;border-radius:10px;background:var(--black);border-left:8px solid var(--wine);display:grid;place-items:center;color:#fff;font-weight:900;font-size:30px}
 .wine b{display:block;font-size:19px;line-height:1.25}
@@ -320,12 +321,14 @@ function herkomst(w){const v=vlag(w.land);const plek=w.streek||w.land||'';return
 function line(w){
   const sub=[w.producent,w.jaargang].filter(Boolean).join(' · ');
   const sub2=herkomst(w);
+  const pn=parseFloat(String(w.prijs||'').replace(',','.'));
+  const pr=pn>0?`<small>€ ${pn.toFixed(2).replace('.',',')}</small>`:(w.status!=='wens'?'<small class="mis">€ ?</small>':'');
   const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
   const sc=w.cijfer?`<span class="score star">${esc(starTxt(w.cijfer))}</span>`:'';
   const nf=parseInt(w.flessen)||0;
   const bt=w.status==='kelder'&&nf?`<span class="bottles" aria-label="${nf} fles${nf===1?'':'sen'} in huis"><svg viewBox="0 0 16 32" aria-hidden="true"><path d="M6 1h4v8c0 1.5 4 3 4 7v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V16c0-4 4-5.5 4-7z"/></svg><b>${nf} fles${nf===1?'':'sen'}</b></span>`:'';
   const sh=`<button class="share${w.gedeeld?' on':''}" data-share="${esc(w.id)}" aria-pressed="${!!w.gedeeld}" aria-label="${w.gedeeld?'Gedeeld met vrienden, tik om te stoppen':'Delen met vrienden'}">${CHEERS}<small>${w.gedeeld?'Gedeeld':'Delen'}</small></button>`;
-  return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}">${img}<span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small>${bt}</span><span class="side">${sh}${sc}</span></div>`;
+  return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}"><span class="pic">${img}${pr}</span><span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small>${bt}</span><span class="side">${sh}${sc}</span></div>`;
 }
 function renderList(){
   const q=$('#q').value.trim().toLowerCase();

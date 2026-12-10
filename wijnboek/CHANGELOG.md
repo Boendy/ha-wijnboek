@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.15.2
+- Prijs klein onder de foto. Ontbreekt de prijs, dan staat er "€ ?" (niet bij de wenslijst).
+
 ## 1.15.1
 - Winkel "Wijnhandel NL" vervangen door Hoogvliet. Oude wijnhandel-invoer telt nu als "Anders".
 
