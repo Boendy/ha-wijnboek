@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.12.1
+- Ruimte tussen de zoekbalk en de eerste wijn.
+
 ## 1.12.0
 - 5 sterren in plaats van een cijfer van 1 tot 10. Oude cijfers worden gedeeld door 2 (een 7 wordt 3,5 ster).
 - Achtergrondinformatie staat niet meer als tekstveld in het formulier, maar achter een rond i-knopje naast de naam.
