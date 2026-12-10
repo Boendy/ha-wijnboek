@@ -367,7 +367,8 @@ class Handler(BaseHTTPRequestHandler):
                 w = json.loads(r["data"])
                 if w.get("gedeeld"):
                     out.setdefault(r["user"], []).append({k: w.get(k) for k in
-                        ("naam", "producent", "jaargang", "land", "streek", "druiven", "kleur", "cijfer", "notitie")})
+                        ("naam", "producent", "jaargang", "land", "streek", "appellatie", "druiven", "kleur", "alcohol",
+                         "cijfer", "notitie", "foto", "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "geproefdOp")})
             res = []
             for u, ws in out.items():
                 nm = profile(u)["name"] or u.split("@")[0]

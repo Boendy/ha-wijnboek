@@ -124,6 +124,8 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
   <form id="form" style="display:none">
     <h2 id="formTitle">Nieuwe wijn</h2>
     <img id="fPhoto" class="hero" alt="Etiket" style="display:none">
+    <div class="row" id="photoBtns" style="margin-bottom:8px"><button type="button" class="sec" id="btnNewPhoto">Foto wijzigen</button><button type="button" class="warn" id="btnDelPhoto">Foto weghalen</button></div>
+    <input id="file2" type="file" accept="image/*" capture="environment" hidden>
     <div id="aiNote"></div>
     <label>Wat is de status?</label>
     <div class="seg" id="fStatus">
@@ -180,7 +182,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 
 <section class="view" id="v-vrienden">
   <h2>Topwijnen van vrienden</h2>
-  <p class="hint">Hier zie je de wijnen die vrienden met een vinkje hebben gedeeld. Je eigen wijnboek blijft privé, behalve de wijnen die je zelf deelt.</p>
+  <p class="hint">Hier zie je de wijnen die vrienden met een vinkje hebben gedeeld, met foto en hun cijfer. Je eigen wijnboek blijft privé, behalve de wijnen die je zelf deelt.</p>
   <div id="friends"></div>
 </section>
 
@@ -237,7 +239,7 @@ function show(v){
   render();window.scrollTo(0,0);
 }
 function route(){const h=location.hash.slice(1);show(['wijnen','toevoegen','smaak','vrienden','meer'].includes(h)?h:'wijnen')}
-addEventListener('hashchange',()=>{editId=null;route()});
+addEventListener('hashchange',()=>{editId=null;friendView=null;route()});
 
 /* ---------- lijst ---------- */
 function line(w){
@@ -258,21 +260,26 @@ function renderList(){
 }
 $('#q').addEventListener('input',renderList);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;$('#filt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderList()});
-document.addEventListener('click',e=>{const b=e.target.closest('.wine');if(b&&b.dataset.id){detailId=b.dataset.id;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderDetail();scrollTo(0,0)}});
+document.addEventListener('click',e=>{const b=e.target.closest('.wine');if(b&&b.dataset.id){friendView=null;detailId=b.dataset.id;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderDetail();scrollTo(0,0)}});
 
 /* ---------- detail ---------- */
+let friendView=null;
+function infoBlocks(w,own){
+  const rows=[['Producent',w.producent],['Jaargang',w.jaargang],['Land',w.land],['Streek',w.streek],['Appellatie',w.appellatie],['Druiven',(w.druiven||[]).join(', ')],['Soort',w.kleur],['Alcohol',w.alcohol?w.alcohol+'%':''],['Prijs',w.prijs?'€ '+w.prijs:''],['Gekocht bij',w.winkel],['Drinkvenster',w.drinkVan||w.drinkTot?(w.drinkVan||'?')+' tot '+(w.drinkTot||'?'):''],['Flessen',own&&w.status==='kelder'?w.flessen:''],[own?'Toegevoegd':'Geproefd op',own?(w.aangemaakt?fmt(w.aangemaakt):''):(w.geproefdOp?new Date(w.geproefdOp+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'')]].filter(r=>r[1]);
+  const prof=w.profiel?PROF.filter(([k])=>w.profiel[k]).map(([k,n])=>`<span>${n}</span><div class="meter"><i style="left:${(w.profiel[k]-1)*25}%"></i></div>`).join(''):'';
+  return `<h2 style="margin-top:16px">${esc(w.naam)}</h2>
+  ${w.foto?`<img class="hero" src="${esc(w.foto)}" alt="Etiket">`:''}
+  <div class="card" style="display:flex;gap:16px;align-items:center">${w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:''}<div><b>${own?esc(STAT[w.status]||''):'Cijfer en notitie van '+esc(own===false&&friendView?tops[friendView[0]]?.naam:'')}</b>${w.notitie?`<p style="margin:6px 0 0">${esc(w.notitie)}</p>`:'<p class="hint" style="margin:6px 0 0">Geen notitie.</p>'}</div></div>
+  ${rows.length?`<div class="card"><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`:''}
+  ${prof?`<div class="card"><h3>Smaakprofiel</h3><div class="prof">${prof}</div></div>`:''}
+  ${w.info?`<div class="card"><h3>Achtergrond</h3><p style="margin:0">${esc(w.info)}</p></div>`:''}`;
+}
 function renderDetail(){
+  if(friendView)return renderFriendDetail();
   const w=wines.find(x=>x.id===detailId);const el=$('#v-detail');
   if(!w){el.innerHTML='<p class="empty">Deze wijn bestaat niet meer.</p>';return}
-  const rows=[['Producent',w.producent],['Jaargang',w.jaargang],['Land',w.land],['Streek',w.streek],['Appellatie',w.appellatie],['Druiven',(w.druiven||[]).join(', ')],['Soort',w.kleur],['Alcohol',w.alcohol?w.alcohol+'%':''],['Prijs',w.prijs?'€ '+w.prijs:''],['Gekocht bij',w.winkel],['Drinkvenster',w.drinkVan||w.drinkTot?(w.drinkVan||'?')+' tot '+(w.drinkTot||'?'):''],['Flessen',w.status==='kelder'?w.flessen:''],['Toegevoegd',w.aangemaakt?fmt(w.aangemaakt):'']].filter(r=>r[1]);
-  const prof=w.profiel?PROF.filter(([k])=>w.profiel[k]).map(([k,n])=>`<span>${n}</span><div class="meter"><i style="left:${(w.profiel[k]-1)*25}%"></i></div>`).join(''):'';
   el.innerHTML=`<button class="sec" id="dBack">← Terug</button>
-  <h2 style="margin-top:16px">${esc(w.naam)}</h2>
-  ${w.foto?`<img class="hero" src="${esc(w.foto)}" alt="Etiket">`:''}
-  <div class="card" style="display:flex;gap:16px;align-items:center">${w.cijfer?`<span class="score">${esc(w.cijfer)}</span>`:''}<div><b>${esc(STAT[w.status]||'')}</b>${w.notitie?`<p style="margin:6px 0 0">${esc(w.notitie)}</p>`:'<p class="hint" style="margin:6px 0 0">Nog geen notitie.</p>'}</div></div>
-  <div class="card"><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>
-  ${prof?`<div class="card"><h3>Smaakprofiel</h3><div class="prof">${prof}</div></div>`:''}
-  ${w.info?`<div class="card"><h3>Achtergrond</h3><p style="margin:0">${esc(w.info)}</p></div>`:''}
+  ${infoBlocks(w,true)}
   <label class="card" style="display:flex;gap:14px;align-items:center;font-weight:600;cursor:pointer;margin-top:0"><input type="checkbox" id="dShare" style="width:32px;min-height:32px;accent-color:var(--wine)" ${w.gedeeld?'checked':''}>Delen als topwijn met vrienden</label>
   <div class="row"><button id="dEdit">Aanpassen</button>${w.status!=='gedronken'?'<button class="sec" id="dDrunk">Ik heb hem geproefd</button>':''}</div>
   <div class="row" style="margin-top:12px"><button class="warn" id="dDel">Naar prullenbak</button></div>`;
@@ -297,10 +304,14 @@ function fill(w,title){
   $('#fGrapes').value=(w.druiven||[]).join(', ');
   PROF.forEach(([k])=>$('#p-'+k).value=w.profiel?.[k]??0);
   setSeg('#fGrade',cur.cijfer);setSeg('#fStatus',cur.status);$('#tasteBox').style.display=cur.status==='gedronken'?'block':'none';
-  const p=$('#fPhoto');if(w.foto){p.src=w.foto;p.style.display='block'}else p.style.display='none';
+  showPhoto();
   $('#formTitle').textContent=title;
   $('#addStart').style.display='none';$('#busy').style.display='none';$('#form').style.display='block';
 }
+function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#btnNewPhoto').textContent=cur.foto?'Foto wijzigen':'Foto toevoegen';$('#btnDelPhoto').style.display=cur.foto?'':'none'}
+$('#btnNewPhoto').onclick=()=>$('#file2').click();
+$('#btnDelPhoto').onclick=()=>{delete cur.foto;showPhoto()};
+$('#file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const img=await loadImg(f);cur.foto=toCanvas(img,420).toDataURL('image/jpeg',.65);showPhoto()}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
 function openEdit(w){editId=w.id;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-toevoegen'));$('#aiNote').innerHTML='';fill(w,'Wijn aanpassen');scrollTo(0,0)}
 $('#btnHand').onclick=()=>{$('#aiNote').innerHTML='';fill({naam:$('#zoek').value.trim()},'Nieuwe wijn')};
 $('#btnCancel').onclick=()=>{const wasEdit=editId;editId=null;if(wasEdit){detailId=wasEdit;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderDetail()}else resetAdd()};
@@ -435,17 +446,38 @@ async function advise(ws,b){
 }
 
 /* ---------- vrienden ---------- */
+function fline(w,ti,i){
+  const img=w.foto?`<img class="thumb" src="${esc(w.foto)}" alt="">`:`<div class="ph">${esc((w.naam||'?')[0])}</div>`;
+  return `<button class="wine" data-f="${ti}|${i}">${img}<span><b>${esc(w.naam||'')}</b><small>${esc([w.producent,w.jaargang].filter(Boolean).join(' · '))}</small><small>${esc([w.streek,w.land].filter(Boolean).join(', ')||(w.druiven||[]).join(', '))}</small>${w.notitie?`<small style="color:var(--ink)">"${esc(w.notitie.length>70?w.notitie.slice(0,70)+'…':w.notitie)}"</small>`:''}</span><span class="score ${w.cijfer?'':'none'}">${esc(w.cijfer||'—')}</span></button>`;
+}
 async function renderFriends(){
   const mine=wines.filter(w=>w.gedeeld&&!w.verwijderd).length;
   await loadTops();
-  $('#friends').innerHTML=`<p class="hint">Jij deelt nu ${mine} wijn${mine===1?'':'en'}. Delen doe je met het vinkje onderaan een wijn.</p>`+(tops.length?tops.map((t,ti)=>`<div class="card"><h3>${esc(t.naam)}</h3>${t.wijnen.map((w,i)=>`<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)"><span class="score ${w.cijfer?'':'none'}">${esc(w.cijfer||'—')}</span><div style="flex:1"><b>${esc(w.naam)}</b><small style="display:block;color:var(--mute)">${esc([w.producent,w.jaargang,w.streek,w.land].filter(Boolean).join(' · '))}</small>${w.notitie?`<small style="display:block">"${esc(w.notitie)}"</small>`:''}<button class="sec" style="margin-top:8px;min-height:48px" data-wish="${ti}|${i}">Wil ik proberen</button></div></div>`).join('')}</div>`).join(''):'<div class="empty"><p>Nog geen vrienden die wijnen delen.</p></div>');
+  $('#friends').innerHTML=`<p class="hint">Jij deelt nu ${mine} wijn${mine===1?'':'en'}. Delen doe je met het vinkje onderaan een wijn. Tik op een wijn voor meer informatie.</p>`+(tops.length?tops.map((t,ti)=>`<h3 style="margin-top:20px">${esc(t.naam)}</h3>${t.wijnen.map((w,i)=>fline(w,ti,i)).join('')}`).join(''):'<div class="empty"><p>Nog geen vrienden die wijnen delen.</p></div>');
 }
-$('#friends').onclick=async e=>{
-  const b=e.target.closest('[data-wish]');if(!b)return;
-  const [ti,i]=b.dataset.wish.split('|');const t=tops[+ti];const w=t.wijnen[+i];
-  const n={id:newId(),status:'wens',naam:String(w.naam||''),producent:String(w.producent||''),jaargang:w.jaargang||'',land:String(w.land||''),streek:String(w.streek||''),druiven:(w.druiven||[]).map(String),kleur:String(w.kleur||''),notitie:'Tip van '+t.naam};
-  if(await save(n,'op verlanglijst gezet (tip van '+t.naam+')'))toast('Op je lijst "Wil ik proberen" gezet');
+$('#friends').onclick=e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;
+  friendView=b.dataset.f.split('|').map(Number);
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-detail'));renderFriendDetail();scrollTo(0,0);
 };
+function renderFriendDetail(){
+  const el=$('#v-detail');const t=tops[friendView[0]];const w=t&&t.wijnen[friendView[1]];
+  if(!w){el.innerHTML='<p class="empty">Deze wijn wordt niet meer gedeeld.</p>';return}
+  const have=wines.some(x=>!x.verwijderd&&x.naam===w.naam&&String(x.jaargang||'')===String(w.jaargang||''));
+  el.innerHTML=`<button class="sec" id="dBack">← Terug naar vrienden</button>
+  <p class="hint" style="margin:14px 0 -6px">Gedeeld door <b>${esc(t.naam)}</b></p>
+  ${infoBlocks(w,false)}
+  <div class="row">${have?'<p class="hint">Deze wijn staat al in je eigen wijnboek.</p>':'<button id="dWish">Op mijn lijst "Wil ik proberen"</button>'}</div>`;
+  $('#dBack').onclick=()=>{friendView=null;location.hash==='#vrienden'?show('vrienden'):location.hash='#vrienden'};
+  const b=$('#dWish');if(b)b.onclick=async()=>{
+    const n={id:newId(),status:'wens',notitie:'Tip van '+t.naam};
+    for(const k of ['naam','producent','land','streek','appellatie','kleur','info','foto'])if(w[k])n[k]=String(w[k]);
+    for(const k of ['jaargang','alcohol','drinkVan','drinkTot'])if(w[k])n[k]=w[k];
+    n.druiven=(w.druiven||[]).map(String);
+    if(w.profiel&&typeof w.profiel==='object'){n.profiel={};PROF.forEach(([k])=>{const v=+w.profiel[k];if(v>=1&&v<=5)n.profiel[k]=v})}
+    if(await save(n,'op verlanglijst gezet (tip van '+t.naam+')')){toast('Op je lijst "Wil ik proberen" gezet');renderFriendDetail()}
+  };
+}
 
 /* ---------- render ---------- */
 function render(){
