@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.20.1
+- Veld Gekocht op liep op de iPhone buiten de kaart; staat nu netjes uitgelijnd.
+
 ## 1.20.0
 - Aankoopdatum (Gekocht op): automatisch de dag van toevoegen, aan te passen onder Meer gegevens. Bestaande flessen krijgen de dag waarop ze zijn toegevoegd.
 - Drinkadvies per fles in huis: AI-drinkvenster, of een vuistregel (rosé 1 jaar, wit/mousserend 2 jaar, rood onder €10 3 jaar, duurdere rood jaargang + 6).
