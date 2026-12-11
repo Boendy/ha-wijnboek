@@ -359,6 +359,18 @@ def linked_wines(user):
         if changed or "bron" not in json.loads(q("SELECT data FROM wines WHERE user=? AND id=?", (user, w["id"]), one=True)["data"]):
             store = {k: v for k, v in w.items() if k not in VOLATILE}
             q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(store, ensure_ascii=False), user, w["id"]))
+    # Eenmalig: aankoopdatum voor oudere flessen = dag waarop ze zijn toegevoegd (uit het logboek).
+    for w in rows:
+        if w.get("gekochtOp") or w.get("status") == "wens" or w.get("verwijderd"):
+            continue
+        r = q("SELECT MIN(t) AS t FROM log WHERE user=? AND wine_id=?", (user, w["id"]), one=True)
+        t = (r and r["t"]) or w.get("bijgewerkt")
+        if not t:
+            continue
+        w["gekochtOp"] = datetime.fromtimestamp(t / 1000).strftime("%Y-%m-%d")
+        cur = json.loads(q("SELECT data FROM wines WHERE user=? AND id=?", (user, w["id"]), one=True)["data"])
+        cur["gekochtOp"] = w["gekochtOp"]
+        q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(cur, ensure_ascii=False), user, w["id"]))
     return rows
 
 

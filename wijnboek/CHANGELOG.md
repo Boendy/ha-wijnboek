@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.20.0
+- Aankoopdatum (Gekocht op): automatisch de dag van toevoegen, aan te passen onder Meer gegevens. Bestaande flessen krijgen de dag waarop ze zijn toegevoegd.
+- Drinkadvies per fles in huis: AI-drinkvenster, of een vuistregel (rosé 1 jaar, wit/mousserend 2 jaar, rood onder €10 3 jaar, duurdere rood jaargang + 6).
+- Gekleurd bolletje op de foto: groen = mag nog liggen, geel = op dronk, rood = nu opdrinken.
+- Sorteren op 'Eerst openmaken' in het filtermenu.
+- Halve sterren: tik op de linkerhelft van een ster.
+
 ## 1.19.6
 - Filter Gekocht bij: 'Anders' toegevoegd (alle zelf ingevulde winkels) en wijnen zonder winkel vallen onder 'Onbekend', zodat elke wijn te filteren is.
 
