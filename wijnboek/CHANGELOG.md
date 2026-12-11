@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.5
+- Filterscherm compacter en past nu helemaal op het scherm (ook op iPhone met notch); opent altijd bovenaan.
+
 ## 1.19.4
 - Status (Alle / Geproefd / In huis / Wenslijst) staat weer als knoppen op de voorpagina, op één regel; niet meer in het filtermenu.
 

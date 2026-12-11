@@ -83,7 +83,8 @@ label{display:block;font-weight:800;margin:16px 0 6px}
 .filterBtn.on{border-color:var(--wine);color:var(--wine)}.filterBtn.on .cnt{display:flex}
 .active{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}.active:empty{display:none}
 .active button{min-height:36px;padding:2px 12px;font-size:15px;font-weight:700;border-radius:999px}
-.sheet .card{max-height:85vh;overflow:auto;padding-bottom:18px}.fgroup{margin:0 0 14px}.fgroup b{display:block;margin-bottom:8px}
+.sheet .card{max-height:calc(100vh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding-bottom:18px}
+#fltSheet .fgroup{margin-bottom:10px}#fltSheet .fgroup .opts{gap:6px}#fltSheet .fgroup .opts button{min-height:40px;padding:2px 12px;font-size:15px}.fgroup{margin:0 0 14px}.fgroup b{display:block;margin-bottom:8px}
 .fgroup .opts{display:flex;flex-wrap:wrap;gap:8px}.fgroup .opts button{min-height:44px;padding:4px 14px;font-size:16px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
 .fgroup .opts.een{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px}.fgroup .opts.een button{padding:4px 6px;font-size:15px;white-space:nowrap}
 .fgroup .opts button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
@@ -130,7 +131,7 @@ nav.tabs a.add{color:#fff}nav.tabs a.add span.c{background:var(--wine);border-ra
 .welcome .big{width:100%;margin-top:18px;font-size:20px}
 .welcome.compact .top{padding:16px}.welcome.compact .top img{width:56px;height:56px}.welcome.compact .top h1{font-size:24px;margin-top:8px}.welcome.compact .top p{display:none}
 .dots{display:flex;gap:8px;justify-content:center;margin:0 0 18px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--wine)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:8}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));z-index:8}
 .modal .card{max-width:440px;width:100%;background:var(--bg)}
 .hero{width:100%;max-height:340px;object-fit:contain;border-radius:16px;background:var(--card);display:block;margin-bottom:14px}
 dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt{color:var(--mute)}dd{margin:0;font-weight:600}
@@ -366,7 +367,7 @@ function renderFlt(){
     fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.filter(x=>x!=='Anders').map(x=>[x,x])]);
   const nl=$('#fltNL');if(nl)nl.onchange=e=>{fltDraft.nl=e.target.checked};
 }
-function openFlt(t){fltTarget=t;fltDraft={...(t==='own'?ownF:grpF)};renderFlt();$('#fltSheet').style.display='flex'}
+function openFlt(t){fltTarget=t;fltDraft={...(t==='own'?ownF:grpF)};renderFlt();$('#fltSheet').style.display='flex';$('#fltSheet .card').scrollTop=0}
 $('#fltBody').onclick=e=>{const b=e.target.closest('[data-fk]');if(!b)return;fltDraft[b.dataset.fk]=b.dataset.fv;renderFlt()};
 $('#fltApply').onclick=()=>{Object.assign(fltTarget==='own'?ownF:grpF,fltDraft);$('#fltSheet').style.display='none';fltTarget==='own'?renderList():renderGroep()};
 $('#fltClear').onclick=()=>{fltDraft=fltTarget==='own'?{status:ownF.status,kleur:'',prijs:'',winkel:''}:{kleur:'',prijs:'',winkel:'',nl:true};renderFlt()};
