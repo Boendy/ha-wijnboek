@@ -352,7 +352,7 @@ const ownF={status:'',kleur:'',prijs:'',winkel:''},grpF={kleur:'',prijs:'',winke
 function applyF(ws,f,price,shops){
   if(f.kleur)ws=ws.filter(w=>(w.kleur||'')===f.kleur);
   if(f.prijs){const[a,b]=f.prijs.split('-').map(Number);ws=ws.filter(w=>{const p=price(w);return !isNaN(p)&&p!=null&&p>=a&&p<b})}
-  if(f.winkel)ws=ws.filter(w=>shops(w).includes(f.winkel));
+  if(f.winkel){const bak=x=>!x?'Onbekend':WINKELS.includes(x)?x:'Anders';ws=ws.filter(w=>{const l=shops(w).filter(Boolean);return (l.length?l:['']).map(bak).includes(f.winkel)})}
   return ws;
 }
 let fltTarget=null,fltDraft=null;
@@ -364,7 +364,7 @@ function renderFlt(){
       `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Alleen te koop in Nederland</label>`)+
     fGroup('Soort','kleur',[['','Alle'],...SOORTEN.map(x=>[x,x])])+
     fGroup('Prijs','prijs',[['','Alle'],...PRIJZEN])+
-    fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.filter(x=>x!=='Anders').map(x=>[x,x])]);
+    fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.map(x=>[x,x])]);
   const nl=$('#fltNL');if(nl)nl.onchange=e=>{fltDraft.nl=e.target.checked};
 }
 function openFlt(t){fltTarget=t;fltDraft={...(t==='own'?ownF:grpF)};renderFlt();$('#fltSheet').style.display='flex';$('#fltSheet .card').scrollTop=0}

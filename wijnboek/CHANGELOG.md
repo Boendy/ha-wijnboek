@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.19.6
+- Filter Gekocht bij: 'Anders' toegevoegd (alle zelf ingevulde winkels) en wijnen zonder winkel vallen onder 'Onbekend', zodat elke wijn te filteren is.
+
 ## 1.19.5
 - Filterscherm compacter en past nu helemaal op het scherm (ook op iPhone met notch); opent altijd bovenaan.
 
