@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.21.1
+- Wenslijst-knop bij vrienden rustiger: omlijnd, tekst past; "Heb ik" grijs.
+- Onderste menu iets van de rand af, zodat "Wijnen" niet meer wegvalt in de hoek.
+
 ## 1.21.0
 - Alles iets kleiner en compacter: tekst, knoppen, kop, terugknop en navigatie.
 - Sterren als één knop met cijfer (bijv. ★ 3,5) naast het aantal flessen; ingedrukt houden en schuiven, loslaten = ingevuld. Tikken kan ook.
