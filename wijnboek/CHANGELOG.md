@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.21.0
+- Alles iets kleiner en compacter: tekst, knoppen, kop, terugknop en navigatie.
+- Sterren als één knop met cijfer (bijv. ★ 3,5) naast het aantal flessen; ingedrukt houden en schuiven, loslaten = ingevuld. Tikken kan ook.
+- Producent/jaargang en prijs/winkel naast elkaar; foto op de wijnpagina kleiner.
+
 ## 1.20.1
 - Veld Gekocht op liep op de iPhone buiten de kaart; staat nu netjes uitgelijnd.
 

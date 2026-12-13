@@ -141,6 +141,47 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media(max-width:420px){h1{font-size:30px}.bar{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3em}}
+
+/* 1.21.0: alles iets kleiner en compacter */
+body{font-size:16px;padding-bottom:78px}
+h2{font-size:23px}h3{font-size:18px}
+header{padding:10px max(4vw,14px);gap:12px;border-bottom-width:4px}header img{width:42px;height:42px;border-radius:9px}
+header h1{font-size:24px}header p{font-size:14px;margin:0}header .me{width:40px;height:40px;font-size:17px}
+main{padding:14px max(4vw,14px)}
+button,.btn{min-height:46px;padding:8px 16px;border-radius:12px;gap:8px}
+input,textarea,select{font-size:16px;min-height:46px;padding:9px 12px;border-radius:10px}
+textarea{min-height:84px}
+label{margin:12px 0 5px}.hint{font-size:14px}
+.big{gap:10px;margin:6px 0 18px}.big button{min-height:64px;font-size:18px;padding:10px 16px}.big svg{width:28px;height:28px}
+.card{padding:12px;border-radius:14px;margin-bottom:10px}
+.wine{grid-template-columns:60px minmax(0,1fr) auto;gap:10px;padding:9px 10px;margin-bottom:8px;border-radius:14px;min-height:0}
+.thumb,.ph{width:60px;height:76px;border-radius:8px}.ph{font-size:24px;border-left-width:6px}
+.wine b{font-size:17px;line-height:1.2}.wine small{font-size:14px;line-height:1.3}.pic small{font-size:13px}
+.score{min-width:46px;height:46px;font-size:20px;border-radius:10px}.score.star{font-size:17px}.score.none{font-size:13px}
+.share{width:46px;height:46px;border-radius:10px}.share svg{width:24px;height:24px}.share small{font-size:10px}
+.side{gap:6px}.side .add{width:46px;height:46px;font-size:24px}.gscore{min-width:46px;height:46px;font-size:17px;border-radius:10px}
+.ph.av{width:46px;height:46px;font-size:20px}.wine.friend{grid-template-columns:46px minmax(0,1fr) auto}.chev{font-size:28px}
+.bottles{margin-top:4px;padding:1px 8px;gap:5px}.bottles b{font-size:14px}.bottles svg{width:8px;height:15px}
+.chips{margin:-4px 0 10px}.chips button{min-height:38px;font-size:14px;padding:4px 6px}
+.searchRow{grid-template-columns:1fr 48px;margin-bottom:10px}.filterBtn{min-height:46px}
+.seg button,.grade button{min-height:46px;font-size:15px}
+.stepper{grid-template-columns:44px 1fr 44px;gap:6px}.stepper button{min-height:46px;font-size:24px}.stepper input{font-size:19px}
+summary{min-height:46px}details{padding:2px 12px;margin:12px 0}
+nav.tabs a{min-height:60px;font-size:12px;gap:1px}nav.tabs a svg{width:23px;height:23px}
+nav.tabs a.add span.c{width:42px;height:42px}nav.tabs a.add span.c:has(svg.bottle){width:44px;height:52px}nav.tabs a.add span.c svg.bottle{width:26px;height:46px}
+nav.tabs a.add{min-width:0;height:auto;min-height:60px;background:transparent;border-radius:0;padding:0}
+.row{gap:10px}.row>*{flex-basis:140px}
+.toast{bottom:84px;padding:11px 18px}
+#liveBack,#dBack,#fAll{min-height:38px;padding:4px 12px;font-size:15px}.liveonly:has(#liveBack){margin-bottom:8px!important}
+.hero{max-height:190px;margin-bottom:10px;border-radius:12px}
+.titleRow h2{margin-bottom:6px}
+.pair{display:flex;gap:12px;align-items:flex-end}.pair>div{flex:1 1 0}.pair>#tasteBox{flex:0 0 auto}
+.starBtn{min-height:46px;padding:4px 14px;background:transparent;color:var(--ink);border-color:var(--line);font-size:19px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none}
+.starBtn .st{color:var(--wine);font-size:24px;line-height:1}.starBtn.none .st{color:var(--line)}
+.starPop{position:fixed;left:16px;right:16px;z-index:9;background:var(--bg);border:2px solid var(--wine);border-radius:16px;padding:8px 10px 6px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.starPop.on{display:block}.sp{display:flex;justify-content:space-between;font-size:44px;line-height:1.1}.sp span{flex:1;color:var(--line)}
+.sp span.on{color:var(--wine)}.sp span.half{background:linear-gradient(90deg,var(--wine) 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.spv{font-weight:900;font-size:17px}.starPop p{margin:0;font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -182,11 +223,14 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
       <button type="button" data-v="kelder">In huis</button>
       <button type="button" data-v="wens">Wenslijst</button>
     </div>
-    <div id="bottleBox"><label for="fBottles">Aantal flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div></div>
+    <div class="pair">
+    <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div></div>
     <div id="tasteBox">
-      <label>Hoeveel sterren geef je hem?</label>
-      <div class="stars" id="fGrade" role="radiogroup" aria-label="Sterren"></div><p class="hint" style="margin:2px 0 0">Tik op de linkerhelft van een ster voor een halve ster.</p>
+      <label id="fGradeLbl">Sterren</label>
+      <button type="button" class="starBtn" id="fGrade" aria-haspopup="true"><span class="st">★</span><span id="fGradeTxt">–</span></button>
     </div>
+    </div>
+    <div class="starPop" id="starPop" aria-hidden="true"><div class="sp" id="spStars"></div><div class="spv" id="spVal"></div><p>Schuif of tik, loslaten = invullen</p></div>
     <label for="fNote" id="fNoteLbl">Wat vond je ervan?</label>
     <textarea id="fNote" placeholder="Bijv. zacht, veel rood fruit, lekker bij de pasta"></textarea>
     <label for="fName">Naam van de wijn</label><input id="fName" required>
@@ -452,8 +496,9 @@ function renderDetail(){
 }
 
 /* ---------- formulier ---------- */
-$('#fGrade').innerHTML=Array.from({length:5},(_,i)=>`<button type="button" data-v="${(i+1)*2}" aria-label="${i+1} ster${i?'ren':''}">★</button>`).join('');
-function setStars(c){c=Math.round(c||0);document.querySelectorAll('#fGrade button').forEach(b=>{const v=+b.dataset.v;b.classList.toggle('on',v<=c);b.classList.toggle('half',v-1===c);b.setAttribute('aria-pressed',v===c||v-1===c)})}
+$('#spStars').innerHTML='<span>★</span>'.repeat(5);
+function setStars(c,el){c=Math.round(c||0);$('#fGradeTxt').textContent=c?String(c/2).replace('.',','):'–';$('#fGrade').classList.toggle('none',!c);$('#fGrade').setAttribute('aria-label',c?`${String(c/2).replace('.',',')} sterren, tik om te wijzigen`:'Nog geen sterren, tik om te geven');paintPop(c)}
+function paintPop(c){document.querySelectorAll('#spStars span').forEach((x,i)=>{const v=(i+1)*2;x.className=v<=c?'on':(v-1===c?'half':'')});$('#spVal').textContent=c?String(c/2).replace('.',',')+' ster'+(c===2?'':'ren'):'Kies sterren'}
 const stv=c=>{const v=Math.round((+c||0))/2;return String(v).replace('.',',')};
 const starTxt=c=>stv(c)+'★';
 $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" min="0" max="5" step="1" id="p-${k}" aria-label="${n}">`).join('');
@@ -462,7 +507,20 @@ function drinkHint(){const el=$('#drinkHint');if(!el)return;const w=collect();
   if(w.status!=='kelder'){el.textContent='';return}const a=drinkAdvies(w);
   el.innerHTML=`<b style="color:${DOT[a.kleur]}">●</b> ${esc(a.tekst)}${a.bron==='regel'?' (vuistregel op basis van soort, prijs en aankoopdatum)':''}`}
 $('#form').addEventListener('input',drinkHint);$('#form').addEventListener('change',drinkHint);
-$('#fGrade').onclick=e=>{const b=e.target.closest('button');if(b){const r=b.getBoundingClientRect();const half=e.clientX&&(e.clientX-r.left)<r.width/2;cur.cijfer=+b.dataset.v-(half?1:0);setStars(cur.cijfer);autosave(true);drinkHint()}};
+(()=>{const btn=$('#fGrade'),pop=$('#starPop');let open=false,drag=false,x0=0,val=0;
+const calc=x=>{const r=$('#spStars').getBoundingClientRect();return Math.max(1,Math.min(10,Math.ceil((x-r.left)/r.width*10)))};
+const show=()=>{const r=btn.getBoundingClientRect();pop.style.top=Math.max(8,r.top-118)+'px';pop.classList.add('on');pop.setAttribute('aria-hidden','false');open=true;val=Math.round(cur.cijfer||0);paintPop(val)};
+const hide=()=>{pop.classList.remove('on');pop.setAttribute('aria-hidden','true');open=false;drag=false};
+const commit=v=>{if(v){cur.cijfer=v;setStars(v);autosave(true);drinkHint()}hide()};
+btn.addEventListener('pointerdown',e=>{e.preventDefault();show();drag=true;x0=e.clientX;btn.setPointerCapture(e.pointerId)});
+btn.addEventListener('pointermove',e=>{if(drag&&open&&Math.abs(e.clientX-x0)>6){val=calc(e.clientX);paintPop(val);btn.dataset.moved=1}});
+btn.addEventListener('pointerup',e=>{if(!drag)return;drag=false;if(btn.dataset.moved){delete btn.dataset.moved;commit(val)}});
+btn.addEventListener('pointercancel',hide);
+btn.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();cur.cijfer=Math.max(1,Math.min(10,Math.round(cur.cijfer||0)+(e.key==='ArrowRight'?1:-1)));setStars(cur.cijfer);autosave(true);drinkHint()}});
+pop.addEventListener('pointerdown',e=>{if(e.target.closest('#spStars')){val=calc(e.clientX);paintPop(val)}});
+pop.addEventListener('pointerup',e=>{if(e.target.closest('#spStars'))commit(calc(e.clientX))});
+document.addEventListener('pointerdown',e=>{if(open&&!drag&&!pop.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))hide()},true);
+})();
 $('#fStatus').onclick=e=>{const b=e.target.closest('button');if(b){cur.status=b.dataset.v;setSeg('#fStatus',cur.status);noteLbl();drinkHint();if(live){autosave(true);renderLiveExtra()}}};
 const WINKELS=['Albert Heijn','Jumbo','Gall & Gall','Lidl','Aldi','Plus','Dirk','Hoogvliet','Hema','Buitenland','Anders','Onbekend'];
 function normWinkel(v){v=String(v||'').trim();if(!v||WINKELS.includes(v))return v;const l=v.toLowerCase(),words=l.match(/[a-z]+/g)||[];
@@ -495,7 +553,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if
   else{const cv=parseFloat(String(inp.value).replace(',','.'));const v=Math.max(0,Math.min(25,(isNaN(cv)?12.5:Math.round(cv*2)/2+d*.5)));inp.value=String(v).replace('.',',')}
   inp.dispatchEvent(new Event('change',{bubbles:true}));
 });
-function noteLbl(){if($('#reqP'))$('#reqP').style.display=$('#reqW').style.display=cur.status==='wens'?'none':'';$('#bottleBox').style.display=cur.status==='kelder'?'block':'none';if(cur.status==='kelder'&&!$('#fBottles').value)$('#fBottles').value=1;const t=tasted(cur);$('#tasteBox').style.display=t?'block':'none';$('#fNoteLbl').textContent=t?'Wat vond je ervan?':'Notitie'}
+function noteLbl(){if($('#reqP'))$('#reqP').style.display=$('#reqW').style.display=cur.status==='wens'?'none':'';$('#bottleBox').style.display=cur.status==='kelder'?'':'none';if(cur.status==='kelder'&&!$('#fBottles').value)$('#fBottles').value=1;const t=tasted(cur);$('#tasteBox').style.display=t?'':'none';$('#fNoteLbl').textContent=t?'Wat vond je ervan?':'Notitie'}
 function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#photoTap').style.display=cur.foto?'block':'none';$('#btnNewPhoto').style.display=cur.foto?'none':''}
 $('#btnNewPhoto').onclick=()=>$('#file2').click();
 const sheet=on=>$('#photoSheet').style.display=on?'flex':'none';
