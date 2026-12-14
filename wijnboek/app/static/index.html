@@ -186,6 +186,11 @@ nav.tabs a.add{min-width:0;height:auto;min-height:60px;background:transparent;bo
 .side .add.done{color:var(--mute);border-color:var(--line);font-size:20px}.side .add.done small{color:var(--mute)}
 .side .score,.side .gscore{min-width:54px}
 nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
+.vr{display:grid;grid-template-columns:3.2em 40px 1fr 40px;gap:5px;align-items:center;margin-top:5px}.vr b{font-size:15px}.vr button{min-height:38px;padding:0;font-size:20px}.vr span{text-align:center;font-weight:800;font-size:17px}
+.kcard{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}.kcard .thumb,.kcard .ph{width:64px;height:82px}
+.kcard b{display:block;font-size:18px;line-height:1.2}.kcard small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
+.kbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.kbtns .wide{grid-column:1/-1}
+#kBuy{margin-top:4px}#kBuy .row{gap:8px}.hist{margin:12px 0}.hist .log{font-size:14px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -212,7 +217,8 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
     <input id="zoek" placeholder="Bijv. Marqués de Riscal Reserva 2019">
     <div class="row" style="margin-top:12px"><button id="btnZoek">Opzoeken</button><button class="sec" id="btnHand">Zelf invullen</button></div>
   </div>
-  <div id="busy" class="card" style="display:none;text-align:center"><p><b>Even geduld, de wijn wordt opgezocht…</b></p><div style="display:flex;justify-content:center"><div class="spin" style="border-color:var(--line);border-top-color:var(--wine)"></div></div></div>
+  <div id="known" style="display:none"></div>
+  <div id="busy" class="card" style="display:none;text-align:center"><p><b id="busyTxt">Even geduld, de wijn wordt opgezocht…</b></p><div style="display:flex;justify-content:center"><div class="spin" style="border-color:var(--line);border-top-color:var(--wine)"></div></div></div>
   <form id="form" style="display:none">
     <div class="liveonly" style="margin-bottom:14px"><button type="button" class="sec" id="liveBack">← Terug</button></div>
     <div class="titleRow"><h2 id="formTitle">Nieuwe wijn</h2><button type="button" class="iBtn" id="btnInfo" aria-label="Meer over deze wijn" style="display:none">i</button></div>
@@ -228,7 +234,7 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
       <button type="button" data-v="wens">Wenslijst</button>
     </div>
     <div class="pair">
-    <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div></div>
+    <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
     <div id="tasteBox">
       <label id="fGradeLbl">Sterren</label>
       <button type="button" class="starBtn" id="fGrade" aria-haspopup="true"><span class="st">★</span><span id="fGradeTxt">–</span></button>
@@ -537,7 +543,7 @@ function winkelOpts(v){v=String(v||'').trim();let n=normWinkel(v);let txt='';
 function andersTxt(){const on=$('#fWhere').value==='Anders';$('#fWhereTxt').style.display=on?'block':'none';return on}
 $('#fWhere').addEventListener('change',()=>{if(andersTxt()&&!$('#fWhereTxt').value)$('#fWhereTxt').focus()});
 const F={naam:'#fName',producent:'#fProd',jaargang:'#fYear',land:'#fCountry',streek:'#fRegion',appellatie:'#fApp',kleur:'#fColor',alcohol:'#fAlc',prijs:'#fPrice',winkel:'#fWhere',drinkVan:'#fFrom',drinkTot:'#fTo',gekochtOp:'#fBuy',flessen:'#fBottles',notitie:'#fNote'};
-function resetAdd(){editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value=''}
+function resetAdd(){$('#known').style.display='none';$('#busyTxt').textContent='Even geduld, de wijn wordt opgezocht…';editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value=''}
 function fill(w,title){
   cur={...w};cur.status=cur.status||'gedronken';
   for(const k in F)$(F[k]).value=w[k]??'';
@@ -547,7 +553,8 @@ function fill(w,title){
   PROF.forEach(([k])=>$('#p-'+k).value=w.profiel?.[k]??0);
   setStars(cur.cijfer);setSeg('#fStatus',cur.status);noteLbl();
   $('#fPrice').classList.remove('req');$('#fWhere').classList.remove('req');if(live||editId)markReq();drinkHint();
-  showPhoto();
+  cur.voorraad=voorraad(cur);renderVr();
+  showPhoto();$('#known').style.display='none';
   $('#formTitle').textContent=title;$('#btnInfo').style.display=w.info?'':'none';
   $('#addStart').style.display='none';$('#busy').style.display='none';$('#form').style.display='block';
 }
@@ -588,6 +595,10 @@ function collect(){
   if(w.status==='kelder'&&orig&&tasted(orig))w.geproefd=true;
   if(w.status==='wens')delete w.geproefd;
   if(!tasted(w))delete w.cijfer;
+  {const v={...(cur.voorraad||{})},ks=Object.keys(v).filter(k=>v[k]>0);
+   if(w.status!=='kelder')w.voorraad={};
+   else if(ks.length>1){w.voorraad=v;w.flessen=sumV(v)}
+   else{const k=ks[0]??String(w.jaargang||'');w.voorraad=w.flessen?{[k]:w.flessen}:{}}}
   return w;
 }
 /* ---------- direct aanpassen ---------- */
@@ -615,11 +626,18 @@ function autosave(now){
 function renderLiveExtra(){
   const w=cur;
   const link=w.bron?(w.bronStatus==='actief'?`<div class="note">Tip van <b>${esc(w.bronNaam)}</b>. Past ${esc(w.bronNaam)} de gegevens of de foto aan, dan zie je dat hier vanzelf. Pas je zelf naam, foto of andere gegevens aan, dan wordt de koppeling losgemaakt. Je sterren en notitie blijven van jou.</div>`:`<div class="note">${esc(w.bronNaam||'Je vriend')} deelt deze wijn niet meer. Je houdt de laatst bekende gegevens.</div>`):'';
-  $('#liveExtra').innerHTML=`${link}
+  const ak=w.aankopen||[],pv=w.proeven||[];
+  const hist=ak.length||pv.length?`<details class="hist"><summary>Geschiedenis</summary>${ak.length?`<p class="hint" style="margin:4px 0 0"><b>Gekocht</b> (${ak.length}x)</p>`+ak.slice().reverse().map(a=>`<div class="log">${esc(fmtDag(a.d))} · ${a.n||1} fles${(a.n||1)===1?'':'sen'}${a.jaar?' '+esc(a.jaar):''}${a.prijs?' · € '+esc(String((+a.prijs).toFixed(2)).replace('.',',')):''}${a.winkel?' · '+esc(a.winkel):''}</div>`).join(''):''}${pv.length?`<p class="hint" style="margin:8px 0 0"><b>Eerder geproefd</b></p>`+pv.slice().reverse().map(x=>`<div class="log">${esc(fmtDag(x.d)||'Eerder')}${x.cijfer?' · ★ '+String(x.cijfer/2).replace('.',','):''}${x.notitie?'<br>'+esc(x.notitie):''}</div>`).join(''):''}</details>`:'';
+  $('#liveExtra').innerHTML=`${link}${hist}
   ${w.status!=='gedronken'?`<div class="row"><button type="button" id="dDrunk">${w.status==='kelder'?'Fles geopend':'Ik heb hem geproefd'}</button></div>`:''}
   <div class="row" style="margin-top:12px"><button type="button" class="warn" id="dDel">Naar prullenbak</button></div>`;
   const dd=$('#dDrunk');if(dd)dd.onclick=async()=>{
     await autosave(true);
+    if(tasted(cur)&&(cur.cijfer||cur.notitie))archiveer(cur);
+    const ks=sortJ(cur.voorraad||{});
+    if(cur.status==='kelder'&&ks.length>1){const k=ks[0];cur.voorraad={...cur.voorraad};cur.voorraad[k]--;if(!cur.voorraad[k])delete cur.voorraad[k];
+      const tot=sumV(cur.voorraad);$('#fBottles').value=tot;cur.geproefd=true;cur.geproefdOp=today();renderVr();await autosave(true);renderLiveExtra();
+      $('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'});toast(`Fles ${k||'zonder jaargang'} geopend (de oudste). Nog ${tot} over. Geef sterren!`,4500);return}
     const n=parseInt($('#fBottles').value)||0;let st='gedronken',fl='';
     if(cur.status==='kelder'&&n!==1){
       const meer=await ask(n>1?`Je had ${n} flessen in huis. Heb je er nog over?`:'Heb je nog meer flessen van deze wijn in huis?',n>1?`Ja, nog ${n-1} over`:'Ja, er zijn er nog','Nee, dit was de laatste');
@@ -664,19 +682,93 @@ $('#form').addEventListener('submit',async e=>{
       const q=m.status==='kelder'?`Je hebt ${m.naam} al in huis (${nf} fles${nf===1?'':'sen'}). ${erbij===1?'Eén fles':erbij+' flessen'} erbij?`
         :m.status==='wens'?`${m.naam} staat op je wenslijst. Wil je hem verplaatsen naar In huis?`:`Je hebt ${m.naam} al eerder geproefd. Weer in huis zetten?`;
       if(await ask(q,'Ja','Nee, nieuwe wijn')){
-        const u={...m,status:'kelder',flessen:(m.status==='kelder'?nf:0)+erbij};if(m.status!=='kelder')u.gekochtOp=today();if(m.status==='gedronken')u.geproefd=true;
-        if(!m.prijs&&w.prijs)u.prijs=w.prijs;if(!m.winkel&&w.winkel)u.winkel=w.winkel;
+        const u=koop(m,{n:erbij,jaar:String(w.jaargang||''),prijs:w.prijs,winkel:w.winkel},w);
         const ok=await save(u,m.status==='kelder'?'fles erbij':'weer in huis');if(!ok)return;toast(m.status==='kelder'?'Fles erbij gezet':'Staat weer in huis');
         editId=null;const nw=wines.find(x=>x.id===m.id);if(nw)openLive(nw);return}
     }else if(!await ask(`Dit lijkt op ${m.naam}, die je al hebt. Toch een nieuwe wijn maken?`,'Ja, nieuwe wijn','Nee, open bestaande')){editId=null;const nw=wines.find(x=>x.id===m.id);if(nw)openLive(nw);return}
   }}
   if(isNew&&w.status==='gedronken')w.geproefdOp=today();
   if(isNew&&w.status!=='wens'&&!w.gekochtOp)w.gekochtOp=today();
+  if(isNew&&w.status!=='wens'&&w.prijs)w.aankopen=[{d:w.gekochtOp||today(),n:w.status==='kelder'?(w.flessen||1):1,jaar:String(w.jaargang||''),prijs:w.prijs,winkel:w.winkel}];
   const ok=await save(w,isNew?'toegevoegd':'gewijzigd');
   if(!ok)return;w.id=ok.id;
     toast(isNew?'Opgeslagen in Kurk':'Wijziging opgeslagen');
   editId=null;detailId=w.id;const nw=wines.find(x=>x.id===w.id);if(nw)openLive(nw);
 });
+
+/* ---------- voorraad per jaargang, geschiedenis ---------- */
+const sumV=v=>Object.values(v||{}).reduce((a,b)=>a+(+b||0),0);
+const sortJ=v=>Object.keys(v||{}).filter(k=>v[k]>0).sort((a,b)=>(a===''?1e4:+a)-(b===''?1e4:+b));
+function voorraad(w){const v={};for(const[k,n]of Object.entries(w.voorraad&&typeof w.voorraad==='object'?w.voorraad:{}))if((+n||0)>0)v[k]=+n;
+  const n=parseInt(w.flessen)||0,ks=Object.keys(v);
+  if(w.status!=='kelder')return {};
+  if(!ks.length)return n?{[String(w.jaargang||'')]:n}:{};
+  if(ks.length===1&&v[ks[0]]!==n&&n)v[ks[0]]=n;
+  return v}
+function renderVr(){const v=cur.voorraad||{},ks=sortJ(v),multi=ks.length>1;
+  $('#bottleBox .stepper').style.display=multi?'none':'';
+  $('#bottleBox label').textContent=multi?`Flessen in huis (${sumV(v)})`:'Flessen in huis';
+  $('#vrRows').innerHTML=multi?ks.map(k=>`<div class="vr"><b>${esc(k||'?')}</b><button type="button" class="sec" data-vr="${esc(k)}" data-d="-1" aria-label="Fles ${esc(k)} minder">−</button><span>${v[k]}</span><button type="button" class="sec" data-vr="${esc(k)}" data-d="1" aria-label="Fles ${esc(k)} meer">+</button></div>`).join('')+'<p class="hint" style="margin:4px 0 0">Oudste eerst openen.</p>':''}
+$('#vrRows').addEventListener('click',e=>{const b=e.target.closest('[data-vr]');if(!b)return;const k=b.dataset.vr,v={...(cur.voorraad||{})};
+  v[k]=Math.max(0,(v[k]||0)+(+b.dataset.d));if(!v[k])delete v[k];cur.voorraad=v;$('#fBottles').value=sumV(v);renderVr();autosave(true)});
+$('#fBottles').addEventListener('change',()=>{const ks=sortJ(cur.voorraad);if(ks.length<=1){const n=parseInt($('#fBottles').value)||0;const k=ks[0]??String(cur.jaargang||'');cur.voorraad=n?{[k]:n}:{}}});
+function archiveer(w){w.proeven=[...(w.proeven||[]),{d:w.geproefdOp||'',cijfer:w.cijfer||null,notitie:w.notitie||''}];w.notitie='';if($('#fNote'))$('#fNote').value=''}
+function addBarcode(u,w){const bc=(w&&w.barcodes||[])[0];if(!bc)return false;const l=u.barcodes||[];if(l.includes(bc))return false;u.barcodes=[...l,bc];return true}
+function koop(m,{n,jaar,prijs,winkel},w){const u={...m};const v=m.status==='kelder'?voorraad(m):{};const k=String(jaar||'');
+  v[k]=(v[k]||0)+n;u.voorraad=v;u.flessen=sumV(v);if(m.status!=='kelder')u.gekochtOp=today();if(tasted(m))u.geproefd=true;u.status='kelder';
+  if(prijs)u.prijs=prijs;if(winkel)u.winkel=winkel;if(!u.jaargang&&k)u.jaargang=+k;
+  u.aankopen=[...(m.aankopen||[]),{d:today(),n,jaar:k,prijs:prijs||null,winkel:winkel||''}];addBarcode(u,w);if(!u.foto&&w&&w.foto)u.foto=w.foto;return u}
+
+/* ---------- gescande wijn die je al hebt ---------- */
+let known=null;
+async function bekend(w){
+  const actief=wines.filter(x=>!x.verwijderd);let m=null,zeker=false;
+  const bc=(w.barcodes||[])[0];
+  if(bc){m=actief.find(x=>(x.barcodes||[]).includes(bc))||null;zeker=!!m}
+  if(!m){const lk=lijktOp(w.naam);if(lk){m=lk.w;zeker=lk.m===2}}
+  if(!zeker&&ai&&w.foto){
+    const prod=normName(w.producent);
+    const cand=actief.filter(x=>x.foto&&(nameMatch(w.naam,x.naam)>=1||(prod&&normName(x.producent)===prod)));
+    if(m&&m.foto&&!cand.includes(m))cand.unshift(m);
+    if(cand.length){$('#busyTxt').textContent='Vergelijken met je eigen wijnen…';
+      try{const r=await api('vergelijk',{method:'POST',body:{image:w.foto,ids:cand.slice(0,5).map(x=>x.id)}});
+        if(r&&r.id){m=actief.find(x=>x.id===r.id)||m;zeker=true}else if(m&&m.foto)m=null}catch{}}
+  }
+  if(!m)return false;showKnown(m,w,zeker);return true}
+function showKnown(m,w,zeker){
+  known={m,w};const v=voorraad(m),ks=sortJ(v),nf=sumV(v);
+  const st=m.status==='kelder'?`In huis: ${nf} fles${nf===1?'':'sen'}${ks.some(k=>k)?' ('+ks.map(k=>`${v[k]}× ${k||'?'}`).join(', ')+')':''}`:m.status==='wens'?'Op je wenslijst':'Al geproefd'+(m.geproefdOp?' op '+fmtDag(m.geproefdOp):'');
+  const jr=w.jaargang&&String(w.jaargang)!==String(m.jaargang||'')&&!(String(w.jaargang) in v)?`<p class="hint">Gescand: jaargang <b>${esc(w.jaargang)}</b>${m.jaargang?` (jij had ${esc(m.jaargang)})`:''}. Die komt bij dezelfde wijn.</p>`:'';
+  const la=(m.aankopen||[]).slice(-1)[0]||{prijs:m.prijs,winkel:m.winkel};
+  const B=(id,t,c='')=>`<button type="button" class="${c}" id="${id}">${t}</button>`;
+  const btns=m.status==='kelder'?B('kBuyBtn','+ Fles erbij')+B('kOpen','Fles geopend','sec'):m.status==='wens'?B('kBuyBtn','Gekocht')+B('kTaste','Geproefd','sec'):B('kBuyBtn','Weer gekocht')+B('kTaste','Opnieuw geproefd','sec');
+  $('#known').innerHTML=`<h2>${zeker?'Deze heb je al!':'Is dit deze wijn?'}</h2>
+  <div class="card kcard">${m.foto?`<img class="thumb" src="${esc(m.foto)}" alt="">`:`<div class="ph">${esc((m.naam||'?')[0].toUpperCase())}</div>`}
+    <div><b>${esc(m.naam)}</b><small>${esc(herkomst(m))}${m.jaargang?' · '+esc(m.jaargang):''}</small><small><b style="display:inline;font-size:14px;color:var(--wine)">${esc(st)}</b></small>${m.notitie?`<small>“${esc(String(m.notitie).slice(0,90))}${m.notitie.length>90?'…':''}”</small>`:''}</div>
+    ${m.cijfer?`<span class="score star">${String(m.cijfer/2).replace('.',',')}★</span>`:''}</div>${jr}
+  <div class="kbtns">${btns}${B('kView','Bekijk wijn','sec wide')}</div>
+  <div id="kBuy" class="card" style="display:none">
+    <div class="row"><div><label for="kN" style="margin-top:0">Aantal flessen</label><div class="stepper"><button type="button" class="sec" data-kn="-1" aria-label="Minder">−</button><input id="kN" inputmode="numeric" value="1"><button type="button" class="sec" data-kn="1" aria-label="Meer">+</button></div></div>
+      <div><label for="kJaar" style="margin-top:0">Jaargang</label><input id="kJaar" inputmode="numeric" maxlength="4" value="${esc(w.jaargang||m.jaargang||'')}"></div></div>
+    <div class="row"><div><label for="kPrijs">Prijs per fles €</label><input id="kPrijs" inputmode="decimal" value="${la.prijs?esc(String(la.prijs).replace('.',',')):''}"></div>
+      <div><label for="kWinkel">Gekocht bij</label><select id="kWinkel">${['',...WINKELS,...(la.winkel&&!WINKELS.includes(la.winkel)?[la.winkel]:[])].map(o=>`<option value="${esc(o)}"${o===(la.winkel||'')?' selected':''}>${o?esc(o):'Kies een winkel'}</option>`).join('')}</select></div></div>
+    <button type="button" class="wide" id="kSave" style="margin-top:12px">Opslaan</button></div>
+  <button type="button" class="sec wide" id="kNew" style="margin-top:6px">${zeker?'Nee, dit is een andere wijn':'Nee, andere wijn'}</button>`;
+  $('#busy').style.display='none';$('#addStart').style.display='none';$('#form').style.display='none';$('#known').style.display='block';scrollTo(0,0);
+  const naar=async(u,actie,msg)=>{const ok=await save(u,actie);if(!ok)return;known=null;$('#known').style.display='none';const nw=wines.find(x=>x.id===u.id);if(nw)openLive(nw);if(msg)toast(msg,4000);return nw};
+  $('#kView').onclick=async()=>{const u={...m};if(addBarcode(u,w))await save(u,'barcode bewaard');known=null;const nw=wines.find(x=>x.id===m.id);if(nw)openLive(nw)};
+  $('#kNew').onclick=()=>{known=null;fill(w,'Nieuwe wijn')};
+  $('#kBuyBtn').onclick=()=>{$('#kBuy').style.display='block';$('#kBuy').scrollIntoView({behavior:'smooth',block:'center'})};
+  $('#kBuy').addEventListener('click',e=>{const b=e.target.closest('[data-kn]');if(b)$('#kN').value=Math.max(1,(parseInt($('#kN').value)||1)+(+b.dataset.kn))});
+  $('#kSave').onclick=async()=>{const n=Math.max(1,parseInt($('#kN').value)||1),prijs=parseFloat(String($('#kPrijs').value).replace(',','.'))||'',winkel=$('#kWinkel').value;
+    $('#kPrijs').classList.toggle('req',!prijs);$('#kWinkel').classList.toggle('req',!winkel);if(!prijs||!winkel){toast('Vul de prijs in en waar je hem kocht');return}
+    const u=koop(m,{n,jaar:String(parseInt($('#kJaar').value)||''),prijs,winkel},w);
+    await naar(u,m.status==='kelder'?'fles erbij':'gekocht',`${n===1?'Fles':n+' flessen'} erbij gezet. Nu ${u.flessen} in huis.`)};
+  const ko=$('#kOpen');if(ko)ko.onclick=async()=>{const u={...m};if(addBarcode(u,w))await save(u,'barcode bewaard');known=null;const nw=wines.find(x=>x.id===m.id);if(nw){openLive(nw);const dd=$('#dDrunk');if(dd)dd.click()}};
+  const kt=$('#kTaste');if(kt)kt.onclick=async()=>{const u={...m};addBarcode(u,w);if(tasted(m)&&(m.cijfer||m.notitie))archiveer(u);
+    if(m.status!=='kelder')u.status='gedronken';else u.geproefd=true;u.geproefdOp=today();if(!u.foto&&w.foto)u.foto=w.foto;
+    if(await naar(u,m.status==='wens'?'geproefd':'opnieuw geproefd','Geef je sterren en schrijf wat je er nu van vond'))$('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'})};
+}
 
 /* ---------- server ---------- */
 async function api(path,opts={}){
@@ -703,7 +795,9 @@ async function recognise(body){
     const j=await api('recognize',{method:'POST',body});
     const w={naam:j.naam||'',producent:j.producent||'',jaargang:j.jaargang||'',land:j.land||'',streek:j.streek||'',appellatie:j.appellatie||'',druiven:Array.isArray(j.druiven)?j.druiven.map(String):[],kleur:j.kleur||'',alcohol:j.alcohol||'',drinkVan:j.drinkVan||'',drinkTot:j.drinkTot||'',info:j.info||'',profiel:{},foto:cur.foto};
     if(j.profiel)PROF.forEach(([k])=>{const v=Math.round(+j.profiel[k]);if(v>=1&&v<=5)w.profiel[k]=v});
+    const bc=String(j.barcode||'').replace(/\D/g,'');if(bc.length>=8)w.barcodes=[bc];
     $('#aiNote').innerHTML=`<div class="note">Automatisch ingevuld${j.zekerheid==='laag'?', maar <b>niet zeker</b>':''}. Klopt iets niet? Pas het gerust aan onder <b>Meer gegevens</b>.</div>`;
+    if(await bekend(w))return;
     fill(w,'Nieuwe wijn');
   }catch(err){
     if(err.geenWijn){resetAdd();toast(err.message,6000);return}

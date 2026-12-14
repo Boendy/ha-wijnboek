@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.22.0
+- Scan je een wijn die je al hebt, dan zie je meteen "Deze heb je al!" met knoppen: fles erbij / fles geopend (in huis), weer gekocht / opnieuw geproefd (geproefd), gekocht / geproefd (wenslijst).
+- Herkenning op barcode (als die op de foto leesbaar is), dan op naam, en bij twijfel een goedkope fotovergelijking met je eigen wijnen.
+- Flessen per jaargang bij dezelfde wijn; "Fles geopend" pakt de oudste.
+- Geschiedenis per wijn: aankopen (datum, aantal, prijs, winkel) en eerdere proefnotities.
+- Fotocheck gebruikt nu Haiku zonder denkstap (betrouwbaarder).
+
 ## 1.21.1
 - Wenslijst-knop bij vrienden rustiger: omlijnd, tekst past; "Heb ik" grijs.
 - Onderste menu iets van de rand af, zodat "Wijnen" niet meer wegvalt in de hoek.

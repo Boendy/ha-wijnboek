@@ -430,7 +430,7 @@ def daily_backup_loop():
 
 # ---------------------------------------------------------------- Claude
 RECOGNISE = """Je bent een ervaren sommelier. Identificeer de wijn zo precies mogelijk. Antwoord ALLEEN met JSON, in het Nederlands, met deze velden (gebruik null als je het niet weet, verzin niets):
-{"naam": string, "producent": string|null, "jaargang": number|null, "land": string|null, "streek": string|null, "appellatie": string|null, "druiven": string[], "kleur": "Rood"|"Wit"|"Rosé"|"Mousserend"|"Dessert"|"Versterkt"|null, "alcohol": number|null, "profiel": {"body":1-5,"zuur":1-5,"zoet":1-5,"tannine":1-5,"eik":1-5} (typisch voor deze wijn), "drinkVan": jaartal|null, "drinkTot": jaartal|null, "info": "2 tot 4 korte zinnen over de streek, de druif en de stijl, voor een beginner", "zekerheid": "hoog"|"midden"|"laag", "isWijn": true|false (false als de foto geen wijnfles of wijnetiket toont, bijv. een auto, kamer, persoon of ander drankje)}"""
+{"naam": string, "producent": string|null, "jaargang": number|null, "land": string|null, "streek": string|null, "appellatie": string|null, "druiven": string[], "kleur": "Rood"|"Wit"|"Rosé"|"Mousserend"|"Dessert"|"Versterkt"|null, "alcohol": number|null, "profiel": {"body":1-5,"zuur":1-5,"zoet":1-5,"tannine":1-5,"eik":1-5} (typisch voor deze wijn), "drinkVan": jaartal|null, "drinkTot": jaartal|null, "info": "2 tot 4 korte zinnen over de streek, de druif en de stijl, voor een beginner", "zekerheid": "hoog"|"midden"|"laag", "barcode": string|null (alleen de cijfers van een streepjescode/EAN als die volledig leesbaar op de foto staat, anders null), "isWijn": true|false (false als de foto geen wijnfles of wijnetiket toont, bijv. een auto, kamer, persoon of ander drankje)}"""
 
 
 def ask_claude(content, max_tokens=4000):
@@ -452,7 +452,7 @@ def is_wijn_foto(data_url):
     try:
         data = str(data_url).split(",", 1)[-1]
         resp = client.messages.create(
-            model=CHECK_MODEL, max_tokens=5,
+            model=CHECK_MODEL, max_tokens=5, thinking={"type": "disabled"},
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}},
                 {"type": "text", "text": "Staat op deze foto een wijnfles, wijnetiket of wijnglas? Antwoord alleen met ja of nee."}]}],
@@ -462,6 +462,26 @@ def is_wijn_foto(data_url):
     except Exception as e:
         print("Fotocheck mislukt (toegestaan):", e, flush=True)
         return True
+
+
+def vergelijk(user, image, ids):
+    """Goedkope fotovergelijking met Haiku: is de nieuwe scan dezelfde wijn als een van deze wijnen? Geeft id of None."""
+    ws = [w for w in (get_wine(user, str(i)) for i in list(ids)[:5]) if w and w.get("foto")]
+    if not ws:
+        return None
+    img = lambda d: {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": str(d).split(",", 1)[-1]}}
+    content = [{"type": "text", "text": "Foto A is een nieuwe foto van een wijnfles."}, img(image)]
+    for n, w in enumerate(ws, 1):
+        content += [{"type": "text", "text": f"Foto {n}:"}, img(w["foto"])]
+    content.append({"type": "text", "text": "Is foto A dezelfde wijn als een van de genummerde foto's (zelfde producent en wijn, zelfde soort etiket; de jaargang mag verschillen)? Antwoord alleen met het nummer, of 0 als het geen van allen is."})
+    try:
+        resp = client.messages.create(model=CHECK_MODEL, max_tokens=5, thinking={"type": "disabled"}, messages=[{"role": "user", "content": content}])
+        m = re.search(r"\d+", "".join(b.text for b in resp.content if b.type == "text"))
+        n = int(m.group(0)) if m else 0
+        return ws[n - 1]["id"] if 1 <= n <= len(ws) else None
+    except Exception as e:
+        print("Fotovergelijking mislukt:", e, flush=True)
+        return None
 
 
 def recognise(body):
@@ -761,6 +781,12 @@ class Handler(BaseHTTPRequestHandler):
             if res.get("isWijn") is False:
                 return self.send_json({"fout": GEEN_WIJN, "geenWijn": True}, 422)
             return self.send_json(res)
+        if p == "vergelijk" and method == "POST":
+            if not client:
+                return self.send_json({"id": None})
+            b = self.body()
+            ids = b.get("ids") if isinstance(b.get("ids"), list) else []
+            return self.send_json({"id": vergelijk(user, b.get("image", ""), ids)})
         if p == "checkfoto" and method == "POST":
             if not client:
                 return self.send_json({"ok": True})
