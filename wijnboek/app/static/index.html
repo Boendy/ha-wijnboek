@@ -337,6 +337,7 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 <div class="modal sheet" id="fltSheet"><div class="card"><div id="fltBody"></div><div class="row" style="position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 4px;margin-top:8px"><button id="fltApply">Toon resultaten</button><button class="sec" id="fltClear">Wis filters</button></div></div></div>
 <div class="modal" id="infoSheet"><div class="card"><h3 id="infoTitle" style="margin-top:0"></h3><p id="infoText" style="white-space:pre-wrap"></p><p class="hint">Deze uitleg is automatisch opgezocht.</p><button class="sec wide" id="infoClose">Sluiten</button></div></div>
 <div class="modal" id="photoSheet"><div class="card"><p style="font-size:19px;margin-top:0;font-weight:800">Foto</p><div style="display:grid;gap:10px"><button id="psNew">Andere foto maken of kiezen</button><button class="warn" id="psDel">Foto weghalen</button><button class="sec" id="psNo">Annuleren</button></div></div></div>
+<div class="modal" id="pickM"><div class="card"><p id="pText" style="font-size:19px;margin-top:0"></p><div id="pOpts" style="display:grid;gap:8px"></div><button class="sec wide" id="pNo" style="margin-top:10px">Annuleren</button></div></div>
 <div class="modal" id="modal"><div class="card"><p id="mText" style="font-size:19px;margin-top:0"></p><div class="row"><button id="mYes">Ja</button><button class="sec" id="mNo">Nee</button></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -352,6 +353,9 @@ let ai=false,profileName='',eigenaar=false;
 let wines=[],logs=[],tops=[],meta={},filter='alle',editId=null,cur={},detailId=null,loaded=false;
 
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
+function pick(t,opts){return new Promise(res=>{$('#pText').textContent=t;const box=$('#pOpts');box.innerHTML='';
+  opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;b.onclick=()=>{$('#pickM').style.display='none';res(o.val)};box.appendChild(b)});
+  $('#pNo').onclick=()=>{$('#pickM').style.display='none';res(null)};$('#pickM').style.display='flex'})}
 function ask(t,yes='Ja',no='Nee'){return new Promise(res=>{$('#mText').textContent=t;$('#mYes').textContent=yes;$('#mNo').textContent=no;$('#modal').style.display='flex';$('#mYes').onclick=()=>{$('#modal').style.display='none';res(true)};$('#mNo').onclick=()=>{$('#modal').style.display='none';res(false)}})}
 function status(t){const e=$('#status');e.style.display=t?'block':'none';e.textContent=t||''}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -633,12 +637,12 @@ function renderLiveExtra(){
   <div class="row" style="margin-top:12px"><button type="button" class="warn" id="dDel">Naar prullenbak</button></div>`;
   const dd=$('#dDrunk');if(dd)dd.onclick=async()=>{
     await autosave(true);
-    if(tasted(cur)&&(cur.cijfer||cur.notitie))archiveer(cur);
+    const arch=()=>{if(tasted(cur)&&(cur.cijfer||cur.notitie))archiveer(cur)};
     const ks=sortJ(cur.voorraad||{});
-    if(cur.status==='kelder'&&ks.length>1){const k=ks[0];cur.voorraad={...cur.voorraad};cur.voorraad[k]--;if(!cur.voorraad[k])delete cur.voorraad[k];
+    if(cur.status==='kelder'&&ks.length>1){const vv=cur.voorraad;const k=await pick('Welke jaargang heb je geopend?',ks.map(j=>({label:`${j||'Zonder jaargang'} (${vv[j]} fles${vv[j]===1?'':'sen'})`,val:j})));if(k===null)return;arch();cur.voorraad={...cur.voorraad};cur.voorraad[k]--;if(!cur.voorraad[k])delete cur.voorraad[k];
       const tot=sumV(cur.voorraad);$('#fBottles').value=tot;cur.geproefd=true;cur.geproefdOp=today();renderVr();await autosave(true);renderLiveExtra();
-      $('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'});toast(`Fles ${k||'zonder jaargang'} geopend (de oudste). Nog ${tot} over. Geef sterren!`,4500);return}
-    const n=parseInt($('#fBottles').value)||0;let st='gedronken',fl='';
+      $('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'});toast(`Fles ${k||'zonder jaargang'} geopend. Nog ${tot} over. Geef sterren!`,4500);return}
+    arch();const n=parseInt($('#fBottles').value)||0;let st='gedronken',fl='';
     if(cur.status==='kelder'&&n!==1){
       const meer=await ask(n>1?`Je had ${n} flessen in huis. Heb je er nog over?`:'Heb je nog meer flessen van deze wijn in huis?',n>1?`Ja, nog ${n-1} over`:'Ja, er zijn er nog','Nee, dit was de laatste');
       if(meer){st='kelder';fl=n>1?n-1:$('#fBottles').value;cur.geproefd=true}
@@ -708,7 +712,7 @@ function voorraad(w){const v={};for(const[k,n]of Object.entries(w.voorraad&&type
 function renderVr(){const v=cur.voorraad||{},ks=sortJ(v),multi=ks.length>1;
   $('#bottleBox .stepper').style.display=multi?'none':'';
   $('#bottleBox label').textContent=multi?`Flessen in huis (${sumV(v)})`:'Flessen in huis';
-  $('#vrRows').innerHTML=multi?ks.map(k=>`<div class="vr"><b>${esc(k||'?')}</b><button type="button" class="sec" data-vr="${esc(k)}" data-d="-1" aria-label="Fles ${esc(k)} minder">−</button><span>${v[k]}</span><button type="button" class="sec" data-vr="${esc(k)}" data-d="1" aria-label="Fles ${esc(k)} meer">+</button></div>`).join('')+'<p class="hint" style="margin:4px 0 0">Oudste eerst openen.</p>':''}
+  $('#vrRows').innerHTML=multi?ks.map(k=>`<div class="vr"><b>${esc(k||'?')}</b><button type="button" class="sec" data-vr="${esc(k)}" data-d="-1" aria-label="Fles ${esc(k)} minder">−</button><span>${v[k]}</span><button type="button" class="sec" data-vr="${esc(k)}" data-d="1" aria-label="Fles ${esc(k)} meer">+</button></div>`).join('')+'':''}
 $('#vrRows').addEventListener('click',e=>{const b=e.target.closest('[data-vr]');if(!b)return;const k=b.dataset.vr,v={...(cur.voorraad||{})};
   v[k]=Math.max(0,(v[k]||0)+(+b.dataset.d));if(!v[k])delete v[k];cur.voorraad=v;$('#fBottles').value=sumV(v);renderVr();autosave(true)});
 $('#fBottles').addEventListener('change',()=>{const ks=sortJ(cur.voorraad);if(ks.length<=1){const n=parseInt($('#fBottles').value)||0;const k=ks[0]??String(cur.jaargang||'');cur.voorraad=n?{[k]:n}:{}}});

@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.22.1
+- "Fles geopend" vraagt bij meerdere jaargangen welke je hebt geopend (geen automatische keuze meer).
+
 ## 1.22.0
 - Scan je een wijn die je al hebt, dan zie je meteen "Deze heb je al!" met knoppen: fles erbij / fles geopend (in huis), weer gekocht / opnieuw geproefd (geproefd), gekocht / geproefd (wenslijst).
 - Herkenning op barcode (als die op de foto leesbaar is), dan op naam, en bij twijfel een goedkope fotovergelijking met je eigen wijnen.
