@@ -1,0 +1,24 @@
+name: Huis 3D sync
+version: "0.1.0"
+slug: huis3d_sync
+description: Haalt de Huis 3D-kaart en het 3D-model uit een privé GitHub-repo naar /config/www/huis3d
+url: https://github.com/Boendy/ha-wijnboek
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+map:
+  - type: homeassistant_config
+    read_only: false
+options:
+  github_token: ""
+  repository: "Boendy/ha-huis3d"
+  branch: "main"
+  interval_minutes: 10
+schema:
+  github_token: password
+  repository: str
+  branch: str
+  interval_minutes: int(1,1440)
