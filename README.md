@@ -4,3 +4,7 @@ Home Assistant-app (add-on) met een persoonlijk wijnboek: etiket scannen, cijfer
 smaakanalyse en topwijnen delen met vrienden. Zie [wijnboek/DOCS.md](wijnboek/DOCS.md).
 
 Installeren: Instellingen → Apps → App store → ⋮ → Repositories → voeg de URL van deze repository toe.
+
+## Huis 3D sync
+
+Kleine app die de Huis 3D-dashboardkaart uit een privé-repo naar `/config/www/huis3d` haalt. Zie [huis3d/DOCS.md](huis3d/DOCS.md).
