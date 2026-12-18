@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.23.1
+- Nieuw Kurk-logo (B met fles) in de topbalk, welkomstscherm, aanmeldpagina, app-icoon en favicon. + knop in dezelfde kleuren.
+
 ## 1.23.0
 - Nieuwe Unite-stijl: navy topbalk met stippen en kleurverloop, witte kaarten, blauw als hoofdkleur, tabs, Source Sans 3, nieuw logo en app-icoon.
 - Bij Mijn profiel: stijl kiezen (Unite of Klassiek rood) en Licht / Donker / Zoals telefoon. Per apparaat, direct terug te zetten.
