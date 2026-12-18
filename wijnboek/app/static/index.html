@@ -6,14 +6,15 @@
 <title>Kurk</title>
 <meta name="description" content="Kurk: jouw wijnen op je telefoon. Fotografeer een etiket of typ een naam, en de wijn wordt herkend met land, streek, druiven en jaargang. Geef een cijfer en een notitie, zie welke wijnen en druiven je het lekkerst vindt en deel je topwijnen met vrienden. Met prullenbak, logboek en backup.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-unite.png">
+<link rel="icon" href="icon-192-unite.png">
 <meta name="theme-color" content="#141112">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kurk">
+<script>(function(){try{var r=document.documentElement,st=localStorage.getItem('kurk-stijl')||'unite',th=localStorage.getItem('kurk-thema')||'light';r.setAttribute('data-stijl',st);if(th!=='auto')r.setAttribute('data-theme',th)}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Source+Sans+3:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: stoer en helder, groot en duidelijk; een persoonlijk kelderboek, geen techniek
    IDEA: het B-logo met fles: hoekige zwarte vormen op wijnrood
@@ -191,6 +192,54 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 .kcard b{display:block;font-size:18px;line-height:1.2}.kcard small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
 .kbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}.kbtns .wide{grid-column:1/-1}
 #kBuy{margin-top:4px}#kBuy .row{gap:8px}.hist{margin:12px 0}.hist .log{font-size:14px;padding:6px 0}
+
+/* ===== Unite-stijl (keuze per gebruiker, data-stijl=unite) ===== */
+:root[data-stijl=unite]{--u-grad:linear-gradient(90deg,#00aee6 0%,#0067b9 36%,#ad006e 70%,#5b49a8 100%);
+--bg:light-dark(#f4f7fb,#071a31);--card:light-dark(#ffffff,#0c2442);--card2:light-dark(#eaf0f7,#0f2c50);--ink:light-dark(#132238,#edf2f8);--mute:light-dark(#56667a,#aebdd0);
+--wine:light-dark(#0067b9,#2f8fe0);--wineink:#fff;--black:#061f3f;--brass:#00aee6;--line:light-dark(#dbe3ed,#21426b);--ok:light-dark(#2d6a3e,#7fc896);
+--head:light-dark(#0a3463,#ffffff);--navy:light-dark(#0a3463,#2f8fe0);--mag:#ad006e;--tint:light-dark(#e6f0fa,#12345a);--input:light-dark(#ffffff,#0a2240);
+--shadow:light-dark(0 1px 2px rgba(15,32,51,.06),0 1px 2px rgba(0,0,0,.3));--sh2:0 8px 24px rgba(15,32,51,.08)}
+:root[data-stijl=unite] body{font-family:"Source Sans 3","Segoe UI",Arial,sans-serif}
+:root[data-stijl=unite] h1,:root[data-stijl=unite] h2,:root[data-stijl=unite] h3{font-family:"Source Sans 3","Segoe UI",Arial,sans-serif;font-weight:800;color:var(--head)}
+:root[data-stijl=unite] header h1{color:#fff}
+:root[data-stijl=unite] header,:root[data-stijl=unite] .welcome .top{background:radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1.3px) 0 0/22px 22px,linear-gradient(115deg,#061f3f 0%,#0a3463 100%);border-bottom:3px solid;border-image:var(--u-grad) 1}
+:root[data-stijl=unite] header img,:root[data-stijl=unite] .welcome .top img{content:url(logo-unite.png)}
+:root[data-stijl=unite] header .me{border-color:rgba(255,255,255,.75);border-radius:50%}
+:root[data-stijl=unite] input,:root[data-stijl=unite] textarea,:root[data-stijl=unite] select{background:var(--input);border-width:1px;border-radius:8px}
+:root[data-stijl=unite] button,:root[data-stijl=unite] .btn{border-radius:8px}
+:root[data-stijl=unite] button.sec{border-width:1px;background:var(--card)}
+:root[data-stijl=unite] .wine,:root[data-stijl=unite] .card{background:var(--u-grad) top/100% 3px no-repeat,var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow),var(--sh2)}
+:root[data-stijl=unite] .modal .card{background:var(--u-grad) top/100% 3px no-repeat,var(--card)}
+:root[data-stijl=unite] .thumb,:root[data-stijl=unite] .ph{border-radius:8px}
+:root[data-stijl=unite] .ph{background:var(--card2);color:var(--head);border-left:4px solid;border-image:linear-gradient(180deg,#00aee6,#0067b9,#ad006e,#5b49a8) 1}
+:root[data-stijl=unite] .wine b{color:var(--head)}
+:root[data-stijl=unite] .score,:root[data-stijl=unite] .gscore,:root[data-stijl=unite] .review .rs{background:var(--navy);color:#fff}
+:root[data-stijl=unite] .score.none{background:transparent;color:var(--mute)}
+:root[data-stijl=unite] .share{border-width:1px;background:var(--card)}
+:root[data-stijl=unite] .share.on{background:var(--mag);border-color:var(--mag);color:#fff}
+:root[data-stijl=unite] .favtag{color:var(--mag)!important}
+:root[data-stijl=unite] .bottles{border:0;background:var(--tint);color:var(--wine)}
+:root[data-stijl=unite] .side .add{border-width:1px}
+:root[data-stijl=unite] .chips{display:flex;gap:0;border-bottom:1px solid var(--line);margin:0 0 12px}
+:root[data-stijl=unite] .chips button{flex:1;background:transparent;border:0;border-radius:0;color:var(--mute);font-weight:600;font-size:16px;min-height:42px;padding:4px 2px;position:relative}
+:root[data-stijl=unite] .chips button[aria-pressed=true]{background:transparent;color:var(--head);font-weight:800}
+:root[data-stijl=unite] .chips button[aria-pressed=true]::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:3px;border-radius:2px;background:var(--u-grad)}
+:root[data-stijl=unite] .seg{background:var(--card2);padding:4px;border-radius:10px;gap:4px}
+:root[data-stijl=unite] .seg button{border:0;background:transparent;border-radius:8px;min-height:42px}
+:root[data-stijl=unite] .seg button[aria-pressed=true]{background:var(--wine);color:#fff}
+:root[data-stijl=unite] .fgroup .opts button{border-width:1px}
+:root[data-stijl=unite] nav.tabs{background:var(--card)}
+:root[data-stijl=unite] nav.tabs a.add span.c{background:var(--u-grad);background:linear-gradient(135deg,#00aee6 0%,#0067b9 36%,#ad006e 70%,#5b49a8 100%);box-shadow:0 6px 16px rgba(0,103,185,.3)}
+:root[data-stijl=unite] .note{background:var(--tint);border-color:var(--wine)}
+:root[data-stijl=unite] .starBtn{border-width:1px;background:var(--card)}
+:root[data-stijl=unite] .starBtn .st,:root[data-stijl=unite] .sp span.on{color:#f2a900}
+:root[data-stijl=unite] .sp span.half{background:linear-gradient(90deg,#f2a900 50%,var(--line) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-stijl=unite] .starPop{border-color:var(--wine)}
+:root[data-stijl=unite] .modal{background:rgba(4,26,53,.55)}
+:root[data-stijl=unite] details{background:var(--card)}
+.wkeuze{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wkeuze.twee{grid-template-columns:1fr 1fr}
+.wkeuze button{min-height:42px;padding:4px;font-size:15px;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
+.wkeuze button[aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
 </style>
 </head>
 <body>
@@ -305,6 +354,9 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 <section class="view" id="v-profiel">
   <h2>Mijn profiel</h2>
   <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
+  <div class="card"><label style="margin-top:0">Stijl van de app</label><div class="wkeuze twee" id="kStijl"><button type="button" data-v="unite">Unite (blauw)</button><button type="button" data-v="klassiek">Klassiek (rood)</button></div>
+    <label>Licht of donker</label><div class="wkeuze" id="kThema"><button type="button" data-v="light">Licht</button><button type="button" data-v="dark">Donker</button><button type="button" data-v="auto">Zoals telefoon</button></div>
+    <p class="hint" style="margin-bottom:0">Geldt voor dit apparaat.</p></div>
   <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
   <div id="logoutBox" style="display:none"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
   <p class="hint" style="margin-top:20px">Je wijnen worden elke dag automatisch bewaard. Iets per ongeluk aangepast of weggegooid? In het logboek onder <b>Meer</b> zet je het terug.</p>
@@ -344,6 +396,15 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 <script>
 {
 const $=s=>document.querySelector(s);
+function weergave(){const r=document.documentElement,st=localStorage.getItem('kurk-stijl')||'unite',th=localStorage.getItem('kurk-thema')||'light';
+  r.setAttribute('data-stijl',st);if(th==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',th);
+  const dark=th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content=st==='unite'?'#061f3f':'#141112';
+  document.querySelectorAll('#kStijl button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st));
+  document.querySelectorAll('#kThema button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===th));return dark}
+document.getElementById('kStijl').onclick=e=>{const b=e.target.closest('button');if(b){try{localStorage.setItem('kurk-stijl',b.dataset.v)}catch{}weergave()}};
+document.getElementById('kThema').onclick=e=>{const b=e.target.closest('button');if(b){try{localStorage.setItem('kurk-thema',b.dataset.v)}catch{}weergave()}};
+weergave();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PROF=[['body','Body'],['zuur','Frisheid'],['zoet','Zoetheid'],['tannine','Tannine'],['eik','Hout']];
 const STAT={gedronken:'Geproefd',kelder:'In huis',wens:'Wenslijst'};

@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.23.0
+- Nieuwe Unite-stijl: navy topbalk met stippen en kleurverloop, witte kaarten, blauw als hoofdkleur, tabs, Source Sans 3, nieuw logo en app-icoon.
+- Bij Mijn profiel: stijl kiezen (Unite of Klassiek rood) en Licht / Donker / Zoals telefoon. Per apparaat, direct terug te zetten.
+- Aanmeldpagina in Unite-stijl.
+
 ## 1.22.1
 - "Fles geopend" vraagt bij meerdere jaargangen welke je hebt geopend (geen automatische keuze meer).
 
