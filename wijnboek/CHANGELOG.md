@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.24.2
+- Match-balk toonde te weinig gevuld (stijlconflict); nu klopt de balk met het percentage.
+
 ## 1.24.1
 - Wijnpagina: foto klein naast naam, producent, jaargang en herkomst (tik erop voor groot, wijzigen of weghalen). Minder scrollen.
 - Sterrenknop zonder woord "Sterren", op één lijn met het eerste aantal flessen.

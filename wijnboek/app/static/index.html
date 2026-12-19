@@ -245,8 +245,8 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 #form.wizmode #fStatus,#form.wizmode #fStatusLbl{display:none}
 .wdots{display:flex;gap:5px;margin:0 0 12px}.wdots b{height:4px;flex:1;border-radius:2px;background:var(--line)}.wdots b.on{background:var(--wine)}
 .wid{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:center}.wid b{display:block;font-size:18px;line-height:1.2;color:var(--head,var(--ink))}.wid small{display:block;color:var(--mute);font-size:14px}
-.wmatch{margin-top:12px}.wmatch .t{display:flex;justify-content:space-between;font-weight:800}.wmatch .bar{height:9px;border-radius:5px;background:var(--line);margin-top:5px;overflow:hidden}.wmatch .bar i{display:block;height:100%;border-radius:5px}
-.wmatch.hi .bar i{background:#2e9e4d}.wmatch.hi .t span:last-child{color:#2e9e4d}.wmatch.mid .bar i{background:#e0a526}.wmatch.mid .t span:last-child{color:#b87f00}.wmatch.lo .bar i{background:#d9482b}.wmatch.lo .t span:last-child{color:#d9482b}
+.wmatch{margin-top:12px}.wmatch .t{display:flex;justify-content:space-between;font-weight:800}.wmatch .wbar{display:block;height:9px;border-radius:5px;background:var(--line);margin-top:5px;overflow:hidden}.wmatch .wbar i{display:block;height:100%;border-radius:5px}
+.wmatch.hi .wbar i{background:#2e9e4d}.wmatch.hi .t span:last-child{color:#2e9e4d}.wmatch.mid .wbar i{background:#e0a526}.wmatch.mid .t span:last-child{color:#b87f00}.wmatch.lo .wbar i{background:#d9482b}.wmatch.lo .t span:last-child{color:#d9482b}
 .wmsg{margin-top:10px;padding:8px 10px;border-radius:10px;font-size:15px;border:1px solid}
 .wmsg.hi{border-color:#2e9e4d;background:color-mix(in srgb,#2e9e4d 12%,var(--card))}.wmsg.mid{border-color:#e0a526;background:color-mix(in srgb,#e0a526 14%,var(--card))}.wmsg.lo{border-color:#d9482b;background:color-mix(in srgb,#d9482b 12%,var(--card))}
 .wbig{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;min-height:0;font-weight:400}
@@ -871,7 +871,7 @@ function wiz1(w,match){
   wizW=w;const lvl=match>=80?'hi':match>=60?'mid':'lo';
   const msg={hi:'Zeker genoeg. De gegevens zijn automatisch ingevuld.',mid:'Bijna zeker. Controleer de gegevens even.',lo:'<b>Twijfelachtig.</b> Controleer de gegevens straks zelf. Gele velden zijn onzeker.'}[lvl];
   wizOpen(`<p class="wstep">Stap 1 van 3</p>${wDots(1)}
-  <div class="card wcard">${wId(w)}<div class="wmatch ${lvl}"><div class="t"><span>Match</span><span>${match}%</span></div><div class="bar"><i style="width:${match}%"></i></div></div><div class="wmsg ${lvl}">${msg}</div></div>
+  <div class="card wcard">${wId(w)}<div class="wmatch ${lvl}"><div class="t"><span>Match</span><span>${match}%</span></div><div class="wbar"><i style="width:${match}%"></i></div></div><div class="wmsg ${lvl}">${msg}</div></div>
   <button type="button" class="wide" id="wGo">${lvl==='lo'?'Doorgaan en controleren →':'Ja, dit is hem →'}</button>
   <button type="button" class="sec wide" id="wBack" style="margin-top:8px">${w.foto?'Opnieuw scannen':'Terug'}</button>`);
   $('#wGo').onclick=()=>wiz2(w);$('#wBack').onclick=()=>resetAdd();
