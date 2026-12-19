@@ -20,9 +20,9 @@
 <!-- Geometric B -->
 <path d="M330 220 H570 C705 220 775 290 775 395 C775 474 735 526 665 548
          C750 568 805 630 805 724 C805 842 720 904 575 904 H330 Z"
-      fill="#FFFFFF" transform="translate(0,-55)"/>
+      fill="#FFFFFF" transform="translate(-55,-55)"/>
 <!-- Bottle integrated into the left spine of the B -->
-<path d="M420 300 H488 V421
+<g transform="translate(-55,0)"><path d="M420 300 H488 V421
          C488 447 500 465 520 482
          C548 506 562 535 562 572
          V755
@@ -30,7 +30,7 @@
          C365 803 346 784 346 755 V572
          C346 535 360 506 388 482
          C408 465 420 447 420 421 Z"
-      fill="url(#bottle)" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="round"/>
+      fill="url(#bottle)" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="round"/></g>
 <!-- Subtle white bottle neck highlight -->
-<path d="M432 319 H476" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+<path transform="translate(-55,0)" d="M432 319 H476" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
 </svg>

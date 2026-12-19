@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.24.6
+- Contact-autofill boven het toetsenbord weg: de naamvelden gaven iOS de hint dat het om een contact ging.
+- App-icoon: B staat nu precies in het midden (stond ca. 5% te ver naar rechts).
+
 ## 1.24.5
 - Zoekbalk: placeholder zonder het woord "naam", zodat iOS geen contact-autofill aanbiedt.
 

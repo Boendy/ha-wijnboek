@@ -376,7 +376,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 
 <section class="view" id="v-profiel">
   <h2>Mijn profiel</h2>
-  <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="given-name"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
+  <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="off" name="kurk-roepnaam"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
   <div class="card"><label style="margin-top:0">Stijl van de app</label><div class="wkeuze twee" id="kStijl"><button type="button" data-v="unite">Unite (blauw)</button><button type="button" data-v="klassiek">Klassiek (rood)</button></div>
     <label>Licht of donker</label><div class="wkeuze" id="kThema"><button type="button" data-v="light">Licht</button><button type="button" data-v="dark">Donker</button><button type="button" data-v="auto">Zoals telefoon</button></div>
     <p class="hint" style="margin-bottom:0">Geldt voor dit apparaat.</p></div>
@@ -1019,7 +1019,7 @@ function renderWelcome(){
   const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>`;
   let h='';
   if(wStep===0)h=`<h2>Hoe heet je?</h2><p>Zo zien je vrienden van wie een wijn komt. Je voornaam is genoeg.</p>
-    <label for="wName">Je naam</label><input id="wName" maxlength="40" autocomplete="given-name" value="${esc(profileName)}">
+    <label for="wName">Je naam</label><input id="wName" maxlength="40" autocomplete="off" name="kurk-roepnaam" value="${esc(profileName)}">
     <button class="big" id="wNext">Verder</button>`;
   if(wStep===1)h=`<h2>Zo werkt het</h2><ol class="steps">
     <li><span><b>Maak een foto van het etiket.</b> Kurk zoekt zelf land, streek, druif en jaargang op.</span></li>
