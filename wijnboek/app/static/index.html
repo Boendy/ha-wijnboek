@@ -252,6 +252,13 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 .wbig{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;min-height:0;font-weight:400}
 .wbig u{width:46px;height:46px;border-radius:10px;background:var(--tint,var(--line));display:grid;place-items:center;font-size:22px;text-decoration:none}.wbig b{display:block;font-size:18px;color:var(--head,var(--ink))}.wbig small{display:block;color:var(--mute);font-size:14px}
 input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb,#e0a526 12%,var(--input,var(--bg)))!important}
+
+.topBlock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin:0 0 12px}
+.topBlock .photoTap{width:76px;padding:0}.topBlock .photoTap .hero{width:76px;height:98px;max-height:none;object-fit:cover;border-radius:10px;margin:0;background:var(--card)}
+.topBlock .photoTap:not([style*="display: none"]) + .topTxt{min-width:0}
+.topTxt .titleRow h2{margin:0;font-size:21px;line-height:1.15}.topSub{color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:3px}
+.pair{align-items:flex-start!important}
+#photoBig{padding:16px;background:rgba(0,0,0,.85)}
 </style>
 </head>
 <body>
@@ -284,9 +291,11 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
   <form id="form" style="display:none">
     <div class="liveonly" style="margin-bottom:14px"><button type="button" class="sec" id="liveBack">← Terug</button></div>
     <p class="wstep" id="wizStep"></p>
-    <div class="titleRow"><h2 id="formTitle">Nieuwe wijn</h2><button type="button" class="iBtn" id="btnInfo" aria-label="Meer over deze wijn" style="display:none">i</button></div>
     <p class="saveState" id="saveState" aria-live="polite"></p>
-    <button type="button" class="photoTap" id="photoTap" aria-label="Foto wijzigen of weghalen"><img id="fPhoto" class="hero" alt="Etiket" style="display:none"></button>
+    <div class="topBlock">
+      <button type="button" class="photoTap" id="photoTap" aria-label="Foto bekijken, wijzigen of weghalen"><img id="fPhoto" class="hero" alt="Etiket" style="display:none"></button>
+      <div class="topTxt"><div class="titleRow"><h2 id="formTitle">Nieuwe wijn</h2><button type="button" class="iBtn" id="btnInfo" aria-label="Meer over deze wijn" style="display:none">i</button></div><div class="topSub" id="topSub"></div></div>
+    </div>
     <button type="button" class="sec" id="btnNewPhoto" style="width:100%;margin-bottom:8px">📷 Foto toevoegen</button>
     <input id="file2" type="file" accept="image/*" capture="environment" hidden>
     <div id="aiNote"></div>
@@ -299,7 +308,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
     <div class="pair">
     <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
     <div id="tasteBox">
-      <label id="fGradeLbl">Sterren</label>
+      <label id="fGradeLbl" aria-hidden="true" style="visibility:hidden">&nbsp;</label>
       <button type="button" class="starBtn" id="fGrade" aria-haspopup="true"><span class="st">★</span><span id="fGradeTxt">–</span></button>
     </div>
     </div>
@@ -402,7 +411,8 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 </div>
 <div class="modal sheet" id="fltSheet"><div class="card"><div id="fltBody"></div><div class="row" style="position:sticky;bottom:-18px;background:var(--bg);padding:12px 0 4px;margin-top:8px"><button id="fltApply">Toon resultaten</button><button class="sec" id="fltClear">Wis filters</button></div></div></div>
 <div class="modal" id="infoSheet"><div class="card"><h3 id="infoTitle" style="margin-top:0"></h3><p id="infoText" style="white-space:pre-wrap"></p><p class="hint">Deze uitleg is automatisch opgezocht.</p><button class="sec wide" id="infoClose">Sluiten</button></div></div>
-<div class="modal" id="photoSheet"><div class="card"><p style="font-size:19px;margin-top:0;font-weight:800">Foto</p><div style="display:grid;gap:10px"><button id="psNew">Andere foto maken of kiezen</button><button class="warn" id="psDel">Foto weghalen</button><button class="sec" id="psNo">Annuleren</button></div></div></div>
+<div class="modal" id="photoBig"><img id="pbImg" alt="Etiket" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain"></div>
+<div class="modal" id="photoSheet"><div class="card"><p style="font-size:19px;margin-top:0;font-weight:800">Foto</p><div style="display:grid;gap:10px"><button id="psBig">Foto groot bekijken</button><button class="sec" id="psNew">Andere foto maken of kiezen</button><button class="warn" id="psDel">Foto weghalen</button><button class="sec" id="psNo">Annuleren</button></div></div></div>
 <div class="modal" id="pickM"><div class="card"><p id="pText" style="font-size:19px;margin-top:0"></p><div id="pOpts" style="display:grid;gap:8px"></div><button class="sec wide" id="pNo" style="margin-top:10px">Annuleren</button></div></div>
 <div class="modal" id="modal"><div class="card"><p id="mText" style="font-size:19px;margin-top:0"></p><div class="row"><button id="mYes">Ja</button><button class="sec" id="mNo">Nee</button></div></div></div>
 <div class="toast" id="toast"></div>
@@ -633,7 +643,7 @@ function fill(w,title){
   setStars(cur.cijfer);setSeg('#fStatus',cur.status);noteLbl();
   $('#fPrice').classList.remove('req');$('#fWhere').classList.remove('req');if(live||editId)markReq();drinkHint();
   cur.voorraad=voorraad(cur);renderVr();
-  showPhoto();$('#known').style.display='none';$('#wiz').style.display='none';$('#form').classList.remove('wizmode');
+  showPhoto();topSub();$('#known').style.display='none';$('#wiz').style.display='none';$('#form').classList.remove('wizmode');
   $('#formTitle').textContent=title;$('#btnInfo').style.display=w.info?'':'none';
   $('#addStart').style.display='none';$('#busy').style.display='none';$('#form').style.display='block';
 }
@@ -644,11 +654,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if
   inp.dispatchEvent(new Event('change',{bubbles:true}));
 });
 function noteLbl(){if($('#reqP'))$('#reqP').style.display=$('#reqW').style.display=cur.status==='wens'?'none':'';$('#bottleBox').style.display=cur.status==='kelder'?'':'none';if(cur.status==='kelder'&&!$('#fBottles').value)$('#fBottles').value=1;const t=tasted(cur);$('#tasteBox').style.display=t?'':'none';$('#fNoteLbl').textContent=t?'Wat vond je ervan?':'Notitie'}
+function topSub(){const v=id=>$(id).value.trim();const a=[v('#fProd'),v('#fYear')].filter(Boolean).join(' · ');const reg=[v('#fRegion')||v('#fCountry'),v('#fColor')].filter(Boolean).join(' · ');$('#topSub').innerHTML=[a,reg].filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join('')}
 function showPhoto(){const p=$('#fPhoto');if(cur.foto){p.src=cur.foto;p.style.display='block'}else{p.removeAttribute('src');p.style.display='none'}$('#photoTap').style.display=cur.foto?'block':'none';$('#btnNewPhoto').style.display=cur.foto?'none':''}
 $('#btnNewPhoto').onclick=()=>$('#file2').click();
 const sheet=on=>$('#photoSheet').style.display=on?'flex':'none';
 $('#photoTap').onclick=()=>sheet(true);
 $('#psNo').onclick=()=>sheet(false);
+$('#psBig').onclick=()=>{sheet(false);$('#pbImg').src=cur.foto||'';$('#photoBig').style.display='flex'};
+$('#photoBig').onclick=()=>$('#photoBig').style.display='none';
 $('#psNew').onclick=()=>{sheet(false);$('#file2').click()};
 $('#psDel').onclick=()=>{sheet(false);delete cur.foto;showPhoto();autosave(true)};
 $('#photoSheet').onclick=e=>{if(e.target.id==='photoSheet')sheet(false)};
@@ -884,7 +897,7 @@ function wiz3(status){
   scrollTo(0,0);
   if(status==='wens'&&w.naam&&lastMatch!=null&&lastMatch>=60)$('#form').requestSubmit();
 }
-$('#form').addEventListener('input',e=>e.target.classList.remove('chk'));
+$('#form').addEventListener('input',e=>{e.target.classList.remove('chk');topSub()});
 $('#form').addEventListener('change',e=>e.target.classList.remove('chk'));
 
 /* ---------- server ---------- */

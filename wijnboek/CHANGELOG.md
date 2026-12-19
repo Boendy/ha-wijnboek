@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.24.1
+- Wijnpagina: foto klein naast naam, producent, jaargang en herkomst (tik erop voor groot, wijzigen of weghalen). Minder scrollen.
+- Sterrenknop zonder woord "Sterren", op één lijn met het eerste aantal flessen.
+
 ## 1.24.0
 - Wijn toevoegen is nu een wizard: scan, controleer de match, kies Geproefd / In huis / Wenslijst, vul in. Naam typen en zelf invullen gaan door dezelfde stappen.
 - Match-percentage na de scan (AI-zekerheid): groen vanaf 80%, oranje 60-79%, rood eronder. Bij lage match zijn naam, producent en jaargang geel.
