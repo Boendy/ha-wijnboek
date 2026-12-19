@@ -964,10 +964,12 @@ function renderMeer(){
 function renderProfiel(){$('#myName').value=profileName}
 $('#trash').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.back)act('wines/'+b.dataset.back+'/restore','POST','Teruggezet');
+  if(b.dataset.back){const w=wines.find(x=>x.id===b.dataset.back);if(await ask(`"${w?w.naam:'Deze wijn'}" terugzetten uit de prullenbak?`,'Ja, terugzetten','Nee'))act('wines/'+b.dataset.back+'/restore','POST','Teruggezet')}
   if(b.dataset.kill){const w=wines.find(x=>x.id===b.dataset.kill);if(await ask(`"${w.naam}" definitief wissen? Dit kan niet ongedaan worden, tenzij je een backup hebt.`))act('wines/'+w.id,'DELETE','Gewist')}
 };
-$('#log').onclick=async e=>{const b=e.target.closest('[data-rev]');if(b&&await ask('De wijn terugzetten zoals hij was vóór deze stap?'))act('log/'+b.dataset.rev+'/revert','POST','Eerdere versie teruggezet')};
+$('#log').onclick=async e=>{const b=e.target.closest('[data-rev]');if(!b)return;const l=logs.find(x=>String(x.id)===b.dataset.rev)||{};
+  const q=`Weet je zeker dat je "${l.name||'deze wijn'}" wilt terugzetten naar de versie van vóór "${l.action||'deze stap'}" (${l.t?fmt(l.t):''})? Wijzigingen die je daarna hebt gedaan aan deze wijn gaan hierdoor ook terug. Je kunt het daarna weer ongedaan maken in het logboek.`;
+  if(await ask(q,'Ja, terugzetten','Nee, laat maar'))act('log/'+b.dataset.rev+'/revert','POST','Eerdere versie teruggezet')};
 document.querySelector('nav.tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;
   if(location.hash==='#'+a.dataset.v){e.preventDefault();if(live){autosave(true);live=false;editId=null;$('#form').classList.remove('live')}friendView=null;groepView=null;show(a.dataset.v)}});
 $('#btnMe').onclick=()=>{location.hash==='#profiel'?show('profiel'):location.hash='#profiel'};

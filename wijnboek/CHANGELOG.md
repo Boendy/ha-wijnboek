@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.24.3
+- Terugzetten uit het logboek en uit de prullenbak vraagt nu een duidelijke bevestiging (wijn, stap en tijd, en dat het ongedaan te maken is).
+
 ## 1.24.2
 - Match-balk toonde te weinig gevuld (stijlconflict); nu klopt de balk met het percentage.
 
