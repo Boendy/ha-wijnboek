@@ -88,6 +88,33 @@ def q(sql, args=(), one=False):
     return (rows[0] if rows else None) if one else rows
 
 
+# ---------------------------------------------------------------- foto's los en cachebaar (snelheid)
+FOTOS = {}  # hash -> data-url; wordt gevuld bij elke lijst, de browser houdt de foto daarna onthouden
+
+
+def foto_url(data):
+    """Vervangt een zware data-url door een korte, cachebare link. Zelfde foto = zelfde link."""
+    if not data or not str(data).startswith("data:"):
+        return data
+    h = hashlib.sha1(data.encode()).hexdigest()[:20]
+    FOTOS[h] = data
+    return "api/foto/" + h
+
+
+def foto_in(w, old):
+    """Een foto-link die de browser terugstuurt weer omzetten naar de echte foto (of de oude foto behouden)."""
+    f = w.get("foto")
+    if isinstance(f, str) and f.startswith("api/foto/"):
+        data = FOTOS.get(f.rsplit("/", 1)[-1])
+        if data:
+            w["foto"] = data
+        elif old and old.get("foto"):
+            w["foto"] = old["foto"]
+        else:
+            w.pop("foto", None)
+    return w
+
+
 def get_wine(user, wid):
     r = q("SELECT data FROM wines WHERE user=? AND id=?", (user, wid), one=True)
     return json.loads(r["data"]) if r else None
@@ -279,7 +306,7 @@ def groep(viewer):
             "key": k, "naam": first("naam"), "producent": first("producent"), "land": first("land"), "streek": first("streek"),
             "druiven": first("druiven") or [], "kleur": max(set(kleuren), key=kleuren.count) if kleuren else None,
             "jaargangen": sorted({w.get("jaargang") for w in ws if w.get("jaargang")}),
-            "foto": random.choice(fotos) if fotos else None, "profiel": first("profiel"), "info": first("info"),
+            "foto": foto_url(random.choice(fotos)) if fotos else None, "profiel": first("profiel"), "info": first("info"),
             "reviews": reviews, "favs": favs,
             "vrienden": sorted({namen[w["_u"]] for w in ws if w["_u"] != viewer}) + (["jou"] if viewer in g["users"] else []),
             "prijs": prijzen[len(prijzen) // 2] if prijzen else None,
@@ -377,6 +404,9 @@ def linked_wines(user):
         cur = json.loads(q("SELECT data FROM wines WHERE user=? AND id=?", (user, w["id"]), one=True)["data"])
         cur["gekochtOp"] = w["gekochtOp"]
         q("UPDATE wines SET data=? WHERE user=? AND id=?", (json.dumps(cur, ensure_ascii=False), user, w["id"]))
+    for w in rows:
+        if w.get("foto"):
+            w["foto"] = foto_url(w["foto"])
     return rows
 
 
@@ -710,6 +740,25 @@ class Handler(BaseHTTPRequestHandler):
             b = self.body()
             pr = save_profile(user, name=str(b.get("naam", ""))[:40] if "naam" in b else None, meta=b.get("meta") if isinstance(b.get("meta"), dict) else None)
             return self.send_json({"ok": True, "naam": pr["name"], "meta": pr["meta"]})
+        m = re.fullmatch(r"foto/([0-9a-f]{20})", p)
+        if m and method == "GET":
+            data = FOTOS.get(m.group(1))
+            if not data:
+                linked_wines(user)  # vult FOTOS opnieuw (na een herstart van de app)
+                groep(user)
+                data = FOTOS.get(m.group(1))
+            if not data:
+                return self.send_json({"fout": "foto niet gevonden"}, 404)
+            raw = base64.b64decode(data.split(",", 1)[-1])
+            mt = data.split(";", 1)[0][5:] or "image/jpeg"
+            self.send_response(200)
+            self.send_header("Content-Type", mt)
+            self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+            self.veilig()
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
         if p == "wines" and method == "GET":
             return self.send_json(linked_wines(user))
         m = re.fullmatch(r"wines/([A-Za-z0-9_-]{1,40})(/trash|/restore)?", p)
@@ -724,6 +773,7 @@ class Handler(BaseHTTPRequestHandler):
                 for k in VOLATILE:
                     w.pop(k, None)
                 old = get_wine(user, wid)
+                foto_in(w, old)
                 extra = ""
                 if w.get("bron"):
                     # Zelf feitelijke gegevens aangepast? Dan wordt de tip losgekoppeld.
@@ -855,6 +905,7 @@ class Handler(BaseHTTPRequestHandler):
                     out.setdefault(r["user"], []).append({"bronId": f"{uhash(r['user'])}:{w['id']}", "fav": bool(w.get("gedeeld")), **{k: w.get(k) for k in
                         ("naam", "producent", "jaargang", "land", "streek", "appellatie", "druiven", "kleur", "alcohol",
                          "cijfer", "notitie", "foto", "profiel", "info", "drinkVan", "drinkTot", "prijs", "winkel", "geproefdOp")}})
+                    out[r["user"]][-1]["foto"] = foto_url(out[r["user"]][-1].get("foto"))
             res = []
             for u, ws in out.items():
                 nm = display_name(u)

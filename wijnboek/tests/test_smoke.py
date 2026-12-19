@@ -62,6 +62,25 @@ class Rook(unittest.TestCase):
         self.assertEqual(call(f"/api/wines/{wid}/trash", "POST", {})[0], 200)
         self.assertEqual(call(f"/api/wines/{wid}/restore", "POST", {})[0], 200)
 
+    def test_2b_foto_los_en_behouden(self):
+        import base64
+        raw = b"\xff\xd8\xff\xe0fake-jpeg-bytes"
+        foto = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+        wid = "fotowijn1"
+        call(f"/api/wines/{wid}", "PUT", {"wijn": {"naam": "Fotowijn", "status": "kelder", "foto": foto}})
+        w = [x for x in call("/api/wines")[1] if x["id"] == wid][0]
+        self.assertTrue(w["foto"].startswith("api/foto/"), "lijst bevat een korte fotolink, geen zware data")
+        with urllib.request.urlopen(BASE + "/" + w["foto"]) as r:
+            self.assertEqual(r.read(), raw)
+            self.assertIn("immutable", r.headers.get("Cache-Control"))
+        call(f"/api/wines/{wid}", "PUT", {"wijn": {**w, "naam": "Fotowijn 2"}})  # browser stuurt de link terug
+        with urllib.request.urlopen(BASE + "/" + w["foto"]) as r:
+            self.assertEqual(r.read(), raw, "foto blijft bewaard na opslaan met link")
+        w2 = {k: v for k, v in w.items() if k != "foto"}
+        call(f"/api/wines/{wid}", "PUT", {"wijn": w2})  # foto weghalen
+        w3 = [x for x in call("/api/wines")[1] if x["id"] == wid][0]
+        self.assertFalse(w3.get("foto"))
+
     def test_3_andere_site_wordt_geweigerd(self):
         st, _, _ = call("/api/me", "POST", {"naam": "X"}, {"Sec-Fetch-Site": "cross-site", "Origin": "https://kwaad.example"})
         self.assertEqual(st, 403)

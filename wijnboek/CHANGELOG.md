@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.26.0
+- Sneller: foto's zitten niet meer in de lijst zelf maar worden los en één keer opgehaald (de browser onthoudt ze). De startlading van de app wordt hierdoor ruim 10x kleiner.
+- Nieuw bovenaan de lijst: "Aan de beurt". Een kader met de wijnen in huis die bijna of al te oud zijn (rood of geel bolletje), met op welke datum je ze op moet hebben. Tik erop om de wijn te openen; "Alle bekijken" toont ze op volgorde van openmaken.
+
 ## 1.25.0
 - Scanlimiet: standaard 15 keer opzoeken per persoon per dag (optie scan_limiet). Mislukte pogingen tellen niet mee.
 - Beveiliging: schrijf-verzoeken vanaf andere websites worden geweigerd, en de server stuurt nosniff-, referrer- en CSP-headers mee.
