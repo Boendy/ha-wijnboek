@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.24.5
+- Zoekbalk: placeholder zonder het woord "naam", zodat iOS geen contact-autofill aanbiedt.
+
 ## 1.24.4
 - Zoeken negeert nu accenten (Mas vindt Mucho Más) en iOS toont geen "contact automatisch invullen" meer bij de zoekbalk.
 
