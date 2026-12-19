@@ -140,7 +140,6 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .log{font-size:16px;border-bottom:1px solid var(--line);padding:10px 0}.log time{color:var(--mute);display:block;font-size:14px}
 .spin{width:28px;height:28px;border:4px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-.due{border:2px solid #e0a526;background:color-mix(in srgb,#e0a526 12%,var(--card));border-radius:14px;padding:10px 12px;margin:0 0 12px}.due.rood{border-color:#c62f3b;background:color-mix(in srgb,#c62f3b 10%,var(--card))}.due>b{display:block;margin-bottom:6px}.due-i{display:flex!important;gap:10px;align-items:center;padding:8px 4px!important;box-shadow:none!important;border:0!important;background:none!important;margin:0!important}.due-i .dot{position:static;width:14px;height:14px;border-radius:50%;flex:none}.due-i small{display:block}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media(max-width:420px){h1{font-size:30px}.bar{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3em}}
 
@@ -149,6 +148,7 @@ body{font-size:16px;padding-bottom:78px}
 h2{font-size:23px}h3{font-size:18px}
 header{padding:10px max(4vw,14px);gap:12px;border-bottom-width:4px}header img{width:42px;height:42px;border-radius:9px}
 header h1{font-size:24px}header p{font-size:14px;margin:0}header .me{width:40px;height:40px;font-size:17px}
+header .dueB{flex:none;width:40px!important;height:40px!important;min-height:0;padding:0;border-radius:50%!important;background:#c62f3b;border:2px solid #fff;color:#fff;display:none;align-items:center;justify-content:center;position:relative}header .dueB svg{width:20px;height:20px}header .dueB b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#c62f3b;font-size:13px;line-height:20px;text-align:center;padding:0 4px}
 main{padding:14px max(4vw,14px)}
 button,.btn{min-height:46px;padding:8px 16px;border-radius:12px;gap:8px}
 input,textarea,select{font-size:16px;min-height:46px;padding:9px 12px;border-radius:10px}
@@ -263,7 +263,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Kurk</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
+<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Kurk</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="dueB" id="btnDue" aria-label="Wijnen die je nu moet drinken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg><b id="dueN">0</b></button><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
 <main>
 <div id="status" class="note" style="display:none"></div>
 
@@ -498,19 +498,17 @@ function line(w){
   return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}"><span class="pic">${dot}${img}${pr}</span><span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small>${bt}</span><span class="side">${sh}${sc}</span></div>`;
 }
 function fold(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
-/* ---------- Aan de beurt: wat moet je binnenkort drinken ---------- */
-function dueBox(q){
-  if(q||ownF.status&&ownF.status!=='kelder'||ownF.kleur||ownF.prijs||ownF.winkel)return '';
-  const due=wines.filter(w=>!w.verwijderd&&w.status==='kelder'&&(parseInt(w.flessen)||0)>0).map(w=>({w,da:drinkAdvies(w)}))
-    .filter(x=>x.da.kleur!=='groen').sort((a,b)=>+a.da.eind-+b.da.eind);
-  if(!due.length)return '';
-  const rood=due.filter(x=>x.da.kleur==='rood').length;
-  const mnd=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
-  return `<div class="due ${rood?'rood':'geel'}" role="region" aria-label="Aan de beurt"><b>${rood?`Let op: ${rood} ${rood===1?'wijn is':'wijnen zijn'} bijna te oud`:'Aan de beurt om te drinken'}</b>`+
-    due.slice(0,3).map(x=>`<div class="wine due-i" role="button" tabindex="0" data-id="${esc(x.w.id)}"><i class="dot" style="background:${DOT[x.da.kleur]}"></i><span><b>${esc(x.w.naam||'Naamloos')}</b><small>${x.da.eind<new Date()?'Over datum':'Drink vóór '+mnd(x.da.eind)}${x.w.jaargang?' · '+esc(x.w.jaargang):''}</small></span></div>`).join('')+
-    (due.length>3?`<button type="button" class="sec wide" id="dueAll">Alle ${due.length} bekijken</button>`:'')+`</div>`;
-}
+/* ---------- Aan de beurt: alleen wijnen die echt tegen het einde lopen (rood) ---------- */
+const mndNaam=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
+function dueList(){return wines.filter(w=>!w.verwijderd&&w.status==='kelder'&&(parseInt(w.flessen)||0)>0).map(w=>({w,da:drinkAdvies(w)}))
+  .filter(x=>x.da.kleur==='rood').sort((a,b)=>+a.da.eind-+b.da.eind)}
+function dueBtn(){const l=dueList(),b=$('#btnDue');b.style.display=l.length?'flex':'none';$('#dueN').textContent=l.length}
+$('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
+  const id=await pick(l.length===1?'Deze wijn loopt tegen het einde. Drink hem eerst.':`Deze ${l.length} wijnen lopen tegen het einde. Drink ze eerst.`,
+    l.map(x=>({label:`${x.w.naam||'Naamloos'}${x.w.jaargang?' '+x.w.jaargang:''} · ${x.da.eind<new Date()?'over datum':'vóór '+mndNaam(x.da.eind)}`,val:x.w.id})));
+  if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 function renderList(){
+  dueBtn();
   const q=fold($('#q').value.trim());
   const st=ownF.status;
   let ws=wines.filter(w=>!w.verwijderd&&(!st||w.status===st||(st==='gedronken'&&tasted(w))));
@@ -521,10 +519,9 @@ function renderList(){
     ws.sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0)})}
   showActive(true);
   document.querySelectorAll('#statChips [data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===(st||'')));
-  $('#list').innerHTML=dueBox(q)+(ws.length?ws.map(line).join(''):`<div class="empty"><p>${wines.some(w=>!w.verwijderd)?'Geen wijnen gevonden.':'Nog geen wijnen. Tik op <b>Toevoegen</b> om je eerste fles vast te leggen.'}</p></div>`);
+  $('#list').innerHTML=(ws.length?ws.map(line).join(''):`<div class="empty"><p>${wines.some(w=>!w.verwijderd)?'Geen wijnen gevonden.':'Nog geen wijnen. Tik op <b>Toevoegen</b> om je eerste fles vast te leggen.'}</p></div>`);
 }
 $('#q').addEventListener('input',renderList);
-$('#list').addEventListener('click',e=>{if(e.target.closest('#dueAll')){ownF.status='kelder';ownF.sort='open';renderList()}});
 /* ---------- filters ---------- */
 const SOORTEN=['Rood','Wit','Rosé','Mousserend','Dessert','Versterkt'];
 const PRIJZEN=[['0-6','< €6'],['6-9','€6–9'],['9-12','€9–12'],['12-999','€12+']];

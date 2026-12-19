@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.26.1
+- "Aan de beurt" is nu een rood zandlopertje met aantal in de blauwe balk (naast je profiel). Tik erop voor de lijst en kies een wijn om te openen. Alleen wijnen die echt tegen het einde lopen (minder dan 90 dagen of over datum) tellen mee; het grote kader in de lijst is weg.
+
 ## 1.26.0
 - Sneller: foto's zitten niet meer in de lijst zelf maar worden los en één keer opgehaald (de browser onthoudt ze). De startlading van de app wordt hierdoor ruim 10x kleiner.
 - Nieuw bovenaan de lijst: "Aan de beurt". Een kader met de wijnen in huis die bijna of al te oud zijn (rood of geel bolletje), met op welke datum je ze op moet hebben. Tik erop om de wijn te openen; "Alle bekijken" toont ze op volgorde van openmaken.
