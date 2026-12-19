@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.24.0
+- Wijn toevoegen is nu een wizard: scan, controleer de match, kies Geproefd / In huis / Wenslijst, vul in. Naam typen en zelf invullen gaan door dezelfde stappen.
+- Match-percentage na de scan (AI-zekerheid): groen vanaf 80%, oranje 60-79%, rood eronder. Bij lage match zijn naam, producent en jaargang geel.
+- Prijs en winkel zijn altijd optioneel.
+- Prijsfilter: onder € 6, € 6-9, € 9-12, € 12+.
+
 ## 1.23.1
 - Nieuw Kurk-logo (B met fles) in de topbalk, welkomstscherm, aanmeldpagina, app-icoon en favicon. + knop in dezelfde kleuren.
 
