@@ -35,6 +35,10 @@ GEEN_WIJN = "Dit lijkt geen foto van een wijnfles. Maak een foto van de fles of 
 MAX_BODY = 12 * 1024 * 1024
 
 
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+
+
 def load_options():
     try:
         with open(OPTIONS_FILE) as f:
@@ -142,7 +146,8 @@ def vandaag():
     return datetime.now().strftime("%Y-%m-%d")
 
 
-MAX_PER_DAG = {"advies": 1, "zoek": 2}
+SCAN_LIMIET = int(OPT.get("scan_limiet") or 15)
+MAX_PER_DAG = {"advies": 1, "zoek": 2, "scan": SCAN_LIMIET}
 
 
 def keer_vandaag(user, soort):
@@ -156,6 +161,7 @@ def al_gebruikt(user, soort):
 
 
 LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het weer.",
+                "scan": f"Je hebt vandaag al {SCAN_LIMIET} keer iets laten opzoeken. Morgen kan het weer, of vul zelf in.",
                 "zoek": "Je hebt vandaag al 2 keer iets gevraagd. Morgen kan het weer."}
 
 
@@ -562,11 +568,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     # --- helpers
+    def veilig(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", CSP)
+
     def send_json(self, obj, code=200, headers=None):
         data = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        self.veilig()
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.send_header("Content-Length", str(len(data)))
@@ -614,6 +626,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-cache")
+        self.veilig()
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -648,6 +661,18 @@ class Handler(BaseHTTPRequestHandler):
         threading.Thread(target=send_telegram, args=(tekst,), daemon=True).start()
         return self.send_json({"ok": True})
 
+    def zelfde_herkomst(self):
+        """Schrijf-verzoeken vanaf een andere website (CSRF) weigeren. Sec-Fetch-Site is leidend,
+        omdat de tunnel de Host-header kan herschrijven; zonder die header vergelijken we Origin met Host."""
+        site = (self.headers.get("Sec-Fetch-Site") or "").lower()
+        if site:
+            return site in ("same-origin", "none")
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "").split(",")[0].strip().lower()
+        return urlparse(origin).netloc.lower() == host
+
     # --- routing
     def route(self, method):
         url = urlparse(self.path)
@@ -660,6 +685,8 @@ class Handler(BaseHTTPRequestHandler):
             if method != "GET":
                 return self.send_json({"fout": "niet gevonden"}, 404)
             return self.static(os.path.basename(path))
+        if method != "GET" and self.client_address[0] != INGRESS_IP and not self.zelfde_herkomst():
+            return self.send_json({"fout": "Verzoek geweigerd (onbekende herkomst)."}, 403)
         user = self.user()
         if not user:
             return self.send_json({"fout": "niet ingelogd", "uitleg": "Open de app via je Cloudflare-adres en log in met je e-mail."}, 401)
@@ -777,7 +804,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "recognize" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            if al_gebruikt(user, "scan"):
+                return self.send_json({"fout": LIMIET_TEKST["scan"], "limiet": True}, 429)
             res = recognise(self.body())
+            save_profile(user, meta={"scanDag": vandaag(), "scanAantal": keer_vandaag(user, "scan") + 1})
             if res.get("isWijn") is False:
                 return self.send_json({"fout": GEEN_WIJN, "geenWijn": True}, 422)
             return self.send_json(res)

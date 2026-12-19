@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.25.0
+- Scanlimiet: standaard 15 keer opzoeken per persoon per dag (optie scan_limiet). Mislukte pogingen tellen niet mee.
+- Beveiliging: schrijf-verzoeken vanaf andere websites worden geweigerd, en de server stuurt nosniff-, referrer- en CSP-headers mee.
+- Testscript: python3 wijnboek/tests/test_smoke.py (bewaren, wijzigen, terugzetten, prullenbak, beveiliging).
+
 ## 1.24.6
 - Contact-autofill boven het toetsenbord weg: de naamvelden gaven iOS de hint dat het om een contact ging.
 - App-icoon: B staat nu precies in het midden (stond ca. 5% te ver naar rechts).

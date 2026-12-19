@@ -1,5 +1,5 @@
 name: Kurk
-version: "1.24.6"
+version: "1.25.0"
 slug: wijnboek
 description: Persoonlijk wijnboek met etiketherkenning, smaakanalyse en topwijnen delen met vrienden
 url: https://github.com/Boendy/ha-wijnboek
@@ -24,6 +24,7 @@ options:
   cf_aud: ""
   backup_keep_days: 30
   feedback_telegram: "notify.boendy"
+  scan_limiet: 15
 schema:
   owner_email: email
   anthropic_api_key: password?
@@ -31,3 +32,4 @@ schema:
   cf_aud: str?
   backup_keep_days: int(1,365)
   feedback_telegram: str?
+  scan_limiet: int(1,200)?
