@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.24.4
+- Zoeken negeert nu accenten (Mas vindt Mucho Más) en iOS toont geen "contact automatisch invullen" meer bij de zoekbalk.
+
 ## 1.24.3
 - Terugzetten uit het logboek en uit de prullenbak vraagt nu een duidelijke bevestiging (wijn, stap en tijd, en dat het ongedaan te maken is).
 

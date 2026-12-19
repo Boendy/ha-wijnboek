@@ -267,7 +267,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 <div id="status" class="note" style="display:none"></div>
 
 <section class="view" id="v-wijnen">
-  <div class="searchRow"><input id="q" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken"><button type="button" class="sec filterBtn" id="fltOwn" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltOwnN"></span></button></div>
+  <div class="searchRow"><input id="q" type="search" name="kurk-zoek-q" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken"><button type="button" class="sec filterBtn" id="fltOwn" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltOwnN"></span></button></div>
   <div class="chips" id="statChips" role="group" aria-label="Status"><button type="button" data-st="" aria-pressed="true">Alle</button><button type="button" data-st="gedronken" aria-pressed="false">Geproefd</button><button type="button" data-st="kelder" aria-pressed="false">In huis</button><button type="button" data-st="wens" aria-pressed="false">Wenslijst</button></div>
   <div class="active" id="actOwn"></div>
   <div id="list"></div>
@@ -365,7 +365,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
   <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders</button><button type="button" data-v="tips" aria-pressed="false">Tips van vrienden</button></div>
   <div id="vGroep">
     <p class="hint" style="margin-top:0">De best beoordeelde wijnen van alle vrienden. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
-    <div class="searchRow"><input id="gq" type="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
+    <div class="searchRow"><input id="gq" type="search" name="kurk-zoek-gq" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Zoek op naam, druif of land" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
     <div class="active" id="actGrp"></div>
     <div id="groep"></div>
   </div>
@@ -496,12 +496,13 @@ function line(w){
   const dot=da?`<i class="dot" style="background:${DOT[da.kleur]}" title="${esc(da.tekst)}" aria-label="${esc(da.tekst)}"></i>`:'';
   return `<div class="wine" role="button" tabindex="0" data-id="${esc(w.id)}"><span class="pic">${dot}${img}${pr}</span><span><b>${esc(w.naam||'Naamloos')}</b><small>${esc(sub)}</small><small>${esc(sub2)}</small><small>${esc(STAT[w.status]||'')}${w.status==='kelder'&&w.geproefd?' · geproefd':''}</small>${bt}</span><span class="side">${sh}${sc}</span></div>`;
 }
+function fold(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function renderList(){
-  const q=$('#q').value.trim().toLowerCase();
+  const q=fold($('#q').value.trim());
   const st=ownF.status;
   let ws=wines.filter(w=>!w.verwijderd&&(!st||w.status===st||(st==='gedronken'&&tasted(w))));
   ws=applyF(ws,ownF,w=>parseFloat(w.prijs),w=>[normWinkel(w.winkel)]);
-  if(q)ws=ws.filter(w=>[w.naam,w.producent,w.land,w.streek,w.kleur,(w.druiven||[]).join(' '),w.jaargang].join(' ').toLowerCase().includes(q));
+  if(q)ws=ws.filter(w=>[w.naam,w.producent,w.land,w.streek,w.kleur,(w.druiven||[]).join(' '),w.jaargang].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
   ws.sort((a,b)=>(b.bijgewerkt||0)-(a.bijgewerkt||0));
   if(ownF.sort==='open'){const key=w=>w.status==='kelder'?[0,+drinkAdvies(w).eind,w.gekochtOp||'9']:[1,0,''];
     ws.sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0)})}
@@ -1128,11 +1129,11 @@ function nameMatch(a,b){const A=nameTok(a),B=nameTok(b);if(!A.length||!B.length)
 function lijktOp(naam,skipId){let best=null,bs=0;for(const x of wines){if(x.verwijderd||x.id===skipId)continue;const m=nameMatch(naam,x.naam);if(m>bs){bs=m;best=x}}return best?{w:best,m:bs}:null}
 function renderGroep(){
   if(!groepData){$('#groep').innerHTML='<p class="hint">Laden…</p>';return}
-  const q=$('#gq').value.trim().toLowerCase();
+  const q=fold($('#gq').value.trim());
   let ws=groepData.filter(g=>!grpF.nl||g.nl);
   ws=applyF(ws,grpF,g=>g.prijs==null?NaN:g.prijs,g=>g.winkels||[]);
   showActive(false);
-  if(q)ws=ws.filter(g=>[g.naam,g.producent,g.land,g.streek,g.kleur,(g.druiven||[]).join(' ')].join(' ').toLowerCase().includes(q));
+  if(q)ws=ws.filter(g=>[g.naam,g.producent,g.land,g.streek,g.kleur,(g.druiven||[]).join(' ')].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q));
   $('#groep').innerHTML=ws.length?ws.slice(0,60).map((g,i)=>{
     const img=g.foto?`<img class="thumb" src="${esc(g.foto)}" alt="">`:`<div class="ph">${esc((g.naam||'?')[0])}</div>`;
     const waar=[(g.winkels||[]).join(', '),g.prijs?'± € '+Number(g.prijs).toFixed(2).replace('.',','):''].filter(Boolean).join(' · ');
