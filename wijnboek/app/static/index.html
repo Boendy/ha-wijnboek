@@ -377,7 +377,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 <section class="view" id="v-vrienden">
   <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders</button><button type="button" data-v="tips" aria-pressed="false">Tips van vrienden</button></div>
   <div id="vGroep">
-    <p class="hint" style="margin-top:0">De best beoordeelde wijnen van alle vrienden. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
+    <p class="hint" style="margin-top:0">Alles wat vrienden geproefd hebben: favorieten bovenaan, dan op sterren. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
     <div class="searchRow"><input id="gq" type="search" name="zoekterm-gq" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Zoek wijn, druif of land" inputmode="search" data-form-type="other" data-lpignore="true" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
     <div class="active" id="actGrp"></div>
     <div id="groep"></div>
@@ -1307,7 +1307,7 @@ function renderGroep(){
     const img=g.foto?`<img class="thumb" src="${esc(g.foto)}" alt="">`:`<div class="ph">${esc((g.naam||'?')[0])}</div>`;
     const waar=[(g.winkels||[]).join(', '),g.prijs?'± € '+Number(g.prijs).toFixed(2).replace('.',','):''].filter(Boolean).join(' · ');
     const add=inMine(g)?`<span class="add done" aria-label="Staat al bij jou">✓<small>Heb ik</small></span>`:`<button class="add" data-gadd="${esc(g.key)}" aria-label="Op mijn wenslijst zetten">+<small>Wenslijst</small></button>`;
-    return `<div class="wine" role="button" tabindex="0" data-g="${esc(g.key)}">${img}<span><b>${esc(g.naam)}</b><small>${esc(herkomst(g))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}${(g.favs||[]).length?`<small class="favtag">🥂 Favoriet van ${esc(namenTxt(g.favs))}</small>`:''}<small>Geproefd door ${esc(namenTxt(g.vrienden||[],g.aantal))}</small></span><span class="side"><span class="gscore">${esc(starTxt(g.gemiddeld))}</span>${add}</span></div>`}).join('')
+    return `<div class="wine" role="button" tabindex="0" data-g="${esc(g.key)}">${img}<span><b>${esc(g.naam)}</b><small>${esc(herkomst(g))}</small>${waar?`<small style="color:var(--ink);font-weight:700">${esc(waar)}</small>`:''}${(g.favs||[]).length?`<small class="favtag">🥂 Favoriet van ${esc(namenTxt(g.favs))}</small>`:''}<small>Geproefd door ${esc(namenTxt(g.vrienden||[],g.aantal))}</small></span><span class="side">${g.gemiddeld?`<span class="gscore">${esc(starTxt(g.gemiddeld))}</span>`:''}${add}</span></div>`}).join('')
    :`<div class="empty"><p>${groepData.length?'Geen wijnen gevonden met deze filters.':'Nog geen geproefde wijnen in de groep.'}</p></div>`;
 }
 function namenTxt(l,n){l=(l||[]).slice();n=n||l.length;if(!l.length)return n+' '+(n===1?'vriend':'vrienden');if(l.length>3)return l.slice(0,2).join(', ')+' en '+(l.length-2)+' anderen';return l.length===1?l[0]:l.slice(0,-1).join(', ')+' en '+l[l.length-1]}
@@ -1315,7 +1315,7 @@ let groepView=null;
 async function addGroep(g){
   if(!g||inMine(g))return false;
   const lk=lijktOp(g.naam);if(lk&&!await ask(`Dit lijkt op ${lk.w.naam}, die je al hebt. Toch toevoegen?`,'Toch toevoegen','Nee'))return false;
-  const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+namenTxt(g.vrienden,g.aantal)+', gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren)'};
+  const n={id:newId(),status:'wens',notitie:'Tip uit de aanraders ('+namenTxt(g.vrienden,g.aantal)+(g.gemiddeld?', gemiddeld '+(g.gemiddeld/2).toFixed(1).replace('.',',')+' sterren':'')+')'};
   for(const k of ['naam','producent','land','streek','kleur','info','foto'])if(g[k])n[k]=String(g[k]);
   n.druiven=(g.druiven||[]).map(String);if(g.prijs)n.prijs=g.prijs;const nl=(g.winkels||[]).find(x=>x!=='Buitenland');if(nl)n.winkel=nl;
   if(g.profiel&&typeof g.profiel==='object'){n.profiel={};PROF.forEach(([k])=>{const v=+g.profiel[k];if(v>=1&&v<=5)n.profiel[k]=v})}
@@ -1353,7 +1353,7 @@ function renderGroepDetail(){
   el.innerHTML=`<button class="sec" id="dBack">← Terug naar aanraders</button>
   <h2 style="margin-top:16px">${esc(g.naam)}</h2>
   ${g.foto?`<img class="hero" src="${esc(g.foto)}" alt="Etiket">`:''}
-  <div class="card" style="display:flex;gap:16px;align-items:center"><span class="score star">${esc(starTxt(g.gemiddeld))}</span><div style="flex:1"><b>Gemiddeld van ${esc(namenTxt(g.vrienden,g.aantal))}</b>${(g.favs||[]).length?`<p style="margin:4px 0 0">🥂 Favoriet van ${esc(namenTxt(g.favs))}</p>`:''}</div></div>
+  <div class="card" style="display:flex;gap:16px;align-items:center">${g.gemiddeld?`<span class="score star">${esc(starTxt(g.gemiddeld))}</span>`:''}<div style="flex:1"><b>${g.gemiddeld?'Gemiddeld van ':'Nog geen sterren · geproefd door '}${esc(namenTxt(g.vrienden,g.aantal))}</b>${(g.favs||[]).length?`<p style="margin:4px 0 0">🥂 Favoriet van ${esc(namenTxt(g.favs))}</p>`:''}</div></div>
   <div class="row" style="margin:-4px 0 14px">${have?'<p class="hint">Deze wijn staat al in je eigen lijst.</p>':'<button id="gWish">Op mijn wenslijst</button>'}</div>
   <div class="card"><h3>Reviews</h3>${rev||'<p class="hint">Nog geen reviews.</p>'}</div>
   ${rows.length?`<div class="card"><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`:''}

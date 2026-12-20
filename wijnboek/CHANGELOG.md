@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.0
+- Aanraders toont nu alles wat vrienden geproefd hebben, ook zonder sterren. Volgorde: favorieten, dan hoogste sterren, dan de rest. Zelfde volgorde als bij Tips van vrienden.
+
 ## 1.31.2
 - Aanraders: favorieten van vrienden staan nu bovenaan, daarna de rest op sterren.
 

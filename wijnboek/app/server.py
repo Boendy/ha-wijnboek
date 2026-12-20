@@ -266,13 +266,13 @@ def name_match(a, b):
 
 
 def groep(viewer):
-    """Alle geproefde wijnen met sterren van iedereen, samengevoegd per wijn, met reviews (naam, sterren, notitie)."""
+    """Alle geproefde wijnen van iedereen (met of zonder sterren), samengevoegd per wijn, met reviews (naam, sterren, notitie)."""
     groups = {}
     namen = {}
     for r in q("SELECT user, data FROM wines WHERE deleted=0"):
         w = json.loads(r["data"])
         w["_u"] = r["user"]
-        if not w.get("cijfer") or not (w.get("status") == "gedronken" or w.get("geproefd")):
+        if not (w.get("status") == "gedronken" or w.get("geproefd") or w.get("gedeeld")):
             continue
         k = name_key(w)
         if not k:
@@ -280,8 +280,10 @@ def groep(viewer):
         # Net iets anders geschreven? Dan bij dezelfde wijn optellen.
         if k not in groups:
             k = next((gk for gk, gg in groups.items() if name_match(w.get("naam"), gg["w"][0].get("naam")) == 2), k)
-        g = groups.setdefault(k, {"users": {}, "w": []})
-        g["users"].setdefault(r["user"], []).append(float(w["cijfer"]))
+        g = groups.setdefault(k, {"users": {}, "w": [], "tasters": set()})
+        g["tasters"].add(r["user"])
+        if w.get("cijfer"):
+            g["users"].setdefault(r["user"], []).append(float(w["cijfer"]))
         g["w"].append(w)
         if r["user"] not in namen:
             namen[r["user"]] = display_name(r["user"])
@@ -291,7 +293,7 @@ def groep(viewer):
     for k, g in groups.items():
         per_user = [sum(v) / len(v) for v in g["users"].values()]
         n = len(per_user)
-        avg = sum(per_user) / n
+        avg = sum(per_user) / n if n else None
         ws = sorted(g["w"], key=lambda w: -(w.get("bijgewerkt") or 0))
         first = lambda f: next((w.get(f) for w in ws if w.get(f)), None)
         kleuren = [w.get("kleur") for w in ws if w.get("kleur")]
@@ -309,12 +311,14 @@ def groep(viewer):
             "jaargangen": sorted({w.get("jaargang") for w in ws if w.get("jaargang")}),
             "foto": foto_url(random.choice(fotos)) if fotos else None, "profiel": first("profiel"), "info": first("info"),
             "reviews": reviews, "favs": favs,
-            "vrienden": sorted({namen[w["_u"]] for w in ws if w["_u"] != viewer}) + (["jou"] if viewer in g["users"] else []),
+            "vrienden": sorted({namen[w["_u"]] for w in ws if w["_u"] != viewer}) + (["jou"] if viewer in g["tasters"] else []),
             "prijs": prijzen[len(prijzen) // 2] if prijzen else None,
             "winkels": winkels, "nl": any(x in WINKELS_NL for x in winkels),
-            "aantal": n, "gemiddeld": round(avg, 1), "score": round((avg * n + prior * 2) / (n + 2), 2),
+            "aantal": len(g["tasters"]), "beoordeeld": n, "gemiddeld": round(avg, 1) if n else None,
+            "score": round((avg * n + prior * 2) / (n + 2), 2) if n else None,
         })
-    out.sort(key=lambda x: (not x["favs"], -x["score"], -x["aantal"]))
+    # Volgorde (Boendy): favorieten > hoogste sterren > overig (zonder sterren).
+    out.sort(key=lambda x: (not x["favs"], x["score"] is None, -(x["score"] or 0), -x["aantal"]))
     return out
 
 
