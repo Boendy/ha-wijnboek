@@ -340,8 +340,8 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
         <div></div>
       </div>
       <div class="row">
-        <div><label for="fFrom">Drinken vanaf (jaar)</label><input id="fFrom" inputmode="numeric" maxlength="4"></div>
-        <div><label for="fTo">Drinken tot (jaar)</label><input id="fTo" inputmode="numeric" maxlength="4"></div>
+        <div><label for="fFrom">Drinken vanaf (jaar, mag leeg)</label><input id="fFrom" inputmode="numeric" maxlength="4"></div>
+        <div><label for="fTo">Drinken tot (jaar, mag leeg)</label><input id="fTo" inputmode="numeric" maxlength="4"></div>
       </div>
       <label for="fBuy">Gekocht op</label><input id="fBuy" type="date">
       <p class="hint" id="drinkHint" style="margin-top:8px"></p>
@@ -468,20 +468,119 @@ const LANDCODE={frankrijk:'FR',spanje:'ES',italie:'IT','italië':'IT',portugal:'
  france:'FR',spain:'ES',italy:'IT',germany:'DE',austria:'AT','south africa':'ZA',chile:'CL',argentina:'AR',australia:'AU','new zealand':'NZ','united states':'US'};
 function vlag(land){const c=LANDCODE[String(land||'').trim().toLowerCase()];return c?String.fromCodePoint(...[...c].map(x=>0x1F1E6+x.charCodeAt(0)-65)):''}
 function herkomst(w){const v=vlag(w.land);const plek=w.streek||w.land||'';return [[v,plek].filter(Boolean).join(' '),w.kleur].filter(Boolean).join(' · ')||(w.druiven||[]).join(', ')}
-/* Drinkadvies: AI-venster (drinkVan/drinkTot) of vuistregel vanaf aankoop. */
+/* Drinkadvies: vuistregels uit de wijnwereld. Per wijn een venster [van, tot] in jaren na de oogst.
+   Volgorde = van specifiek naar algemeen; de eerste regel die past wint. Bronnen: gangbare bewaarrichtlijnen
+   (o.a. Wine Folly, Fred Swan, Spaanse/Italiaanse rijpingsregels); het zijn richtlijnen, geen garantie. */
+const dFold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const DRINK_REGELS=[
+ // [kleur-filter, regex op naam+appellatie+streek+druiven+land, van, tot, label]
+ // --- zoet / versterkt
+ ['Dessert',/sauternes|tokaj|eiswein|ice ?wine|trockenbeeren|beerenauslese/,6,40,'Edelzoet'],
+ ['Dessert',/moscato|muscat|asti|late harvest|vendange tardive|spatlese|auslese/,0,6,'Zoete wijn'],
+ ['Dessert',/./,2,15,'Dessertwijn'],
+ ['Versterkt',/vintage|colheita|lbv|late bottled/,8,40,'Port/sherry met jaargang'],
+ ['Versterkt',/./,0,20,'Versterkte wijn'],
+ // --- bubbels
+ ['Mousserend',/vintage|millesime|millesimato/,5,20,'Jaargangsbubbels'],
+ ['Mousserend',/champagne/,0,6,'Champagne'],
+ ['Mousserend',/prosecco|asti|lambrusco|spumante|sekt|moscato|frizzante|cremant/,0,2,'Prosecco/frisse bubbels'],
+ ['Mousserend',/gran reserva/,3,10,'Cava Gran Reserva'],
+ ['Mousserend',/reserva|riserva/,1,5,'Cava Reserva'],
+ ['Mousserend',/cava|brut|extra dry|methode|traditionnelle/,0,3,'Bubbels'],
+ ['Mousserend',/./,0,3,'Bubbels'],
+ // --- rosé
+ ['Rosé',/./,0,2,'Rosé'],
+ // --- rood: kwaliteitsaanduiding (Spanje/Italië) eerst
+ ['Rood',/gran reserva|gran riserva|gran selezione/,6,25,'Gran Reserva'],
+ ['Rood',/rioja.*reserva|reserva.*rioja|ribera.*reserva|reserva.*ribera|navarra.*reserva|spanj.*reserva|spain.*reserva/,3,12,'Spaanse Reserva'],
+ ['Rood',/rioja.*crianza|crianza/,1,6,'Crianza'],
+ ['Rood',/rioja.*joven|joven|roble|cosecha/,0,3,'Jonge Spaanse rood'],
+ ['Rood',/barolo/,5,25,'Barolo'],
+ ['Rood',/barbaresco/,4,18,'Barbaresco'],
+ ['Rood',/amarone/,5,25,'Amarone'],
+ ['Rood',/brunello/,6,25,'Brunello'],
+ ['Rood',/rosso di montalcino/,1,7,'Rosso di Montalcino'],
+ ['Rood',/chianti classico|gran selezione/,3,15,'Chianti Classico'],
+ ['Rood',/riserva|riserve/,3,10,'Riserva'],
+ ['Rood',/reserva|reserve|gran reserve/,1,7,'Reserva (Zuid-Amerika/overig)'],
+ ['Rood',/vino nobile|montepulciano.*nobile|super ?tuscan|bolgheri|sassicaia|tignanello/,4,18,'Toscaanse topwijn'],
+ ['Rood',/ripasso/,2,8,'Ripasso'],
+ ['Rood',/nebbiolo|gattinara|ghemme|valtellina/,2,10,'Nebbiolo'],
+ ['Rood',/chianti|sangiovese|morellino/,0,5,'Chianti/Sangiovese'],
+ ['Rood',/barbera|dolcetto|montepulciano|primitivo|negroamaro|nero d.?avola|salice|lambrusco|valpolicella|bardolino|appassimento/,0,5,'Italiaanse dagelijkse rood'],
+ // --- Frankrijk
+ ['Rood',/pauillac|margaux|saint[- ]julien|saint[- ]estephe|pessac|graves|grand cru classe|premier cru classe|pomerol|saint[- ]emilion/,5,25,'Bordeaux (topregio)'],
+ ['Rood',/haut[- ]medoc|medoc|cru bourgeois/,3,14,'Médoc'],
+ ['Rood',/bordeaux/,1,8,'Bordeaux'],
+ ['Rood',/grand cru|premier cru|1er cru|romanee|chambertin|nuits|gevrey|vosne|pommard|volnay|corton|beaune|santenay/,5,20,'Bourgogne (cru)'],
+ ['Rood',/bourgogne|burgundy|cote de nuit|cote de beaune|hautes[- ]cotes|macon|givry|mercurey|rully/,2,8,'Bourgogne'],
+ ['Rood',/hermitage|cote[- ]rotie|chateauneuf|cornas/,5,22,'Noord-/Zuid-Rhône (top)'],
+ ['Rood',/crozes|saint[- ]joseph|gigondas|vacqueyras|cairanne|bandol|madiran|cahors/,3,12,'Rhône/Zuid-Frankrijk (cru)'],
+ ['Rood',/beaujolais.*(brouilly|morgon|fleurie|moulin|chiroubles|chenas|julienas|saint[- ]amour|regnie|cote de brouilly)|brouilly|morgon|fleurie|moulin-a-vent|julienas/,1,7,'Beaujolais cru'],
+ ['Rood',/beaujolais|gamay/,0,2,'Beaujolais'],
+ ['Rood',/cotes du rhone|rhone|languedoc|roussillon|pays d.?oc|vin de pays|igp|corbieres|minervois|fitou|ventoux|luberon|costieres/,0,5,'Zuid-Franse rood'],
+ ['Rood',/chinon|bourgueil|saumur|cabernet franc/,1,8,'Loire rood'],
+ // --- Spanje/Portugal overig
+ ['Rood',/priorat|montsant/,3,15,'Priorat'],
+ ['Rood',/ribera del duero|toro/,2,10,'Ribera del Duero/Toro'],
+ ['Rood',/douro|dao|bairrada|alentejo|setubal/,1,10,'Portugese rood'],
+ ['Rood',/tempranillo|tinto fino|tinta roriz|rioja|spanj|spain|la mancha|valdepenas|utiel|jumilla|yecla|monastrell|garnacha|grenache|bobal|mencia/,0,5,'Spaanse rood'],
+ // --- Nieuwe wereld + druiven
+ ['Rood',/barossa|mclaren|coonawarra|napa|sonoma|paso robles|columbia valley|walla walla|stellenbosch.*(reserve|cabernet)|hawke/,3,16,'Topregio nieuwe wereld'],
+ ['Rood',/cabernet sauvignon|cabernet/,2,10,'Cabernet Sauvignon'],
+ ['Rood',/syrah|shiraz/,1,8,'Syrah/Shiraz'],
+ ['Rood',/pinot noir|spatburgunder/,1,6,'Pinot Noir'],
+ ['Rood',/malbec/,0,6,'Malbec'],
+ ['Rood',/merlot/,1,7,'Merlot'],
+ ['Rood',/tannat|aglianico|sagrantino|xinomavro|mourvedre|petite sirah|touriga/,4,15,'Tannine-rijke druif'],
+ ['Rood',/zinfandel|carmenere|pinotage|cinsault|tempranillo|garnacha|sangiovese|montepulciano|primitivo|merlot/,0,5,'Fruitige rood'],
+ ['Rood',/./,0,4,'Rode wijn'],
+ // --- wit
+ ['Wit',/montrachet|corton[- ]charlemagne|grand cru|premier cru|1er cru|meursault|puligny|chassagne/,4,15,'Witte Bourgogne (cru)'],
+ ['Wit',/chablis/,1,8,'Chablis'],
+ ['Wit',/sauternes|barsac|vouvray.*(moelleux|demi)|coteaux du layon/,6,40,'Edelzoet'],
+ ['Wit',/vouvray|savennieres|montlouis/,2,15,'Chenin uit de Loire'],
+ ['Wit',/riesling.*(spatlese|auslese|kabinett)|spatlese|auslese|kabinett/,3,20,'Duitse Riesling (Prädikat)'],
+ ['Wit',/riesling/,1,8,'Riesling'],
+ ['Wit',/gewurztraminer|pinot gris|pinot grigio|grauburgunder|pinot blanc|weissburgunder/,0,3,'Pinot/Gewürz'],
+ ['Wit',/gruner|gruener|wachau/,1,7,'Grüner Veltliner'],
+ ['Wit',/reserva|rioja|fume|oak|barrique|hout/,1,6,'Witte wijn met houtrijping'],
+ ['Wit',/chardonnay|bourgogne blanc|macon|pouilly/,0,4,'Chardonnay'],
+ ['Wit',/sauvignon|sancerre|pouilly[- ]fume|verdejo|rueda|albarino|rias baixas|vinho verde|vermentino|picpoul|muscadet|soave|gavi|orvieto|trebbiano|garganega|grillo|fiano|greco|falanghina|verdicchio|torrontes|viognier|chenin|colombard|muscat|moscato|prosecco|pinot|pecorino/,0,3,'Frisse witte wijn'],
+ ['Wit',/./,0,3,'Witte wijn'],
+ ['Rosé',/./,0,2,'Rosé'],
+];
+function drinkProfiel(w){
+  const h=dFold([w.naam,w.appellatie,w.streek,w.land,(w.druiven||[]).join(' '),w.producent].join(' | '));
+  const k=w.kleur||'';
+  for(const [kl,rx,van,tot,label] of DRINK_REGELS){if(kl&&kl!==k)continue;if(rx.test(h))return{van,tot,label}}
+  return null;
+}
 function drinkAdvies(w){
-  const now=new Date(),koop=w.gekochtOp?new Date(w.gekochtOp):null,k=w.kleur||'',p=parseFloat(w.prijs)||0;
-  const plus=(d,j)=>{const x=new Date(d||now);x.setFullYear(x.getFullYear()+j);return x};
-  let start=parseInt(w.drinkVan)?new Date(parseInt(w.drinkVan),0,1):null,eind=null,bron='ai';
-  if(parseInt(w.drinkTot))eind=new Date(parseInt(w.drinkTot),11,31);
-  else{bron='regel';const n=k==='Rosé'?1:(k==='Wit'||k==='Mousserend')?2:(p&&p<10)?3:0;
-    if(n)eind=plus(koop,n);else if(parseInt(w.jaargang))eind=new Date(parseInt(w.jaargang)+6,11,31);else eind=plus(koop,5)}
-  const dag=864e5,rest=(eind-now)/dag;
+  const now=new Date(),mnd=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
+  const dag=864e5;let start=null,eind=null,bron='regel',reden='';
+  const hand=w.drinkHand&&(parseInt(w.drinkVan)||parseInt(w.drinkTot));
+  if(hand){bron='hand';reden='door jou ingevuld';
+    if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);if(parseInt(w.drinkTot))eind=new Date(parseInt(w.drinkTot),11,31);
+    if(!eind)eind=new Date(now.getFullYear()+3,11,31)}
+  else{
+    const pr=drinkProfiel(w),p=parseFloat(String(w.prijs||'').replace(',','.'))||0;
+    const jr=parseInt(w.jaargang)||0,koop=w.gekochtOp?new Date(w.gekochtOp):null;
+    const basis=jr||((koop?koop.getFullYear():now.getFullYear())-1);
+    if(pr){
+      const f=!p?1:p<6?.6:p<10?.8:p>=40?1.5:p>=20?1.25:1;
+      const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*2)/2);
+      start=van>0?new Date(basis+van,0,1):null;eind=new Date(Math.floor(basis+tot),Math.round((tot%1)*12)>0?Math.min(11,Math.round((tot%1)*12)):11,28);
+      reden=pr.label+(p&&f!==1?(f<1?', voordeligere wijn dus korter':', topkwaliteit dus langer'):'');
+      if(!jr)reden+=' (jaargang onbekend, geschat)';
+    }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen'}
+    else{eind=new Date(basis+3,11,31);reden='algemene vuistregel'}
+  }
+  const rest=(eind-now)/dag;
   const kleur=(start&&now<start)||(!start&&rest>730)?'groen':rest<90?'rood':'geel';
-  const mnd=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
   const tekst=kleur==='groen'?(start&&now<start?`Mag nog liggen, op dronk vanaf ${start.getFullYear()}`:`Mag nog liggen, drink vóór ${mnd(eind)}`)
     :kleur==='rood'?(rest<0?'Nu opdrinken (over datum)':`Nu opdrinken, vóór ${mnd(eind)}`):`Op dronk, drink vóór ${mnd(eind)}`;
-  return {kleur,tekst,eind,bron}}
+  return {kleur,tekst,eind,start,bron,reden}}
 const DOT={groen:'#3f9b4f',geel:'#e0a526',rood:'#c62f3b'};
 function line(w){
   const sub=[w.producent,w.jaargang].filter(Boolean).join(' · ');
@@ -616,7 +715,8 @@ $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" mi
 function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
 function drinkHint(){const el=$('#drinkHint');if(!el)return;const w=collect();
   if(w.status!=='kelder'){el.textContent='';return}const a=drinkAdvies(w);
-  el.innerHTML=`<b style="color:${DOT[a.kleur]}">●</b> ${esc(a.tekst)}${a.bron==='regel'?' (vuistregel op basis van soort, prijs en aankoopdatum)':''}`}
+  el.innerHTML=`<b style="color:${DOT[a.kleur]}">●</b> ${esc(a.tekst)}${a.reden?`<br><small>${esc(a.reden)}</small>`:''}`;
+  if(a.bron!=='hand'){const y=d=>d?d.getFullYear():'';$('#fFrom').placeholder=a.start?String(y(a.start)):'';$('#fTo').placeholder=String(y(a.eind))}}
 $('#form').addEventListener('input',drinkHint);$('#form').addEventListener('change',drinkHint);
 (()=>{const btn=$('#fGrade'),pop=$('#starPop');let open=false,drag=false,x0=0,val=0;
 const calc=x=>{const r=$('#spStars').getBoundingClientRect();return Math.max(1,Math.min(10,Math.ceil((x-r.left)/r.width*10)))};
@@ -648,6 +748,7 @@ function resetAdd(){$('#known').style.display='none';$('#wiz').style.display='no
 function fill(w,title){
   cur={...w};cur.status=cur.status||'gedronken';
   for(const k in F)$(F[k]).value=w[k]??'';
+  if(!w.drinkHand){$('#fFrom').value='';$('#fTo').value=''}
   $('#fGrapes').value=(w.druiven||[]).join(', ');
   winkelOpts(w.winkel);
   $('#fAlc').value=w.alcohol?String(w.alcohol).replace('.',','):(editId?'':'12,5');
@@ -691,6 +792,7 @@ function collect(){
   for(const k in F)w[k]=$(F[k]).value.trim();
   if(w.winkel==='Anders'&&$('#fWhereTxt').value.trim())w.winkel=$('#fWhereTxt').value.trim();
   ['jaargang','drinkVan','drinkTot','flessen'].forEach(k=>w[k]=w[k]?parseInt(w[k])||'':'');
+  if(w.drinkVan||w.drinkTot)w.drinkHand=true;else{w.drinkHand=false;w.drinkVan=cur.drinkVan||'';w.drinkTot=cur.drinkTot||''}
   ['alcohol','prijs'].forEach(k=>w[k]=w[k]?parseFloat(String(w[k]).replace(',','.'))||'':'');
   w.druiven=$('#fGrapes').value.split(',').map(s=>s.trim()).filter(Boolean);
   w.profiel={};PROF.forEach(([k])=>{const v=+$('#p-'+k).value;if(v)w.profiel[k]=v});

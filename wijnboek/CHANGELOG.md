@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.27.0
+- Drinkadvies volledig vernieuwd: het venster komt nu uit wijnregels per soort, druif, streek en kwaliteitsaanduiding (Reserva, Gran Reserva, Crianza, Riserva, Grand Cru, Barolo, Rioja, Bordeaux, Champagne, enzovoort), geteld vanaf de oogst. Prijs past het alleen nog bij (goedkoper = korter, topkwaliteit = langer).
+- Je kunt zelf "Drinken vanaf/tot" invullen; dat gaat altijd voor. Leeg laten = de regels beslissen. Bij elke wijn staat erbij waarom.
+- De oude AI-schatting bij het scannen wordt alleen nog gebruikt als er geen regel past.
+
 ## 1.26.1
 - "Aan de beurt" is nu een rood zandlopertje met aantal in de blauwe balk (naast je profiel). Tik erop voor de lijst en kies een wijn om te openen. Alleen wijnen die echt tegen het einde lopen (minder dan 90 dagen of over datum) tellen mee; het grote kader in de lijst is weg.
 
