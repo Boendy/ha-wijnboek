@@ -140,6 +140,7 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .log{font-size:16px;border-bottom:1px solid var(--line);padding:10px 0}.log time{color:var(--mute);display:block;font-size:14px}
 .spin{width:28px;height:28px;border:4px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.kel .sum{color:var(--mute);margin:0 0 6px}.kel h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:17px}.kel h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}.wine.krow{display:block;padding:10px 12px;margin:0 0 8px;border-radius:14px}.krow b{display:block;font-size:16px}.krow small{display:block;color:var(--mute);font-size:14px;line-height:1.35}.krow .jr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.krow .jr span{border:2px solid var(--wine);color:var(--wine);border-radius:999px;padding:1px 9px;font-weight:700;font-size:14px}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media(max-width:420px){h1{font-size:30px}.bar{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3em}}
 
@@ -606,6 +607,17 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   const id=await pick(l.length===1?'Deze wijn loopt tegen het einde. Drink hem eerst.':`Deze ${l.length} wijnen lopen tegen het einde. Drink ze eerst.`,
     l.map(x=>({label:`${x.w.naam||'Naamloos'}${x.w.jaargang?' '+x.w.jaargang:''} · ${x.da.eind<new Date()?'over datum':'vóór '+mndNaam(x.da.eind)}`,val:x.w.id})));
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
+/* ---------- In huis = kelderoverzicht, gegroepeerd op wanneer drinken ---------- */
+function kelderView(ws){
+  const ks=ws.map(w=>({w,a:drinkAdvies(w)})).sort((x,y)=>+x.a.eind-+y.a.eind);
+  const fl=ks.reduce((s,x)=>s+(parseInt(x.w.flessen)||0),0),nu=ks.filter(x=>x.a.kleur==='rood').length;
+  const row=x=>{const vr=x.w.voorraad&&typeof x.w.voorraad==='object'?x.w.voorraad:{};const js=Object.keys(vr).filter(j=>+vr[j]>0).sort();
+    const chips=js.length?js.map(j=>`<span>${esc(j==='0'||j===''?'?':j)} ×${esc(vr[j])}</span>`).join(''):(parseInt(x.w.flessen)?`<span>${x.w.jaargang?esc(x.w.jaargang)+' ':''}×${esc(x.w.flessen)}</span>`:'');
+    return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}"><div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.a.tekst.replace(/^(Nu opdrinken|Op dronk|Mag nog liggen), /,'').replace(/^Nu opdrinken \(over datum\)$/,'Over datum')))} · ${esc(x.a.reden)}</small>${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
+  const grp=[['rood','Nu drinken'],['geel','Op dronk'],['groen','Mag nog liggen']];
+  return `<div class="kel"><p class="sum">${fl} fles${fl===1?'':'sen'} · ${ks.length} wijn${ks.length===1?'':'en'}${nu?` · ${nu} nu drinken`:''}</p>`+
+    grp.map(([k,t])=>{const l=ks.filter(x=>x.a.kleur===k);return l.length?`<h3><i style="background:${DOT[k]}"></i>${t} (${l.length})</h3>`+l.map(row).join(''):''}).join('')+'</div>';
+}
 function renderList(){
   dueBtn();
   const q=fold($('#q').value.trim());
@@ -618,6 +630,7 @@ function renderList(){
     ws.sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||(x[2]<y[2]?-1:x[2]>y[2]?1:0)})}
   showActive(true);
   document.querySelectorAll('#statChips [data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===(st||'')));
+  if(st==='kelder'&&ws.length){$('#list').innerHTML=kelderView(ws);return}
   $('#list').innerHTML=(ws.length?ws.map(line).join(''):`<div class="empty"><p>${wines.some(w=>!w.verwijderd)?'Geen wijnen gevonden.':'Nog geen wijnen. Tik op <b>Toevoegen</b> om je eerste fles vast te leggen.'}</p></div>`);
 }
 $('#q').addEventListener('input',renderList);

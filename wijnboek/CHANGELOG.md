@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.28.0
+- "In huis" is nu je wijnkelder: alles wat je in huis hebt, gegroepeerd in Nu drinken, Op dronk en Mag nog liggen, met de reden en het aantal flessen per jaargang. Zoeken en filters werken hier ook. Tik op een wijn om hem te openen.
+
 ## 1.27.0
 - Drinkadvies volledig vernieuwd: het venster komt nu uit wijnregels per soort, druif, streek en kwaliteitsaanduiding (Reserva, Gran Reserva, Crianza, Riserva, Grand Cru, Barolo, Rioja, Bordeaux, Champagne, enzovoort), geteld vanaf de oogst. Prijs past het alleen nog bij (goedkoper = korter, topkwaliteit = langer).
 - Je kunt zelf "Drinken vanaf/tot" invullen; dat gaat altijd voor. Leeg laten = de regels beslissen. Bij elke wijn staat erbij waarom.
