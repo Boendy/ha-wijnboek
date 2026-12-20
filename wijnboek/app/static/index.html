@@ -148,6 +148,8 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .wk .res b{font-size:17px}.wk .res .pr{font-weight:800;text-align:right;white-space:nowrap}.wk .res small{display:block;color:var(--mute);line-height:1.35}
 .wk .res .kies{min-height:34px;padding:2px 14px;font-size:15px;border-radius:999px;justify-self:end;align-self:start}.wk .m{display:inline-block;margin:4px 0 2px;border-radius:999px;padding:2px 10px;font-weight:800;font-size:14px;color:#fff}
 .wk .more{grid-column:1/-1;display:none;color:var(--mute);font-size:15px;line-height:1.4;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.wk .res.open .more{display:block}.wk .tag{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0872E8;margin:12px 0 6px}
+header .helpB{flex:none;width:40px!important;height:40px!important;min-height:0;padding:0;border-radius:50%!important;background:transparent;border:2px solid rgba(255,255,255,.75);color:#fff;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;position:relative}header .helpB b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#c62f3b;color:#fff;font-size:13px;line-height:20px;text-align:center;padding:0 4px;display:none}
+.hlp h3{margin:14px 0 6px;font-size:18px}.hlp ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}.hlp li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.3}.hlp li i{font-style:normal;flex:none;width:24px;text-align:center}.hlp .nw{background:rgba(198,47,59,.08);border-radius:10px;padding:8px 10px}.hlp .nw em{font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#c62f3b;border-radius:6px;padding:1px 6px;margin-left:6px}.hlp small{opacity:.7;display:block}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media(max-width:420px){h1{font-size:30px}.bar{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3em}}
 
@@ -271,7 +273,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 </style>
 </head>
 <body>
-<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Kurk</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="dueB" id="btnDue" aria-label="Wijnen die je nu moet drinken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg><b id="dueN">0</b></button><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
+<header><img src="logo.png" alt=""><div style="flex:1;min-width:0"><h1>Kurk</h1><p id="sub">Ontdek wat jij lekker vindt</p></div><button class="dueB" id="btnDue" aria-label="Wijnen die je nu moet drinken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg><b id="dueN">0</b></button><button class="helpB" id="btnHelp" aria-label="Wat kan Kurk en wat is nieuw">?<b id="helpN"></b></button><button class="me" id="btnMe" aria-label="Mijn profiel"><span id="meIni">?</span></button></header>
 <main>
 <div id="status" class="note" style="display:none"></div>
 
@@ -423,6 +425,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 <div class="modal" id="infoSheet"><div class="card"><h3 id="infoTitle" style="margin-top:0"></h3><p id="infoText" style="white-space:pre-wrap"></p><p class="hint">Deze uitleg is automatisch opgezocht.</p><button class="sec wide" id="infoClose">Sluiten</button></div></div>
 <div class="modal" id="photoBig"><img id="pbImg" alt="Etiket" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain"></div>
 <div class="modal" id="photoSheet"><div class="card"><p style="font-size:19px;margin-top:0;font-weight:800">Foto</p><div style="display:grid;gap:10px"><button id="psBig">Foto groot bekijken</button><button class="sec" id="psNew">Andere foto maken of kiezen</button><button class="warn" id="psDel">Foto weghalen</button><button class="sec" id="psNo">Annuleren</button></div></div></div>
+<div class="modal" id="helpM"><div class="card hlp" style="max-height:100%;overflow:auto"><div id="helpBox"></div><button class="wide" id="helpOk" style="margin-top:14px">Sluiten</button></div></div>
 <div class="modal" id="pickM"><div class="card"><p id="pText" style="font-size:19px;margin-top:0"></p><div id="pOpts" style="display:grid;gap:8px"></div><button class="sec wide" id="pNo" style="margin-top:10px">Annuleren</button></div></div>
 <div class="modal" id="modal"><div class="card"><p id="mText" style="font-size:19px;margin-top:0"></p><div class="row"><button id="mYes">Ja</button><button class="sec" id="mNo">Nee</button></div></div></div>
 <div class="toast" id="toast"></div>
@@ -619,6 +622,21 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   const id=await pick(l.length===1?'Deze wijn loopt tegen het einde. Drink hem eerst.':`Deze ${l.length} wijnen lopen tegen het einde. Drink ze eerst.`,
     l.map(x=>({label:`${x.w.naam||'Naamloos'}${x.w.jaargang?' '+x.w.jaargang:''} · ${x.da.eind<new Date()?'over datum':'vóór '+mndNaam(x.da.eind)}`,val:x.w.id})));
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
+/* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
+const NIEUWS=[
+ {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Onder Smaak. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
+ {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: nu drinken, op dronk of mag nog liggen.'},
+ {id:1,d:'19 dec',i:'⏳',t:'Zandloper bovenin',x:'Rood getal = wijnen die je snel moet drinken. Tik erop voor de lijst.'}];
+const KAN=[['📷','Scan een etiket, Kurk vult de wijn in'],['🍷','Hou bij wat je geproefd hebt, in huis hebt of wilt proberen'],['★','Geef sterren, onder Smaak leert Kurk wat jij lekker vindt'],['⏳','Kurk zegt wanneer je een fles moet drinken'],['🥂','Zie wat vrienden aanraden']];
+function helpBtn(){const n=NIEUWS.filter(x=>x.id>(+meta.nieuwGezien||0)).length,b=$('#helpN');b.textContent=n;b.style.display=n?'block':'none'}
+$('#btnHelp').onclick=()=>{const g=+meta.nieuwGezien||0;
+  $('#helpBox').innerHTML=`<h3 style="margin-top:0">Wat is nieuw</h3><ul>${NIEUWS.map(x=>`<li class="${x.id>g?'nw':''}"><i>${x.i}</i><div><b>${esc(x.t)}</b>${x.id>g?'<em>Nieuw</em>':''}<small>${esc(x.x)}</small></div></li>`).join('')}</ul>
+  <h3>Wat kan Kurk</h3><ul>${KAN.map(k=>`<li><i>${k[0]}</i><div>${esc(k[1])}</div></li>`).join('')}</ul>`;
+  $('#helpM').style.display='flex';
+  const top=Math.max(...NIEUWS.map(x=>x.id));
+  if(top>g){meta.nieuwGezien=top;helpBtn();api('me',{method:'POST',body:{meta:{nieuwGezien:top}}}).catch(()=>{})}};
+$('#helpOk').onclick=()=>{$('#helpM').style.display='none'};
+$('#helpM').onclick=e=>{if(e.target.id==='helpM')$('#helpM').style.display='none'};
 /* ---------- In huis = kelderoverzicht, gegroepeerd op wanneer drinken ---------- */
 function kelderView(ws){
   const ks=ws.map(w=>({w,a:drinkAdvies(w)})).sort((x,y)=>+x.a.eind-+y.a.eind);
@@ -1063,7 +1081,7 @@ async function reload(){
     const [w,l,me]=await Promise.all([api('wines'),api('log'),api('me')]);
     wines=w;logs=l;meta=me.meta||{};profileName=me.naam||'';ai=me.ai;eigenaar=!!me.eigenaar;$('#logoutBox').style.display=me.uitloggen?'block':'none';
     if(!loaded){loaded=true;status('');if(!profileName)askName()}
-    render();
+    render();helpBtn();
   }catch(e){status(e.code===401?'Je bent niet ingelogd. Open de app via het adres dat je hebt gekregen en log in met je e-mailadres.':'Kurk kon niet worden geladen. Heb je internet? Probeer het zo opnieuw.')}
 }
 async function loadTops(){try{tops=await api('tops')}catch{tops=[]}}

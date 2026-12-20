@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.31.0
+- Vraagteken bovenin: kort wat Kurk kan en wat er nieuw is. Een rood getal laat zien hoeveel nieuwe dingen je nog niet hebt gezien.
+
 ## 1.30.0
 - In huis: klein fotootje in elke kelderregel; tik op de foto opent hem groot.
 - Wijnkaart scannen (onder Smaak): foto van de kaart, kies 'wat ik lekker vind' of 'iets nieuws' en eventueel een soort. Kurk geeft 3 keuzes met prijs en match. Tik voor meer info, 'Kies' bewaart de wijn als gedronken. De kaart wordt bewaard voor later.
