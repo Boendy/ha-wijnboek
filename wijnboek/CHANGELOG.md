@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.29.0
+- Na "Fles geopend" (als er nog flessen over zijn) vraagt Kurk hoe de fles was: nog te jong, precies goed of over z'n top. Je oordeel past het drinkmoment van je overige flessen aan: te jong = mag nog minstens 2 jaar liggen, over z'n top = binnen 2 maanden opdrinken (verschijnt in de zandloper), precies goed = nu op dronk. Overslaan kan altijd.
+
 ## 1.28.0
 - "In huis" is nu je wijnkelder: alles wat je in huis hebt, gegroepeerd in Nu drinken, Op dronk en Mag nog liggen, met de reden en het aantal flessen per jaargang. Zoeken en filters werken hier ook. Tik op een wijn om hem te openen.
 

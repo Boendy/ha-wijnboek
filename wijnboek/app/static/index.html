@@ -577,6 +577,10 @@ function drinkAdvies(w){
     }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen'}
     else{eind=new Date(basis+3,11,31);reden='algemene vuistregel'}
   }
+  if(bron!=='hand'&&w.rijp&&w.rijp.d){const d=new Date(w.rijp.d),y=d.getFullYear();
+    if(w.rijp.o==='jong'){const s2=new Date(y+2,0,1);if(!start||start<s2)start=s2;const e2=new Date(y+5,11,31);if(eind<e2)eind=e2;reden+=' · jij vond hem nog te jong'}
+    else if(w.rijp.o==='over'){const e2=new Date(+d+60*dag);if(eind>e2)eind=e2;start=null;reden+=' · jij vond hem over z\u2019n top'}
+    else if(w.rijp.o==='goed'){if(start&&start>d)start=null;const e2=new Date(y+1,11,31);if(eind<e2)eind=e2;reden+=' · jij vond hem precies goed'}}
   const rest=(eind-now)/dag;
   const kleur=(start&&now<start)||(!start&&rest>730)?'groen':rest<90?'rood':'geel';
   const tekst=kleur==='groen'?(start&&now<start?`Mag nog liggen, op dronk vanaf ${start.getFullYear()}`:`Mag nog liggen, drink vóór ${mnd(eind)}`)
@@ -855,6 +859,7 @@ function renderLiveExtra(){
     const ks=sortJ(cur.voorraad||{});
     if(cur.status==='kelder'&&ks.length>1){const vv=cur.voorraad;const k=await pick('Welke jaargang heb je geopend?',ks.map(j=>({label:`${j||'Zonder jaargang'} (${vv[j]} fles${vv[j]===1?'':'sen'})`,val:j})));if(k===null)return;arch();cur.voorraad={...cur.voorraad};cur.voorraad[k]--;if(!cur.voorraad[k])delete cur.voorraad[k];
       const tot=sumV(cur.voorraad);$('#fBottles').value=tot;cur.geproefd=true;cur.geproefdOp=today();renderVr();await autosave(true);renderLiveExtra();
+      if(tot>0)await rijpVraag();
       $('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'});toast(`Fles ${k||'zonder jaargang'} geopend. Nog ${tot} over. Geef sterren!`,4500);return}
     arch();const n=parseInt($('#fBottles').value)||0;let st='gedronken',fl='';
     if(cur.status==='kelder'&&n!==1){
@@ -863,10 +868,19 @@ function renderLiveExtra(){
     }
     cur.status=st;cur.geproefdOp=today();$('#fBottles').value=fl;setSeg('#fStatus',st);noteLbl();
     await autosave(true);renderLiveExtra();
+    if(st==='kelder')await rijpVraag();
     $('#tasteBox').scrollIntoView({behavior:'smooth',block:'center'});toast('Geef sterren en schrijf wat je ervan vond');
   };
   $('#dDel').onclick=async()=>{await autosave(true);if(await ask(`"${cur.naam}" naar de prullenbak verplaatsen? Je kunt hem later terugzetten.`)){live=false;if(await act('wines/'+cur.id+'/trash','POST','In de prullenbak gezet'))leaveLive()}};
 }
+/* Na openen: hoe was de rijping? Past het drinkmoment van de overige flessen aan. */
+async function rijpVraag(){
+  $('#pNo').textContent='Sla over';
+  const o=await pick('Hoe was deze fles qua rijping? Dan past Kurk het drinkmoment van je andere flessen aan.',
+    [{label:'Nog te jong (mag langer liggen)',val:'jong'},{label:'Precies goed',val:'goed'},{label:'Over z\u2019n top (snel opdrinken)',val:'over'}]);
+  $('#pNo').textContent='Annuleren';
+  if(!o)return;cur.rijp={o,d:today()};await autosave(true);renderLiveExtra();drinkHint();
+  toast(o==='jong'?'Genoteerd: je andere flessen mogen nog liggen.':o==='over'?'Genoteerd: je andere flessen staan nu bij "Nu drinken".':'Genoteerd: precies op dronk.',4500)}
 function openLive(w){
   editId=w.id;detailId=w.id;live=true;$('#form').classList.add('live');
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-toevoegen'));
