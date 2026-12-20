@@ -140,7 +140,14 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .log{font-size:16px;border-bottom:1px solid var(--line);padding:10px 0}.log time{color:var(--mute);display:block;font-size:14px}
 .spin{width:28px;height:28px;border:4px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-.kel .sum{color:var(--mute);margin:0 0 6px}.kel h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:17px}.kel h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}.wine.krow{display:block;padding:10px 12px;margin:0 0 8px;border-radius:14px}.krow b{display:block;font-size:16px}.krow small{display:block;color:var(--mute);font-size:14px;line-height:1.35}.krow .jr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.krow .jr span{border:2px solid var(--wine);color:var(--wine);border-radius:999px;padding:1px 9px;font-weight:700;font-size:14px}
+.kel .sum{color:var(--mute);margin:0 0 6px}.kel h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:17px}.kel h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}.wine.krow{display:grid!important;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;margin:0 0 8px;border-radius:14px}.krow b{display:block;font-size:16px}.krow .kft{width:52px;height:68px;padding:0;min-height:0;border:0;border-radius:8px;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.krow .kft img{width:100%;height:100%;object-fit:cover;display:block}.krow small{display:block;color:var(--mute);font-size:14px;line-height:1.35}.krow .jr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.krow .jr span{border:2px solid var(--wine);color:var(--wine);border-radius:999px;padding:1px 9px;font-weight:700;font-size:14px}
+.wk .q{font-weight:800;font-size:17px;margin:12px 0 8px}.wk .opt{display:flex;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)!important;font-size:17px;font-weight:800;min-height:0}
+.wk .opt[aria-pressed=true]{border-color:#0872E8;box-shadow:0 0 0 2px #0872E8 inset}.wk .ch{display:flex;gap:8px;flex-wrap:wrap}.wk .ch button{min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}.wk .ch button[aria-pressed=true]{border-color:#0872E8;color:#0872E8}
+.wk .thumbK{width:100%;max-height:160px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block}
+.wk .res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;cursor:pointer}
+.wk .res b{font-size:17px}.wk .res .pr{font-weight:800;text-align:right;white-space:nowrap}.wk .res small{display:block;color:var(--mute);line-height:1.35}
+.wk .res .kies{min-height:34px;padding:2px 14px;font-size:15px;border-radius:999px;justify-self:end;align-self:start}.wk .m{display:inline-block;margin:4px 0 2px;border-radius:999px;padding:2px 10px;font-weight:800;font-size:14px;color:#fff}
+.wk .more{grid-column:1/-1;display:none;color:var(--mute);font-size:15px;line-height:1.4;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.wk .res.open .more{display:block}.wk .tag{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0872E8;margin:12px 0 6px}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 @media(max-width:420px){h1{font-size:30px}.bar{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 3em}}
 
@@ -359,6 +366,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 
 <section class="view" id="v-smaak">
   <h2>Jouw smaak</h2>
+  <div class="card" id="wkCard"><h3 style="margin-top:0">Wijnkaart scannen</h3><div id="wkBox"></div><input id="wkFile" type="file" accept="image/*" capture="environment" hidden></div>
   <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het Kurk</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Je kunt dit 2 keer per dag vragen.</p><div id="zUit"></div></div>
   <div id="taste"></div>
 </section>
@@ -571,7 +579,7 @@ function drinkAdvies(w){
     if(pr){
       const f=!p?1:p<6?.6:p<10?.8:p>=40?1.5:p>=20?1.25:1;
       const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*2)/2);
-      start=van>0?new Date(basis+van,0,1):null;eind=new Date(Math.floor(basis+tot),Math.round((tot%1)*12)>0?Math.min(11,Math.round((tot%1)*12)):11,28);
+      start=van>0?new Date(basis+van,0,1):null;eind=new Date(basis+Math.floor(tot),11+Math.round((tot%1)*12),28);
       reden=pr.label+(p&&f!==1?(f<1?', voordeligere wijn dus korter':', topkwaliteit dus langer'):'');
       if(!jr)reden+=' (jaargang onbekend, geschat)';
     }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen'}
@@ -617,7 +625,8 @@ function kelderView(ws){
   const fl=ks.reduce((s,x)=>s+(parseInt(x.w.flessen)||0),0),nu=ks.filter(x=>x.a.kleur==='rood').length;
   const row=x=>{const vr=x.w.voorraad&&typeof x.w.voorraad==='object'?x.w.voorraad:{};const js=Object.keys(vr).filter(j=>+vr[j]>0).sort();
     const chips=js.length?js.map(j=>`<span>${esc(j==='0'||j===''?'?':j)} ×${esc(vr[j])}</span>`).join(''):(parseInt(x.w.flessen)?`<span>${x.w.jaargang?esc(x.w.jaargang)+' ':''}×${esc(x.w.flessen)}</span>`:'');
-    return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}"><div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.a.tekst.replace(/^(Nu opdrinken|Op dronk|Mag nog liggen), /,'').replace(/^Nu opdrinken \(over datum\)$/,'Over datum')))} · ${esc(x.a.reden)}</small>${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
+    const ft=x.w.foto?`<button type="button" class="kft" data-big="${esc(x.w.foto)}" aria-label="Foto groot bekijken"><img src="${esc(x.w.foto)}" alt=""></button>`:`<span class="kft ph">${esc((x.w.naam||'?')[0].toUpperCase())}</span>`;
+    return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}">${ft}<div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.a.tekst.replace(/^(Nu opdrinken|Op dronk|Mag nog liggen), /,'').replace(/^Nu opdrinken \(over datum\)$/,'Over datum')))} · ${esc(x.a.reden)}</small>${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
   const grp=[['rood','Nu drinken'],['geel','Op dronk'],['groen','Mag nog liggen']];
   return `<div class="kel"><p class="sum">${fl} fles${fl===1?'':'sen'} · ${ks.length} wijn${ks.length===1?'':'en'}${nu?` · ${nu} nu drinken`:''}</p>`+
     grp.map(([k,t])=>{const l=ks.filter(x=>x.a.kleur===k);return l.length?`<h3><i style="background:${DOT[k]}"></i>${t} (${l.length})</h3>`+l.map(row).join(''):''}).join('')+'</div>';
@@ -792,6 +801,7 @@ $('#photoTap').onclick=()=>sheet(true);
 $('#psNo').onclick=()=>sheet(false);
 $('#psBig').onclick=()=>{sheet(false);$('#pbImg').src=cur.foto||'';$('#photoBig').style.display='flex'};
 $('#photoBig').onclick=()=>$('#photoBig').style.display='none';
+$('#list').addEventListener('click',e=>{const t=e.target.closest('[data-big]');if(!t)return;e.stopPropagation();e.preventDefault();$('#pbImg').src=t.dataset.big;$('#photoBig').style.display='flex'},true);
 $('#psNew').onclick=()=>{sheet(false);$('#file2').click()};
 $('#psDel').onclick=()=>{sheet(false);delete cur.foto;showPhoto();autosave(true)};
 $('#photoSheet').onclick=e=>{if(e.target.id==='photoSheet')sheet(false)};
@@ -1363,6 +1373,46 @@ route();
 status('Kurk wordt geladen…');
 reload();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loaded)reload()});
+/* ---------- Wijnkaart scannen (restaurant) ---------- */
+const wk={img:null,zin:'lekker',soort:'',plek:'',res:null,busy:false};
+function renderWk(){
+  const box=$('#wkBox');box.className='wk';
+  if(wk.busy){box.innerHTML=`<p style="display:flex;gap:10px;align-items:center;margin:0"><span class="spin" style="border-color:var(--line);border-top-color:var(--wine)"></span><b>Kurk leest de kaart…</b></p>`;return}
+  if(wk.res){const r=wk.res,DOTC={match:'#3f9b4f',nieuw:'#e0a526'};
+    const card=(k,idx)=>{const w=r.kaart[k.i]||{};const pr=w.prijs?`€${String(w.prijs).replace('.',',')}${w.glas?' p/gl':''}`:'';
+      const info=[[w.producent,w.jaargang].filter(Boolean).join(' · '),(w.druiven||[]).join(', '),[w.streek,w.land].filter(Boolean).join(', '),w.kleur].filter(Boolean);
+      return `<div class="res" data-k="${idx}"><div><b>${esc(w.naam)}</b><br><span class="m" style="background:${k.nieuw?DOTC.nieuw:DOTC.match}">${k.nieuw?'Ontdekken':esc(Math.round(+k.match||0))+'% match'}</span><small>${esc(k.waarom||'')}</small></div><div style="display:grid;gap:6px;justify-items:end"><span class="pr">${esc(pr)}</span><button type="button" class="kies" data-kies="${idx}">Kies</button></div><div class="more">${info.map(esc).join('<br>')||'Geen extra informatie op de kaart.'}</div></div>`};
+    const ks=r.keuzes||[],pas=ks.filter(k=>!k.nieuw),nw=ks.filter(k=>k.nieuw);
+    box.innerHTML=`<p class="hint" style="margin-top:0">${esc(r.kaart.length)} wijnen gelezen${r.plek?' · '+esc(r.plek):''}</p>`+
+      (ks.length?pas.map(k=>card(k,ks.indexOf(k))).join('')+(nw.length?`<div class="tag">✨ Iets nieuws</div>`+nw.map(k=>card(k,ks.indexOf(k))).join(''):''):'<p>Geen passende wijn gevonden op deze kaart.</p>')+
+      `<button type="button" class="sec wide" id="wkNew" style="margin-top:6px">Nieuwe kaart scannen</button>`;return}
+  if(wk.img){
+    const opt=(v,t)=>`<button type="button" class="opt" data-zin="${v}" aria-pressed="${wk.zin===v}">${t}</button>`;
+    const ch=[['','Alles'],['Rood','Rood'],['Wit','Wit'],['Rosé','Rosé'],['Mousserend','Bubbels']];
+    box.innerHTML=`<img class="thumbK" src="${wk.img}" alt="Foto van de wijnkaart"><div class="q">Waar heb je zin in?</div>${opt('lekker','🍷 Wat ik lekker vind')}${opt('nieuw','✨ Iets nieuws')}
+      <div class="q">Soort</div><div class="ch">${ch.map(([v,t])=>`<button type="button" data-soort="${v}" aria-pressed="${wk.soort===v}">${t}</button>`).join('')}</div>
+      <label for="wkPlek">Restaurant (mag leeg)</label><input id="wkPlek" maxlength="80" autocomplete="off" value="${esc(wk.plek)}">
+      <div class="row" style="margin-top:12px"><button type="button" class="sec" id="wkCancel">Annuleren</button><button type="button" id="wkGo">Kies voor mij</button></div>`;return}
+  box.innerHTML=`<button type="button" class="wide" id="wkBtn">📷 Foto van de wijnkaart</button>`;
+}
+$('#wkBox').addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('#wkBtn')||t.closest('#wkNew')){wk.res=null;wk.img=null;$('#wkFile').click();return}
+  if(t.closest('#wkCancel')){wk.img=null;renderWk();return}
+  const z=t.closest('[data-zin]');if(z){wk.zin=z.dataset.zin;renderWk();return}
+  const so=t.closest('[data-soort]');if(so){wk.plek=$('#wkPlek').value;wk.soort=so.dataset.soort;renderWk();return}
+  if(t.closest('#wkGo')){wk.plek=$('#wkPlek').value.trim();wk.busy=true;renderWk();
+    try{wk.res=await api('wijnkaart',{method:'POST',body:{image:wk.img,zin:wk.zin,soort:wk.soort,plek:wk.plek}})}catch(err){toast(err.message||'Lezen lukte niet',6000)}
+    wk.busy=false;renderWk();return}
+  const kb=t.closest('[data-kies]');if(kb){const k=wk.res.keuzes[+kb.dataset.kies],w=wk.res.kaart[k.i]||{};
+    const plek=wk.res.plek;const nw={id:newId(),naam:w.naam||'',producent:w.producent||'',jaargang:parseInt(w.jaargang)||'',kleur:w.kleur||'',druiven:Array.isArray(w.druiven)?w.druiven:[],
+      streek:w.streek||'',land:w.land||'',status:'gedronken',geproefdOp:today(),kaart:{id:wk.res.id,plek,prijs:w.prijs||null,glas:!!w.glas},
+      notitie:plek?`Gedronken bij ${plek}`:''};
+    const saved=await save(nw,'gekozen van wijnkaart');if(saved){const x=wines.find(v=>v.id===nw.id);if(x){openLive(x);toast('Bewaard. Geef sterren als je hem geproefd hebt.',5000)}}return}
+  const rc=t.closest('.res');if(rc)rc.classList.toggle('open');
+});
+$('#wkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk()}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
+renderWk();
 }
 </script>
 </body>

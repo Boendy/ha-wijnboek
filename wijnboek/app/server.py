@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, 
   name TEXT, wine_id TEXT, before TEXT);
 CREATE TABLE IF NOT EXISTS profiles(user TEXT PRIMARY KEY, name TEXT, meta TEXT);
 CREATE TABLE IF NOT EXISTS aanmeldingen(id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, naam TEXT, bericht TEXT, t INTEGER, status TEXT DEFAULT 'nieuw');
+CREATE TABLE IF NOT EXISTS wijnkaarten(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, t INTEGER, plek TEXT, foto TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, name TEXT, t INTEGER, text TEXT, done INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS log_user ON log(user, t);
 """
@@ -535,6 +536,44 @@ def recognise(body):
     return json.loads(m.group(0))
 
 
+def wijnkaart(user, image, zin, soort, plek):
+    """Leest een wijnkaart (foto) en kiest 3 wijnen: passend bij de eigen smaak en/of iets nieuws. Kaart wordt bewaard."""
+    ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
+    ws = [w for w in ws if w.get("cijfer")]
+    ws.sort(key=lambda w: -(w.get("cijfer") or 0))
+    smaak = "\n".join(
+        f"- {w.get('naam','')} | {w.get('kleur','')} | {'/'.join(w.get('druiven') or [])} | {w.get('streek','')} {w.get('land','')} | {w.get('cijfer')/2:g} sterren"
+        for w in ws[:60]) or "(nog geen beoordeelde wijnen)"
+    nieuw = zin == "nieuw"
+    soort_txt = f"Alleen {soort}." if soort in ("Rood", "Wit", "Rosé", "Mousserend") else "Elke soort mag."
+    data = image.split(",", 1)[-1]
+    prompt = (
+        "Je bent een sommelier. Op de foto staat een wijnkaart van een restaurant. Lees ALLE wijnen met hun prijs per fles "
+        "(of per glas als er geen flesprijs is). Hieronder staat wat deze persoon eerder dronk met sterren (1-5):\n" + smaak +
+        f"\n\n{soort_txt} Kies 3 wijnen van de kaart: " +
+        ("2 die iets nieuws zijn voor deze persoon (een stijl, druif of land die hij weinig of niet dronk, maar die logisch aansluit) en 1 die past bij wat hij lekker vindt."
+         if nieuw else "2 die het best passen bij wat hij lekker vindt en 1 om iets nieuws te ontdekken.") +
+        " Antwoord ALLEEN met JSON in het Nederlands, kort: "
+        '{"kaart":[{"naam":"...","producent":null,"jaargang":null,"kleur":"Rood|Wit|Rosé|Mousserend|Dessert|Versterkt","druiven":[],"streek":null,"land":null,"prijs":null,"glas":false}],'
+        '"keuzes":[{"i":0,"match":0-100,"nieuw":false,"waarom":"max 7 woorden, bv. Lijkt op je Riscal Reserva"}],"plek":"naam restaurant als die op de kaart staat, anders null"}'
+        " i = index in kaart. match = hoe goed het bij de smaak past. Verzin geen wijnen die niet op de kaart staan.")
+    content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}},
+               {"type": "text", "text": prompt}]
+    text = ask_claude(content, max_tokens=6000)
+    m = re.search(r"\{[\s\S]*\}", text)
+    if not m:
+        raise ValueError("Kon de wijnkaart niet lezen. Probeer een scherpere foto.")
+    res = json.loads(m.group(0))
+    kaart = [k for k in (res.get("kaart") or []) if isinstance(k, dict) and k.get("naam")]
+    keuzes = [k for k in (res.get("keuzes") or []) if isinstance(k, dict) and isinstance(k.get("i"), int) and 0 <= k["i"] < len(kaart)][:3]
+    plek = (plek or res.get("plek") or "").strip()[:80]
+    with _lock:
+        cur = con.execute("INSERT INTO wijnkaarten(user,t,plek,foto,data) VALUES(?,?,?,?,?)",
+                          (user, now_ms(), plek, image, json.dumps({"kaart": kaart, "keuzes": keuzes, "zin": zin, "soort": soort}, ensure_ascii=False)))
+        con.commit()
+    return {"id": cur.lastrowid, "plek": plek, "kaart": kaart, "keuzes": keuzes}
+
+
 def advice(user):
     ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
     ws = [w for w in ws if (w.get("status") == "gedronken" or w.get("geproefd")) and w.get("cijfer")]
@@ -888,6 +927,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 print("Zoeken mislukt:", e, flush=True)
                 return self.send_json({"fout": "Zoeken lukte niet. Probeer het nog eens."}, 502)
+        if p == "wijnkaart" and method == "POST":
+            if not client:
+                return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
+            if al_gebruikt(user, "scan"):
+                return self.send_json({"fout": LIMIET_TEKST["scan"], "limiet": True}, 429)
+            b = self.body()
+            if not str(b.get("image", "")).startswith("data:image"):
+                raise ValueError("Maak eerst een foto van de wijnkaart")
+            res = wijnkaart(user, b["image"], str(b.get("zin") or ""), str(b.get("soort") or ""), str(b.get("plek") or ""))
+            save_profile(user, meta={"scanDag": vandaag(), "scanAantal": keer_vandaag(user, "scan") + 1})
+            return self.send_json(res)
         if p == "advice" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)

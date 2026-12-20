@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.30.0
+- In huis: klein fotootje in elke kelderregel; tik op de foto opent hem groot.
+- Wijnkaart scannen (onder Smaak): foto van de kaart, kies 'wat ik lekker vind' of 'iets nieuws' en eventueel een soort. Kurk geeft 3 keuzes met prijs en match. Tik voor meer info, 'Kies' bewaart de wijn als gedronken. De kaart wordt bewaard voor later.
+- Drinkvenster: einddatum telt nu vanaf het einde van het oogstjaar (wijnen stonden soms te vroeg op 'over datum').
+
 ## 1.29.0
 - Na "Fles geopend" (als er nog flessen over zijn) vraagt Kurk hoe de fles was: nog te jong, precies goed of over z'n top. Je oordeel past het drinkmoment van je overige flessen aan: te jong = mag nog minstens 2 jaar liggen, over z'n top = binnen 2 maanden opdrinken (verschijnt in de zandloper), precies goed = nu op dronk. Overslaan kan altijd.
 
