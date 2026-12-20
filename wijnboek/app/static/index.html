@@ -291,6 +291,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
     <div class="big">
       <button id="btnFoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>Foto van etiket maken</button>
       <input id="file" type="file" accept="image/*" capture="environment" hidden>
+      <button class="sec" id="btnWk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Wijnkaart scannen<small style="display:block;font-size:14px;font-weight:400;opacity:.75;margin-left:auto;text-align:right">in een restaurant</small></button>
     </div>
     <label for="zoek">Of typ de naam van de wijn</label>
     <input id="zoek" placeholder="Bijv. Marqués de Riscal Reserva 2019">
@@ -624,7 +625,7 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 /* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
 const NIEUWS=[
- {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Onder Smaak. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
+ {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop (of onder Smaak). Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
  {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: nu drinken, op dronk of mag nog liggen.'},
  {id:1,d:'19 dec',i:'⏳',t:'Zandloper bovenin',x:'Rood getal = wijnen die je snel moet drinken. Tik erop voor de lijst.'}];
 const KAN=[['📷','Scan een etiket, Kurk vult de wijn in'],['🍷','Hou bij wat je geproefd hebt, in huis hebt of wilt proberen'],['★','Geef sterren, onder Smaak leert Kurk wat jij lekker vindt'],['⏳','Kurk zegt wanneer je een fles moet drinken'],['🥂','Zie wat vrienden aanraden']];
@@ -1428,8 +1429,9 @@ $('#wkBox').addEventListener('click',async e=>{const t=e.target;
     const saved=await save(nw,'gekozen van wijnkaart');if(saved){const x=wines.find(v=>v.id===nw.id);if(x){openLive(x);toast('Bewaard. Geef sterren als je hem geproefd hebt.',5000)}}return}
   const rc=t.closest('.res');if(rc)rc.classList.toggle('open');
 });
+$('#btnWk').onclick=()=>{wk.res=null;wk.img=null;wkVanScan=true;$('#wkFile').click()};let wkVanScan=false;
 $('#wkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk()}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
+  try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk();if(wkVanScan){wkVanScan=false;show('smaak');$('#wkCard').scrollIntoView({block:'start'})}}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
 renderWk();
 }
 </script>

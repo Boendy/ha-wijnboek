@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.31.1
+- Wijnkaart scannen zit nu ook achter de middelste knop, onder 'Foto van etiket maken'.
+
 ## 1.31.0
 - Vraagteken bovenin: kort wat Kurk kan en wat er nieuw is. Een rood getal laat zien hoeveel nieuwe dingen je nog niet hebt gezien.
 
