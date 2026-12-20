@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.2
+- Aanraders heet nu "Aanraders NL": altijd zonder in het buitenland gekochte wijnen (schakelaar weg). Tips per vriend toont alles.
+
 ## 1.32.1
 - "Tips van vrienden" heet nu "Tips per vriend".
 - Aanraders: wijnen zonder winkel werden verborgen door het standaardfilter. Nu worden alleen wijnen verborgen die in het buitenland zijn gekocht.

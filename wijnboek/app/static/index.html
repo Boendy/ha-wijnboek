@@ -375,9 +375,9 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 </section>
 
 <section class="view" id="v-vrienden">
-  <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders</button><button type="button" data-v="tips" aria-pressed="false">Tips per vriend</button></div>
+  <div class="seg" id="vSeg" style="grid-template-columns:1fr 1fr;margin-bottom:16px"><button type="button" data-v="groep" aria-pressed="true">Aanraders NL</button><button type="button" data-v="tips" aria-pressed="false">Tips per vriend</button></div>
   <div id="vGroep">
-    <p class="hint" style="margin-top:0">Alles wat vrienden geproefd hebben: favorieten bovenaan, dan op sterren. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
+    <p class="hint" style="margin-top:0">Wijnen die vrienden in Nederland kochten. Favorieten bovenaan, dan op sterren. Tik op een wijn voor de reviews, of op <b>+</b> om hem op je wenslijst te zetten.</p>
     <div class="searchRow"><input id="gq" type="search" name="zoekterm-gq" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Zoek wijn, druif of land" inputmode="search" data-form-type="other" data-lpignore="true" aria-label="Zoeken in de aanraders"><button type="button" class="sec filterBtn" id="fltGrp" aria-label="Filters"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span class="cnt" id="fltGrpN"></span></button></div>
     <div class="active" id="actGrp"></div>
     <div id="groep"></div>
@@ -681,11 +681,9 @@ function fGroup(title,key,opts,cls=''){return `<div class="fgroup"><b>${title}</
 function renderFlt(){
   const own=fltTarget==='own';
   $('#fltBody').innerHTML=`<h3 style="margin-top:0">Filters</h3>`+
-    (own?'':
-      `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Verberg wijnen uit het buitenland</label>`)+
     fGroup('Soort','kleur',[['','Alle'],...SOORTEN.map(x=>[x,x])])+
     fGroup('Prijs','prijs',[['','Alle'],...PRIJZEN])+
-    fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.map(x=>[x,x])])+
+    fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.filter(x=>own||x!=='Buitenland').map(x=>[x,x])])+
     (own?fGroup('Sorteren','sort',[['','Nieuwste eerst'],['open','Eerst openmaken']]):'');
   const nl=$('#fltNL');if(nl)nl.onchange=e=>{fltDraft.nl=e.target.checked};
 }
@@ -696,7 +694,6 @@ $('#fltClear').onclick=()=>{fltDraft=fltTarget==='own'?{status:ownF.status,kleur
 $('#fltSheet').onclick=e=>{if(e.target.id==='fltSheet')$('#fltSheet').style.display='none'};
 $('#fltOwn').onclick=()=>openFlt('own');$('#fltGrp').onclick=()=>openFlt('grp');
 function activeChips(f,own){const l=[];
-  if(!own&&!f.nl)l.push(['nl','Ook buitenland']);
   if(own&&f.sort)l.push(['sort','Eerst openmaken']);if(f.kleur)l.push(['kleur',f.kleur]);if(f.prijs)l.push(['prijs',PRIJZEN.find(p=>p[0]===f.prijs)[1]]);if(f.winkel)l.push(['winkel',f.winkel]);return l}
 function showActive(own){const f=own?ownF:grpF,l=activeChips(f,own),id=own?'Own':'Grp';
   $('#act'+id).innerHTML=l.map(([k,t])=>`<button class="sec" data-rm="${k}" aria-label="Filter ${esc(t)} weghalen">${esc(t)} ✕</button>`).join('');
