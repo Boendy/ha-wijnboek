@@ -1,6 +1,7 @@
 # Wijzigingen
 
 ## 1.32.1
+- "Tips van vrienden" heet nu "Tips per vriend".
 - Aanraders: wijnen zonder winkel werden verborgen door het standaardfilter. Nu worden alleen wijnen verborgen die in het buitenland zijn gekocht.
 
 ## 1.32.0
