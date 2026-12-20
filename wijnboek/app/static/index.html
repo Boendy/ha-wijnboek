@@ -682,7 +682,7 @@ function renderFlt(){
   const own=fltTarget==='own';
   $('#fltBody').innerHTML=`<h3 style="margin-top:0">Filters</h3>`+
     (own?'':
-      `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Alleen te koop in Nederland</label>`)+
+      `<label class="fgroup" style="display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer"><input type="checkbox" id="fltNL" style="width:28px;min-height:28px;flex:none;accent-color:var(--wine)" ${fltDraft.nl?'checked':''}>Verberg wijnen uit het buitenland</label>`)+
     fGroup('Soort','kleur',[['','Alle'],...SOORTEN.map(x=>[x,x])])+
     fGroup('Prijs','prijs',[['','Alle'],...PRIJZEN])+
     fGroup('Gekocht bij','winkel',[['','Alle'],...WINKELS.map(x=>[x,x])])+

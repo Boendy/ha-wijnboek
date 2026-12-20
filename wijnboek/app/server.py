@@ -313,7 +313,7 @@ def groep(viewer):
             "reviews": reviews, "favs": favs,
             "vrienden": sorted({namen[w["_u"]] for w in ws if w["_u"] != viewer}) + (["jou"] if viewer in g["tasters"] else []),
             "prijs": prijzen[len(prijzen) // 2] if prijzen else None,
-            "winkels": winkels, "nl": any(x in WINKELS_NL for x in winkels),
+            "winkels": winkels, "nl": not winkels or any(x != "Buitenland" for x in winkels),  # alleen verbergen als alleen in buitenland gekocht
             "aantal": len(g["tasters"]), "beoordeeld": n, "gemiddeld": round(avg, 1) if n else None,
             "score": round((avg * n + prior * 2) / (n + 2), 2) if n else None,
         })

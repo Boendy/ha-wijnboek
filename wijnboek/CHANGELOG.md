@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.1
+- Aanraders: wijnen zonder winkel werden verborgen door het standaardfilter. Nu worden alleen wijnen verborgen die in het buitenland zijn gekocht.
+
 ## 1.32.0
 - Aanraders toont nu alles wat vrienden geproefd hebben, ook zonder sterren. Volgorde: favorieten, dan hoogste sterren, dan de rest. Zelfde volgorde als bij Tips van vrienden.
 
