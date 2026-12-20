@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.31.2
+- Aanraders: favorieten van vrienden staan nu bovenaan, daarna de rest op sterren.
+
 ## 1.31.1
 - Wijnkaart scannen zit nu ook achter de middelste knop, onder 'Foto van etiket maken'.
 

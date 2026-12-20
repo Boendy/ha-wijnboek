@@ -314,7 +314,7 @@ def groep(viewer):
             "winkels": winkels, "nl": any(x in WINKELS_NL for x in winkels),
             "aantal": n, "gemiddeld": round(avg, 1), "score": round((avg * n + prior * 2) / (n + 2), 2),
         })
-    out.sort(key=lambda x: (-x["score"], -x["aantal"]))
+    out.sort(key=lambda x: (not x["favs"], -x["score"], -x["aantal"]))
     return out
 
 
