@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.5
+- Wijnkaart scannen zit nu alleen achter de middelste knop en blijft daar (niet meer onder Smaak).
+
 ## 1.32.4
 - In huis: jaartallen alleen als er 2 of meer jaargangen liggen, anders gewoon "2 flessen".
 

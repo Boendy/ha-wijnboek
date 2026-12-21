@@ -299,6 +299,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
   </div>
   <div id="known" style="display:none"></div>
   <div id="wiz" style="display:none"></div>
+  <div class="card" id="wkCard" style="display:none"><h3 style="margin-top:0">Wijnkaart scannen</h3><div id="wkBox"></div><input id="wkFile" type="file" accept="image/*" capture="environment" hidden></div>
   <div id="busy" class="card" style="display:none;text-align:center"><p><b id="busyTxt">Even geduld, de wijn wordt opgezocht…</b></p><div style="display:flex;justify-content:center"><div class="spin" style="border-color:var(--line);border-top-color:var(--wine)"></div></div></div>
   <form id="form" style="display:none">
     <div class="liveonly" style="margin-bottom:14px"><button type="button" class="sec" id="liveBack">← Terug</button></div>
@@ -369,7 +370,6 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 
 <section class="view" id="v-smaak">
   <h2>Jouw smaak</h2>
-  <div class="card" id="wkCard"><h3 style="margin-top:0">Wijnkaart scannen</h3><div id="wkBox"></div><input id="wkFile" type="file" accept="image/*" capture="environment" hidden></div>
   <div id="zoekBox" class="card" style="display:none"><h3 style="margin-top:0">Vraag het Kurk</h3><label for="zVraag" style="margin-top:0">Wat zoek je?</label><input id="zVraag" maxlength="300" placeholder="Bijv. ik zoek rood dat bij pizza past"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Je kunt dit 2 keer per dag vragen.</p><div id="zUit"></div></div>
   <div id="taste"></div>
 </section>
@@ -625,10 +625,10 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 /* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
 const NIEUWS=[
- {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop (of onder Smaak). Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
+ {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
  {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: nu drinken, op dronk of mag nog liggen.'},
  {id:1,d:'19 dec',i:'⏳',t:'Zandloper bovenin',x:'Rood getal = wijnen die je snel moet drinken. Tik erop voor de lijst.'}];
-const KAN=[['📷','Scan een etiket, Kurk vult de wijn in'],['🍷','Hou bij wat je geproefd hebt, in huis hebt of wilt proberen'],['★','Geef sterren, onder Smaak leert Kurk wat jij lekker vindt'],['⏳','Kurk zegt wanneer je een fles moet drinken'],['🥂','Zie wat vrienden aanraden']];
+const KAN=[['📷','Scan een etiket, Kurk vult de wijn in'],['🍷','Hou bij wat je geproefd hebt, in huis hebt of wilt proberen'],['★','Geef sterren, onder Smaak leert Kurk wat jij lekker vindt'],['📋','Scan een wijnkaart in een restaurant, Kurk kiest voor je'],['⏳','Kurk zegt wanneer je een fles moet drinken'],['🥂','Zie wat vrienden aanraden']];
 function helpBtn(){const n=NIEUWS.filter(x=>x.id>(+meta.nieuwGezien||0)).length,b=$('#helpN');b.textContent=n;b.style.display=n?'block':'none'}
 $('#btnHelp').onclick=()=>{const g=+meta.nieuwGezien||0;
   $('#helpBox').innerHTML=`<h3 style="margin-top:0">Wat is nieuw</h3><ul>${NIEUWS.map(x=>`<li class="${x.id>g?'nw':''}"><i>${x.i}</i><div><b>${esc(x.t)}</b>${x.id>g?'<em>Nieuw</em>':''}<small>${esc(x.x)}</small></div></li>`).join('')}</ul>
@@ -788,7 +788,7 @@ function winkelOpts(v){v=String(v||'').trim();let n=normWinkel(v);let txt='';
 function andersTxt(){const on=$('#fWhere').value==='Anders';$('#fWhereTxt').style.display=on?'block':'none';return on}
 $('#fWhere').addEventListener('change',()=>{if(andersTxt()&&!$('#fWhereTxt').value)$('#fWhereTxt').focus()});
 const F={naam:'#fName',producent:'#fProd',jaargang:'#fYear',land:'#fCountry',streek:'#fRegion',appellatie:'#fApp',kleur:'#fColor',alcohol:'#fAlc',prijs:'#fPrice',winkel:'#fWhere',drinkVan:'#fFrom',drinkTot:'#fTo',gekochtOp:'#fBuy',flessen:'#fBottles',notitie:'#fNote'};
-function resetAdd(){$('#known').style.display='none';$('#wiz').style.display='none';$('#form').classList.remove('wizmode');$('#busyTxt').textContent='Even geduld, de wijn wordt opgezocht…';editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value=''}
+function resetAdd(){$('#known').style.display='none';$('#wiz').style.display='none';$('#form').classList.remove('wizmode');$('#busyTxt').textContent='Even geduld, de wijn wordt opgezocht…';editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value='';$('#wkCard').style.display='none';if(window.wkReset)wkReset()}
 function fill(w,title){
   cur={...w};cur.status=cur.status||'gedronken';
   for(const k in F)$(F[k]).value=w[k]??'';
@@ -1395,6 +1395,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loaded)re
 const wk={img:null,zin:'lekker',soort:'',plek:'',res:null,busy:false};
 function renderWk(){
   const box=$('#wkBox');box.className='wk';
+  if(wk.busy||wk.res||wk.img){$('#wkCard').style.display='block';$('#addStart').style.display='none'}
   if(wk.busy){box.innerHTML=`<p style="display:flex;gap:10px;align-items:center;margin:0"><span class="spin" style="border-color:var(--line);border-top-color:var(--wine)"></span><b>Kurk leest de kaart…</b></p>`;return}
   if(wk.res){const r=wk.res,DOTC={match:'#3f9b4f',nieuw:'#e0a526'};
     const card=(k,idx)=>{const w=r.kaart[k.i]||{};const pr=w.prijs?`€${String(w.prijs).replace('.',',')}${w.glas?' p/gl':''}`:'';
@@ -1411,7 +1412,7 @@ function renderWk(){
       <div class="q">Soort</div><div class="ch">${ch.map(([v,t])=>`<button type="button" data-soort="${v}" aria-pressed="${wk.soort===v}">${t}</button>`).join('')}</div>
       <label for="wkPlek">Restaurant (mag leeg)</label><input id="wkPlek" maxlength="80" autocomplete="off" value="${esc(wk.plek)}">
       <div class="row" style="margin-top:12px"><button type="button" class="sec" id="wkCancel">Annuleren</button><button type="button" id="wkGo">Kies voor mij</button></div>`;return}
-  box.innerHTML=`<button type="button" class="wide" id="wkBtn">📷 Foto van de wijnkaart</button>`;
+  box.innerHTML='';$('#wkCard').style.display='none';$('#addStart').style.display='block';
 }
 $('#wkBox').addEventListener('click',async e=>{const t=e.target;
   if(t.closest('#wkBtn')||t.closest('#wkNew')){wk.res=null;wk.img=null;$('#wkFile').click();return}
@@ -1425,12 +1426,13 @@ $('#wkBox').addEventListener('click',async e=>{const t=e.target;
     const plek=wk.res.plek;const nw={id:newId(),naam:w.naam||'',producent:w.producent||'',jaargang:parseInt(w.jaargang)||'',kleur:w.kleur||'',druiven:Array.isArray(w.druiven)?w.druiven:[],
       streek:w.streek||'',land:w.land||'',status:'gedronken',geproefdOp:today(),kaart:{id:wk.res.id,plek,prijs:w.prijs||null,glas:!!w.glas},
       notitie:plek?`Gedronken bij ${plek}`:''};
-    const saved=await save(nw,'gekozen van wijnkaart');if(saved){const x=wines.find(v=>v.id===nw.id);if(x){openLive(x);toast('Bewaard. Geef sterren als je hem geproefd hebt.',5000)}}return}
+    const saved=await save(nw,'gekozen van wijnkaart');if(saved){wk.res=null;wk.img=null;$('#wkCard').style.display='none';const x=wines.find(v=>v.id===nw.id);if(x){openLive(x);toast('Bewaard. Geef sterren als je hem geproefd hebt.',5000)}}return}
   const rc=t.closest('.res');if(rc)rc.classList.toggle('open');
 });
-$('#btnWk').onclick=()=>{wk.res=null;wk.img=null;wkVanScan=true;$('#wkFile').click()};let wkVanScan=false;
+$('#btnWk').onclick=()=>{wk.res=null;wk.img=null;$('#wkFile').click()};
+window.wkReset=()=>{if(!wk.busy){wk.res=null;wk.img=null}renderWk()};
 $('#wkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk();if(wkVanScan){wkVanScan=false;show('smaak');$('#wkCard').scrollIntoView({block:'start'})}}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
+  try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk();scrollTo(0,0)}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
 renderWk();
 }
 </script>
