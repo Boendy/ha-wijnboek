@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.3
+- Drinkadvies noemt de prijs niet meer ("voordeligere wijn"); de uitleg gaat over soort en herkomst. De prijs telt nog wel stil mee. Nettere namen ("Spaanse rode wijn") en korter "(geen jaargang)".
+
 ## 1.32.2
 - Aanraders heet nu "Aanraders NL": altijd zonder in het buitenland gekochte wijnen (schakelaar weg). Tips per vriend toont alles.
 

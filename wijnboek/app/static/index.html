@@ -507,7 +507,7 @@ const DRINK_REGELS=[
  ['Rood',/gran reserva|gran riserva|gran selezione/,6,25,'Gran Reserva'],
  ['Rood',/rioja.*reserva|reserva.*rioja|ribera.*reserva|reserva.*ribera|navarra.*reserva|spanj.*reserva|spain.*reserva/,3,12,'Spaanse Reserva'],
  ['Rood',/rioja.*crianza|crianza/,1,6,'Crianza'],
- ['Rood',/rioja.*joven|joven|roble|cosecha/,0,3,'Jonge Spaanse rood'],
+ ['Rood',/rioja.*joven|joven|roble|cosecha/,0,3,'Jonge Spaanse rode wijn'],
  ['Rood',/barolo/,5,25,'Barolo'],
  ['Rood',/barbaresco/,4,18,'Barbaresco'],
  ['Rood',/amarone/,5,25,'Amarone'],
@@ -520,7 +520,7 @@ const DRINK_REGELS=[
  ['Rood',/ripasso/,2,8,'Ripasso'],
  ['Rood',/nebbiolo|gattinara|ghemme|valtellina/,2,10,'Nebbiolo'],
  ['Rood',/chianti|sangiovese|morellino/,0,5,'Chianti/Sangiovese'],
- ['Rood',/barbera|dolcetto|montepulciano|primitivo|negroamaro|nero d.?avola|salice|lambrusco|valpolicella|bardolino|appassimento/,0,5,'Italiaanse dagelijkse rood'],
+ ['Rood',/barbera|dolcetto|montepulciano|primitivo|negroamaro|nero d.?avola|salice|lambrusco|valpolicella|bardolino|appassimento/,0,5,'Italiaanse rode wijn'],
  // --- Frankrijk
  ['Rood',/pauillac|margaux|saint[- ]julien|saint[- ]estephe|pessac|graves|grand cru classe|premier cru classe|pomerol|saint[- ]emilion/,5,25,'Bordeaux (topregio)'],
  ['Rood',/haut[- ]medoc|medoc|cru bourgeois/,3,14,'Médoc'],
@@ -531,13 +531,13 @@ const DRINK_REGELS=[
  ['Rood',/crozes|saint[- ]joseph|gigondas|vacqueyras|cairanne|bandol|madiran|cahors/,3,12,'Rhône/Zuid-Frankrijk (cru)'],
  ['Rood',/beaujolais.*(brouilly|morgon|fleurie|moulin|chiroubles|chenas|julienas|saint[- ]amour|regnie|cote de brouilly)|brouilly|morgon|fleurie|moulin-a-vent|julienas/,1,7,'Beaujolais cru'],
  ['Rood',/beaujolais|gamay/,0,2,'Beaujolais'],
- ['Rood',/cotes du rhone|rhone|languedoc|roussillon|pays d.?oc|vin de pays|igp|corbieres|minervois|fitou|ventoux|luberon|costieres/,0,5,'Zuid-Franse rood'],
- ['Rood',/chinon|bourgueil|saumur|cabernet franc/,1,8,'Loire rood'],
+ ['Rood',/cotes du rhone|rhone|languedoc|roussillon|pays d.?oc|vin de pays|igp|corbieres|minervois|fitou|ventoux|luberon|costieres/,0,5,'Zuid-Franse rode wijn'],
+ ['Rood',/chinon|bourgueil|saumur|cabernet franc/,1,8,'Rode Loire'],
  // --- Spanje/Portugal overig
  ['Rood',/priorat|montsant/,3,15,'Priorat'],
  ['Rood',/ribera del duero|toro/,2,10,'Ribera del Duero/Toro'],
- ['Rood',/douro|dao|bairrada|alentejo|setubal/,1,10,'Portugese rood'],
- ['Rood',/tempranillo|tinto fino|tinta roriz|rioja|spanj|spain|la mancha|valdepenas|utiel|jumilla|yecla|monastrell|garnacha|grenache|bobal|mencia/,0,5,'Spaanse rood'],
+ ['Rood',/douro|dao|bairrada|alentejo|setubal/,1,10,'Portugese rode wijn'],
+ ['Rood',/tempranillo|tinto fino|tinta roriz|rioja|spanj|spain|la mancha|valdepenas|utiel|jumilla|yecla|monastrell|garnacha|grenache|bobal|mencia/,0,5,'Spaanse rode wijn'],
  // --- Nieuwe wereld + druiven
  ['Rood',/barossa|mclaren|coonawarra|napa|sonoma|paso robles|columbia valley|walla walla|stellenbosch.*(reserve|cabernet)|hawke/,3,16,'Topregio nieuwe wereld'],
  ['Rood',/cabernet sauvignon|cabernet/,2,10,'Cabernet Sauvignon'],
@@ -546,7 +546,7 @@ const DRINK_REGELS=[
  ['Rood',/malbec/,0,6,'Malbec'],
  ['Rood',/merlot/,1,7,'Merlot'],
  ['Rood',/tannat|aglianico|sagrantino|xinomavro|mourvedre|petite sirah|touriga/,4,15,'Tannine-rijke druif'],
- ['Rood',/zinfandel|carmenere|pinotage|cinsault|tempranillo|garnacha|sangiovese|montepulciano|primitivo|merlot/,0,5,'Fruitige rood'],
+ ['Rood',/zinfandel|carmenere|pinotage|cinsault|tempranillo|garnacha|sangiovese|montepulciano|primitivo|merlot/,0,5,'Fruitige rode wijn'],
  ['Rood',/./,0,4,'Rode wijn'],
  // --- wit
  ['Wit',/montrachet|corton[- ]charlemagne|grand cru|premier cru|1er cru|meursault|puligny|chassagne/,4,15,'Witte Bourgogne (cru)'],
@@ -584,8 +584,8 @@ function drinkAdvies(w){
       const f=!p?1:p<6?.6:p<10?.8:p>=40?1.5:p>=20?1.25:1;
       const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*2)/2);
       start=van>0?new Date(basis+van,0,1):null;eind=new Date(basis+Math.floor(tot),11+Math.round((tot%1)*12),28);
-      reden=pr.label+(p&&f!==1?(f<1?', voordeligere wijn dus korter':', topkwaliteit dus langer'):'');
-      if(!jr)reden+=' (jaargang onbekend, geschat)';
+      reden=pr.label;  // prijs telt stil mee in het venster, maar noemen we niet
+      if(!jr)reden+=' (geen jaargang)';
     }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen'}
     else{eind=new Date(basis+3,11,31);reden='algemene vuistregel'}
   }
