@@ -643,7 +643,9 @@ function kelderView(ws){
   const ks=ws.map(w=>({w,a:drinkAdvies(w)})).sort((x,y)=>+x.a.eind-+y.a.eind);
   const fl=ks.reduce((s,x)=>s+(parseInt(x.w.flessen)||0),0),nu=ks.filter(x=>x.a.kleur==='rood').length;
   const row=x=>{const vr=x.w.voorraad&&typeof x.w.voorraad==='object'?x.w.voorraad:{};const js=Object.keys(vr).filter(j=>+vr[j]>0).sort();
-    const chips=js.length?js.map(j=>`<span>${esc(j==='0'||j===''?'?':j)} ×${esc(vr[j])}</span>`).join(''):(parseInt(x.w.flessen)?`<span>${x.w.jaargang?esc(x.w.jaargang)+' ':''}×${esc(x.w.flessen)}</span>`:'');
+    // Jaartallen alleen als er 2 of meer jaargangen liggen, anders gewoon het aantal (Boendy).
+    const nFl=js.length?js.reduce((t,j)=>t+(+vr[j]||0),0):(parseInt(x.w.flessen)||0);
+    const chips=js.length>1?js.map(j=>`<span>${esc(j==='0'||j===''?'?':j)} ×${esc(vr[j])}</span>`).join(''):(nFl?`<span>${nFl} ${nFl===1?'fles':'flessen'}</span>`:'');
     const ft=x.w.foto?`<button type="button" class="kft" data-big="${esc(x.w.foto)}" aria-label="Foto groot bekijken"><img src="${esc(x.w.foto)}" alt=""></button>`:`<span class="kft ph">${esc((x.w.naam||'?')[0].toUpperCase())}</span>`;
     return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}">${ft}<div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.a.tekst.replace(/^(Nu opdrinken|Op dronk|Mag nog liggen), /,'').replace(/^Nu opdrinken \(over datum\)$/,'Over datum')))} · ${esc(x.a.reden)}</small>${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
   const grp=[['rood','Nu drinken'],['geel','Op dronk'],['groen','Mag nog liggen']];

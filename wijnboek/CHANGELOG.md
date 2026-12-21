@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.32.4
+- In huis: jaartallen alleen als er 2 of meer jaargangen liggen, anders gewoon "2 flessen".
+
 ## 1.32.3
 - Drinkadvies noemt de prijs niet meer ("voordeligere wijn"); de uitleg gaat over soort en herkomst. De prijs telt nog wel stil mee. Nettere namen ("Spaanse rode wijn") en korter "(geen jaargang)".
 
