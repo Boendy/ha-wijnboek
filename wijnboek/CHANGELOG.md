@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.35.0
+- Zelf kiezen wanneer je een fles wilt drinken, met een schuifje. Weet Kurk het na het scannen niet zeker, dan staat het schuifje meteen open.
+
 ## 1.34.0
 - Drinkadvies klopt beter: goud = laten liggen (wordt nog beter), groen = nu lekker, rood = snel drinken. Eenvoudige wijnen krijgen "Wordt niet beter".
 - Fijne drinkbalk bij de wijn en in de lijst In huis.

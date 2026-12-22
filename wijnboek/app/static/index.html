@@ -143,6 +143,11 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
 .dbar{display:flex;gap:3px;height:3px;margin:9px 0 3px;position:relative}.dbar i{display:block;border-radius:2px;opacity:.28}.dbar i.aan{opacity:.75}.dbar u{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}
 .dbx{padding:2px 0}.dbx .dk{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.dbx .dk b{font-weight:600}.dbx .dk span{color:var(--mute);font-variant-numeric:tabular-nums}.dbx .dbar{margin:9px 0 8px}.dbx small{color:var(--mute);font-size:14px}
+.dzl{background:none!important;border:0!important;box-shadow:none!important;color:var(--mute)!important;padding:6px 0!important;min-height:0!important;width:auto!important;font-size:14px!important;font-weight:500!important;text-decoration:underline;text-underline-offset:3px}
+#drinkZelf{margin:4px 0 14px}#drinkZelf p{margin:0 0 6px;font-size:15px}.dzr{display:flex;align-items:center;gap:14px}#drinkHint.open .dbar,#drinkHint.open small{display:none}.dzl[hidden]{display:none}
+.dzr input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;background:none!important;border:0!important;padding:0!important;margin:0;height:32px;min-height:0;box-shadow:none!important}
+.dzr input::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,#4c9a74,#c4a059)}.dzr input::-moz-range-track{height:3px;border-radius:2px;background:linear-gradient(90deg,#4c9a74,#c4a059)}
+.dzr input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9.5px;border-radius:50%;background:#fff;border:1px solid rgba(20,40,70,.18);box-shadow:0 1px 4px rgba(10,25,50,.25)}.dzr input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid rgba(20,40,70,.18);box-shadow:0 1px 4px rgba(10,25,50,.25)}.dzr output{min-width:88px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .kel .sum{color:var(--mute);margin:0 0 6px}.kel h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:17px}.kel h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}.wine.krow{display:grid!important;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;margin:0 0 8px;border-radius:14px}.krow b{display:block;font-size:16px}.krow .kft{width:52px;height:68px;padding:0;min-height:0;border:0;border-radius:8px;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.krow .kft img{width:100%;height:100%;object-fit:cover;display:block}.krow small{display:block;color:var(--mute);font-size:14px;line-height:1.35}.krow .jr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.krow .jr span{border:2px solid var(--wine);color:var(--wine);border-radius:999px;padding:1px 9px;font-weight:700;font-size:14px}
 .wk .q{font-weight:800;font-size:17px;margin:12px 0 8px}.wk .opt{display:flex;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)!important;font-size:17px;font-weight:800;min-height:0}
 .wk .opt[aria-pressed=true]{border-color:#0872E8;box-shadow:0 0 0 2px #0872E8 inset}.wk .ch{display:flex;gap:8px;flex-wrap:wrap}.wk .ch button{min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}.wk .ch button[aria-pressed=true]{border-color:#0872E8;color:#0872E8}
@@ -324,6 +329,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
       <button type="button" data-v="wens">Wenslijst</button>
     </div>
     <div id="drinkHint" style="margin:14px 0 6px"></div>
+    <div id="drinkZelf" hidden><p id="dzVraag"></p><div class="dzr"><input type="range" id="dzJaar" min="0" max="10" step="1" value="0" aria-label="Over hoeveel jaar drinken"><output id="dzOut" for="dzJaar"></output></div><button type="button" class="dzl" id="dzAuto" hidden>Weer automatisch</button></div>
     <div class="pair">
     <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
     <div id="tasteBox">
@@ -583,12 +589,12 @@ const DRINK_REGELS=[
 function drinkProfiel(w){
   const h=dFold([w.naam,w.appellatie,w.streek,w.land,(w.druiven||[]).join(' '),w.producent].join(' | '));
   const k=w.kleur||'';
-  for(const [kl,rx,van,tot,label] of DRINK_REGELS){if(kl&&kl!==k)continue;if(rx.test(h))return{van,tot,label}}
+  for(const [kl,rx,van,tot,label] of DRINK_REGELS){if(kl&&kl!==k)continue;if(rx.test(h))return{van,tot,label,vaag:rx.source==='.'&&k!=='Rosé'}}
   return null;
 }
 function drinkAdvies(w){
   const now=new Date(),mnd=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
-  const dag=864e5;let start=null,best=null,eind=null,simpel=false,bron='regel',reden='';
+  const dag=864e5;let start=null,best=null,eind=null,simpel=false,vaag=false,bron='regel',reden='';
   const hand=w.drinkHand&&(parseInt(w.drinkVan)||parseInt(w.drinkTot));
   if(hand){bron='hand';reden='door jou ingevuld';
     if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);if(parseInt(w.drinkTot))eind=new Date(parseInt(w.drinkTot),11,31);
@@ -601,12 +607,12 @@ function drinkAdvies(w){
       const f=!p?1:p<6?.6:p<10?.8:p>=40?1.5:p>=20?1.25:1;
       const bewaar=pr.van>=2&&pr.tot>=15?(p&&p<12?.6:p&&p<20?.8:1)/Math.min(f,1):1; // lange rijpers in een lage prijsklasse houden het minder lang vol
       const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*bewaar*2)/2);
-      simpel=van<2;best=van>=2?new Date(basis+van+Math.round((tot-van)*.3),0,1):null;
+      simpel=van<2;vaag=pr.vaag||(!jr&&van>=2);best=van>=2?new Date(basis+van+Math.round((tot-van)*.3),0,1):null;
       start=van>0?new Date(basis+van,0,1):null;eind=new Date(basis+Math.floor(tot),11+Math.round((tot%1)*12),28);
       reden=pr.label;  // prijs telt stil mee in het venster, maar noemen we niet
       if(!jr)reden+=' (geen jaargang)';
-    }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen'}
-    else{eind=new Date(basis+3,11,31);reden='algemene vuistregel'}
+    }else if(parseInt(w.drinkTot)){bron='ai';eind=new Date(parseInt(w.drinkTot),11,31);if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);reden='schatting bij het scannen';vaag=true}
+    else{eind=new Date(basis+3,11,31);reden='algemene vuistregel';vaag=true}
   }
   if(bron!=='hand'&&w.rijp&&w.rijp.d){const d=new Date(w.rijp.d),y=d.getFullYear();
     if(w.rijp.o==='jong'){const s2=new Date(y+2,0,1);if(!start||start<s2)start=s2;const e2=new Date(y+5,11,31);if(eind<e2)eind=e2;reden+=' · jij vond hem nog te jong'}
@@ -615,9 +621,9 @@ function drinkAdvies(w){
   if(!best||best<start||(bron!=='hand'&&w.rijp&&(w.rijp.o==='goed'||w.rijp.o==='over')))best=start; // eigen oordeel wint
   const rest=(eind-now)/dag,wacht=best&&now<best&&rest>=90,j=d=>d.getFullYear();
   const kleur=wacht?'geel':rest<90?'rood':'groen';
-  const tekst=wacht?(start&&now>=start?`Mag al open, op z\u2019n best vanaf ${j(best)}`:`Op z\u2019n best vanaf ${j(best)}`)
-    :kleur==='rood'?(rest<0?'Over z\u2019n top, drink hem snel':`Drink vóór ${mnd(eind)}`):(simpel?`Wordt niet beter, drink vóór ${mnd(eind)}`:`Op z\u2019n best tot eind ${j(eind)}`);
-  return {kleur,tekst,eind,start,best,bron,reden}}
+  const tekst=bron==='hand'&&kleur!=='rood'?(wacht?`Jouw keuze: drinken vanaf ${j(best)}`:`Jouw keuze: drinken vóór ${mnd(eind)}`):wacht?(start&&now>=start?`Mag al open, op z\u2019n best vanaf ${j(best)}`:`Op z\u2019n best vanaf ${j(best)}`)
+    :kleur==='rood'?(rest<0?'Over z\u2019n top, drink hem snel':`Drink vóór ${mnd(eind)}`):(vaag?`Waarschijnlijk nu lekker, drink vóór ${mnd(eind)}`:simpel?`Wordt niet beter, drink vóór ${mnd(eind)}`:`Op z\u2019n best tot eind ${j(eind)}`);
+  return {kleur,tekst,eind,start,best,bron,reden,vaag}}
 const DLBL={geel:'Laten liggen',groen:'Nu lekker',rood:'Snel drinken'};
 /* Drinkbalk: laten liggen | nu lekker | over z'n top. Bewust dun en ingetogen; alleen het vak waar de fles nu zit is op kleur. */
 function drinkBalk(a,groot){const n=Date.now(),W=a.best?[36,40,24]:[0,74,26],b=+a.best||0,e=+a.eind;
@@ -652,7 +658,7 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 /* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
 const NIEUWS=[
- {id:5,d:'22 dec',i:'🍷',t:'Beter drinkadvies',x:'Zie per fles of hij nog beter wordt of nu op z\u2019n lekkerst is. Goud = laten liggen, groen = nu lekker, rood = snel drinken.'},
+ {id:5,d:'22 dec',i:'🍷',t:'Beter drinkadvies',x:'Zie per fles of hij nog beter wordt of nu op z\u2019n lekkerst is. Goud = laten liggen, groen = nu lekker, rood = snel drinken. Met het schuifje kies je zelf een jaar.'},
  {id:4,d:'22 dec',i:'💙',t:'Mijn smaakportret',x:'Onder Smaak. Kurk vertelt wat jij lekker vindt en wat je eens moet proberen.'},
  {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
  {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: snel drinken, nu lekker of laten liggen.'},
@@ -786,9 +792,21 @@ const stv=c=>{const v=Math.round((+c||0))/2;return String(v).replace('.',',')};
 const starTxt=c=>stv(c)+'★';
 $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" min="0" max="5" step="1" id="p-${k}" aria-label="${n}">`).join('');
 function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
+/* Zelf een jaar kiezen met een schuifje. Slaat op als "drinken vanaf/tot", precies zoals de velden onderaan. */
+let dzOpen=false;
+function dzTxt(){const v=+$('#dzJaar').value;$('#dzOut').textContent=v?`rond ${new Date().getFullYear()+v}`:'binnenkort'}
+$('#dzJaar').addEventListener('input',()=>{dzOpen=true;const v=+$('#dzJaar').value,y=new Date().getFullYear()+v;$('#fFrom').value=v?y:'';$('#fTo').value=y+1;dzTxt()});
+$('#form').addEventListener('click',e=>{const b=e.target.closest('.dzl');if(!b)return;
+  if(b.id==='dzZelf'){dzOpen=true;drinkHint()}else{dzOpen=false;cur.drinkVan='';cur.drinkTot='';$('#fFrom').value='';$('#fTo').value='';$('#fTo').dispatchEvent(new Event('input',{bubbles:true}));$('#fTo').dispatchEvent(new Event('change',{bubbles:true}))}});
 function drinkHint(){const el=$('#drinkHint');if(!el)return;const w=collect();
-  if(w.status!=='kelder'){el.textContent='';return}const a=drinkAdvies(w);
-  el.innerHTML=drinkBalk(a,true);
+  if(w.status!=='kelder'){el.textContent='';$('#drinkZelf').hidden=true;return}const a=drinkAdvies(w);
+  const hand=a.bron==='hand',wiz=$('#form').classList.contains('wizmode'),onz=a.vaag||(wiz&&lastMatch!=null&&lastMatch<60);
+  const open=dzOpen||(wiz&&onz&&!hand);
+  el.innerHTML=drinkBalk(a,true)+(open?'':`<button type="button" class="dzl" id="dzZelf">${hand?'Aanpassen':'Zelf instellen'}</button>`);
+  el.classList.toggle('open',open);$('#dzAuto').hidden=!hand;
+  $('#drinkZelf').hidden=!open;
+  if(open){$('#dzVraag').textContent=onz&&!hand?'Kurk twijfelt. Wanneer drink je hem ongeveer?':'Wanneer drink je hem ongeveer?';
+    if(document.activeElement!==$('#dzJaar')||!hand){const d=a.best||a.start,v=d?Math.max(0,Math.min(10,d.getFullYear()-new Date().getFullYear())):0;$('#dzJaar').value=v}dzTxt()}
   if(a.bron!=='hand'){const y=d=>d?d.getFullYear():'';$('#fFrom').placeholder=a.start?String(y(a.start)):'';$('#fTo').placeholder=String(y(a.eind))}}
 $('#form').addEventListener('input',drinkHint);$('#form').addEventListener('change',drinkHint);
 (()=>{const btn=$('#fGrade'),pop=$('#starPop');let open=false,drag=false,x0=0,val=0;
@@ -819,7 +837,7 @@ $('#fWhere').addEventListener('change',()=>{if(andersTxt()&&!$('#fWhereTxt').val
 const F={naam:'#fName',producent:'#fProd',jaargang:'#fYear',land:'#fCountry',streek:'#fRegion',appellatie:'#fApp',kleur:'#fColor',alcohol:'#fAlc',prijs:'#fPrice',winkel:'#fWhere',drinkVan:'#fFrom',drinkTot:'#fTo',gekochtOp:'#fBuy',flessen:'#fBottles',notitie:'#fNote'};
 function resetAdd(){$('#known').style.display='none';$('#wiz').style.display='none';$('#form').classList.remove('wizmode');$('#busyTxt').textContent='Even geduld, de wijn wordt opgezocht…';editId=null;live=false;$('#form').classList.remove('live');cur={status:'gedronken'};$('#addStart').style.display='block';$('#busy').style.display='none';$('#form').style.display='none';$('#zoek').value='';$('#wkCard').style.display='none';if(window.wkReset)wkReset()}
 function fill(w,title){
-  cur={...w};cur.status=cur.status||'gedronken';
+  dzOpen=false;  cur={...w};cur.status=cur.status||'gedronken';
   for(const k in F)$(F[k]).value=w[k]??'';
   if(!w.drinkHand){$('#fFrom').value='';$('#fTo').value=''}
   $('#fGrapes').value=(w.druiven||[]).join(', ');
@@ -1089,7 +1107,7 @@ function wiz2(w){
 function wiz3(status){
   const w={...wizW,status};$('#aiNote').innerHTML='';
   fill(w,'Nieuwe wijn');
-  $('#form').classList.add('wizmode');
+  $('#form').classList.add('wizmode');drinkHint();
   $('#wizStep').textContent='Stap 3 van 3 · '+({gedronken:'Geproefd',kelder:'In huis',wens:'Wenslijst'})[status];
   if(lastMatch!=null&&lastMatch<80)['#fName','#fProd','#fYear'].forEach(id=>$(id).classList.add('chk'));
   scrollTo(0,0);
