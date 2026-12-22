@@ -98,8 +98,11 @@ def volledige_backup(doel, bron=None):
 
 def app_vingerafdruk():
     """Verandert zodra de app-code verandert, dus na elke update."""
-    with open(os.path.abspath(__file__), "rb") as f:
-        return hashlib.sha1(f.read()).hexdigest()[:10]
+    h = hashlib.sha1()
+    for pad in (os.path.abspath(__file__), os.path.join(STATIC, "index.html")):
+        with open(pad, "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:10]
 
 
 def backup_bij_update():

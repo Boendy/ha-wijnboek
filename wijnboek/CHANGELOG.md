@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.34.0
+- Drinkadvies klopt beter: goud = laten liggen (wordt nog beter), groen = nu lekker, rood = snel drinken. Eenvoudige wijnen krijgen "Wordt niet beter".
+- Fijne drinkbalk bij de wijn en in de lijst In huis.
+- Goedkopere Barolo, Gran Reserva en dergelijke krijgen een korter, realistischer drinkvenster.
+
 ## 1.33.2
 - Veiliger: elke dag en bij elke update een volledige kopie van alles (wijnen, profielen, smaakportretten, wijnkaarten, logboek), automatisch gecontroleerd. Terugzetten zit nu in de vaste tests.
 

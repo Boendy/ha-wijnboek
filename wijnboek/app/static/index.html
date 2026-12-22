@@ -141,6 +141,8 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .log{font-size:16px;border-bottom:1px solid var(--line);padding:10px 0}.log time{color:var(--mute);display:block;font-size:14px}
 .spin{width:28px;height:28px;border:4px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:r 1s linear infinite}
 @keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.dbar{display:flex;gap:3px;height:3px;margin:9px 0 3px;position:relative}.dbar i{display:block;border-radius:2px;opacity:.28}.dbar i.aan{opacity:.75}.dbar u{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}
+.dbx{padding:2px 0}.dbx .dk{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.dbx .dk b{font-weight:600}.dbx .dk span{color:var(--mute);font-variant-numeric:tabular-nums}.dbx .dbar{margin:9px 0 8px}.dbx small{color:var(--mute);font-size:14px}
 .kel .sum{color:var(--mute);margin:0 0 6px}.kel h3{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-size:17px}.kel h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}.wine.krow{display:grid!important;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;margin:0 0 8px;border-radius:14px}.krow b{display:block;font-size:16px}.krow .kft{width:52px;height:68px;padding:0;min-height:0;border:0;border-radius:8px;overflow:hidden;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}.krow .kft img{width:100%;height:100%;object-fit:cover;display:block}.krow small{display:block;color:var(--mute);font-size:14px;line-height:1.35}.krow .jr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.krow .jr span{border:2px solid var(--wine);color:var(--wine);border-radius:999px;padding:1px 9px;font-weight:700;font-size:14px}
 .wk .q{font-weight:800;font-size:17px;margin:12px 0 8px}.wk .opt{display:flex;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)!important;font-size:17px;font-weight:800;min-height:0}
 .wk .opt[aria-pressed=true]{border-color:#0872E8;box-shadow:0 0 0 2px #0872E8 inset}.wk .ch{display:flex;gap:8px;flex-wrap:wrap}.wk .ch button{min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}.wk .ch button[aria-pressed=true]{border-color:#0872E8;color:#0872E8}
@@ -321,6 +323,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
       <button type="button" data-v="kelder">In huis</button>
       <button type="button" data-v="wens">Wenslijst</button>
     </div>
+    <div id="drinkHint" style="margin:14px 0 6px"></div>
     <div class="pair">
     <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
     <div id="tasteBox">
@@ -359,7 +362,6 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
         <div><label for="fTo">Drinken tot (jaar, mag leeg)</label><input id="fTo" inputmode="numeric" maxlength="4"></div>
       </div>
       <label for="fBuy">Gekocht op</label><input id="fBuy" type="date">
-      <p class="hint" id="drinkHint" style="margin-top:8px"></p>
       <label>Smaakprofiel (1 = weinig, 5 = veel)</label>
       <div class="prof" id="fProf"></div>
     </details>
@@ -586,7 +588,7 @@ function drinkProfiel(w){
 }
 function drinkAdvies(w){
   const now=new Date(),mnd=d=>['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.getMonth()]+' '+d.getFullYear();
-  const dag=864e5;let start=null,eind=null,bron='regel',reden='';
+  const dag=864e5;let start=null,best=null,eind=null,simpel=false,bron='regel',reden='';
   const hand=w.drinkHand&&(parseInt(w.drinkVan)||parseInt(w.drinkTot));
   if(hand){bron='hand';reden='door jou ingevuld';
     if(parseInt(w.drinkVan))start=new Date(parseInt(w.drinkVan),0,1);if(parseInt(w.drinkTot))eind=new Date(parseInt(w.drinkTot),11,31);
@@ -597,7 +599,9 @@ function drinkAdvies(w){
     const basis=jr||((koop?koop.getFullYear():now.getFullYear())-1);
     if(pr){
       const f=!p?1:p<6?.6:p<10?.8:p>=40?1.5:p>=20?1.25:1;
-      const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*2)/2);
+      const bewaar=pr.van>=2&&pr.tot>=15?(p&&p<12?.6:p&&p<20?.8:1)/Math.min(f,1):1; // lange rijpers in een lage prijsklasse houden het minder lang vol
+      const van=pr.van,tot=Math.max(van+1,Math.round(pr.tot*f*bewaar*2)/2);
+      simpel=van<2;best=van>=2?new Date(basis+van+Math.round((tot-van)*.3),0,1):null;
       start=van>0?new Date(basis+van,0,1):null;eind=new Date(basis+Math.floor(tot),11+Math.round((tot%1)*12),28);
       reden=pr.label;  // prijs telt stil mee in het venster, maar noemen we niet
       if(!jr)reden+=' (geen jaargang)';
@@ -608,12 +612,20 @@ function drinkAdvies(w){
     if(w.rijp.o==='jong'){const s2=new Date(y+2,0,1);if(!start||start<s2)start=s2;const e2=new Date(y+5,11,31);if(eind<e2)eind=e2;reden+=' · jij vond hem nog te jong'}
     else if(w.rijp.o==='over'){const e2=new Date(+d+60*dag);if(eind>e2)eind=e2;start=null;reden+=' · jij vond hem over z\u2019n top'}
     else if(w.rijp.o==='goed'){if(start&&start>d)start=null;const e2=new Date(y+1,11,31);if(eind<e2)eind=e2;reden+=' · jij vond hem precies goed'}}
-  const rest=(eind-now)/dag;
-  const kleur=(start&&now<start)||(!start&&rest>730)?'groen':rest<90?'rood':'geel';
-  const tekst=kleur==='groen'?(start&&now<start?`Mag nog liggen, op dronk vanaf ${start.getFullYear()}`:`Mag nog liggen, drink vóór ${mnd(eind)}`)
-    :kleur==='rood'?(rest<0?'Nu opdrinken (over datum)':`Nu opdrinken, vóór ${mnd(eind)}`):`Op dronk, drink vóór ${mnd(eind)}`;
-  return {kleur,tekst,eind,start,bron,reden}}
-const DOT={groen:'#3f9b4f',geel:'#e0a526',rood:'#c62f3b'};
+  if(!best||best<start||(bron!=='hand'&&w.rijp&&(w.rijp.o==='goed'||w.rijp.o==='over')))best=start; // eigen oordeel wint
+  const rest=(eind-now)/dag,wacht=best&&now<best&&rest>=90,j=d=>d.getFullYear();
+  const kleur=wacht?'geel':rest<90?'rood':'groen';
+  const tekst=wacht?(start&&now>=start?`Mag al open, op z\u2019n best vanaf ${j(best)}`:`Op z\u2019n best vanaf ${j(best)}`)
+    :kleur==='rood'?(rest<0?'Over z\u2019n top, drink hem snel':`Drink vóór ${mnd(eind)}`):(simpel?`Wordt niet beter, drink vóór ${mnd(eind)}`:`Op z\u2019n best tot eind ${j(eind)}`);
+  return {kleur,tekst,eind,start,best,bron,reden}}
+const DLBL={geel:'Laten liggen',groen:'Nu lekker',rood:'Snel drinken'};
+/* Drinkbalk: laten liggen | nu lekker | over z'n top. Bewust dun en ingetogen; alleen het vak waar de fles nu zit is op kleur. */
+function drinkBalk(a,groot){const n=Date.now(),W=a.best?[36,40,24]:[0,74,26],b=+a.best||0,e=+a.eind;
+  const p=n>e?W[0]+W[1]+Math.min(1,(n-e)/(730*864e5))*W[2]*.8:b&&n<b?Math.max(.08,1-(b-n)/(8*365*864e5))*W[0]*.94:W[0]+Math.max(.06,Math.min(.95,(n-(b||e-4*365*864e5))/(e-(b||e-4*365*864e5))))*W[1];
+  const seg=['geel','groen','rood'].map((k,i)=>W[i]?`<i class="${k===a.kleur?'aan':''}" style="width:${W[i]}%;background:${DOT[k]}"></i>`:'').join('');
+  const bar=`<div class="dbar" aria-hidden="true">${seg}<u style="left:${p}%;background:${DOT[a.kleur]}"></u></div>`;if(!groot)return bar;
+  return `<div class="dbx"><div class="dk"><b>${DLBL[a.kleur]}</b><span>${a.best?a.best.getFullYear():'nu'} – ${a.eind.getFullYear()}</span></div>${bar}<small>${esc(a.tekst)}</small></div>`}
+const DOT={groen:'#4c9a74',geel:'#c4a059',rood:'#b9525a'};
 function line(w){
   const sub=[w.producent,w.jaargang].filter(Boolean).join(' · ');
   const sub2=herkomst(w);
@@ -640,9 +652,10 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 /* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
 const NIEUWS=[
+ {id:5,d:'22 dec',i:'🍷',t:'Beter drinkadvies',x:'Zie per fles of hij nog beter wordt of nu op z\u2019n lekkerst is. Goud = laten liggen, groen = nu lekker, rood = snel drinken.'},
  {id:4,d:'22 dec',i:'💙',t:'Mijn smaakportret',x:'Onder Smaak. Kurk vertelt wat jij lekker vindt en wat je eens moet proberen.'},
  {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
- {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: nu drinken, op dronk of mag nog liggen.'},
+ {id:2,d:'20 dec',i:'🏠',t:'In huis = je wijnkelder',x:'Al je flessen op volgorde: snel drinken, nu lekker of laten liggen.'},
  {id:1,d:'19 dec',i:'⏳',t:'Zandloper bovenin',x:'Rood getal = wijnen die je snel moet drinken. Tik erop voor de lijst.'}];
 const KAN=[['📷','Scan een etiket, Kurk vult de wijn in'],['🍷','Hou bij wat je geproefd hebt, in huis hebt of wilt proberen'],['★','Geef sterren, dan maakt Kurk jouw smaakportret'],['🍽️','Kurk kiest een wijn bij je eten'],['📋','Scan een wijnkaart in een restaurant, Kurk kiest voor je'],['⏳','Kurk zegt wanneer je een fles moet drinken'],['🥂','Zie wat vrienden aanraden']];
 function helpBtn(){const n=NIEUWS.filter(x=>x.id>(+meta.nieuwGezien||0)).length,b=$('#helpN');b.textContent=n;b.style.display=n?'block':'none'}
@@ -663,9 +676,9 @@ function kelderView(ws){
     const nFl=js.length?js.reduce((t,j)=>t+(+vr[j]||0),0):(parseInt(x.w.flessen)||0);
     const chips=js.length>1?js.map(j=>`<span>${esc(j==='0'||j===''?'?':j)} ×${esc(vr[j])}</span>`).join(''):(nFl?`<span>${nFl} ${nFl===1?'fles':'flessen'}</span>`:'');
     const ft=x.w.foto?`<button type="button" class="kft" data-big="${esc(x.w.foto)}" aria-label="Foto groot bekijken"><img src="${esc(x.w.foto)}" alt=""></button>`:`<span class="kft ph">${esc((x.w.naam||'?')[0].toUpperCase())}</span>`;
-    return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}">${ft}<div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc((t=>t.charAt(0).toUpperCase()+t.slice(1))(x.a.tekst.replace(/^(Nu opdrinken|Op dronk|Mag nog liggen), /,'').replace(/^Nu opdrinken \(over datum\)$/,'Over datum')))} · ${esc(x.a.reden)}</small>${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
-  const grp=[['rood','Nu drinken'],['geel','Op dronk'],['groen','Mag nog liggen']];
-  return `<div class="kel"><p class="sum">${fl} fles${fl===1?'':'sen'} · ${ks.length} wijn${ks.length===1?'':'en'}${nu?` · ${nu} nu drinken`:''}</p>`+
+    return `<div class="wine krow" role="button" tabindex="0" data-id="${esc(x.w.id)}">${ft}<div><b>${esc(x.w.naam||'Naamloos')}</b><small>${esc(x.a.tekst)}</small>${drinkBalk(x.a)}${chips?`<div class="jr">${chips}</div>`:''}</div></div>`};
+  const grp=[['rood','Snel drinken'],['groen','Nu lekker'],['geel','Laten liggen']];
+  return `<div class="kel"><p class="sum">${fl} fles${fl===1?'':'sen'} · ${ks.length} wijn${ks.length===1?'':'en'}${nu?` · ${nu} snel drinken`:''}</p>`+
     grp.map(([k,t])=>{const l=ks.filter(x=>x.a.kleur===k);return l.length?`<h3><i style="background:${DOT[k]}"></i>${t} (${l.length})</h3>`+l.map(row).join(''):''}).join('')+'</div>';
 }
 function renderList(){
@@ -775,7 +788,7 @@ $('#fProf').innerHTML=PROF.map(([k,n])=>`<span>${n}</span><input type="range" mi
 function setSeg(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)))}
 function drinkHint(){const el=$('#drinkHint');if(!el)return;const w=collect();
   if(w.status!=='kelder'){el.textContent='';return}const a=drinkAdvies(w);
-  el.innerHTML=`<b style="color:${DOT[a.kleur]}">●</b> ${esc(a.tekst)}${a.reden?`<br><small>${esc(a.reden)}</small>`:''}`;
+  el.innerHTML=drinkBalk(a,true);
   if(a.bron!=='hand'){const y=d=>d?d.getFullYear():'';$('#fFrom').placeholder=a.start?String(y(a.start)):'';$('#fTo').placeholder=String(y(a.eind))}}
 $('#form').addEventListener('input',drinkHint);$('#form').addEventListener('change',drinkHint);
 (()=>{const btn=$('#fGrade'),pop=$('#starPop');let open=false,drag=false,x0=0,val=0;
