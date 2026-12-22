@@ -93,6 +93,73 @@ class Rook(unittest.TestCase):
         st, _, _ = call("/api/portret", "POST", {})
         self.assertEqual(st, 503)
 
+    def test_9_volledige_backup_terugzetten(self):
+        """Na een update en een teruggezette kopie is alles er nog, van elke gebruiker en uit elke tabel."""
+        import glob, shutil, sqlite3
+        T = ("wines", "log", "profiles", "aanmeldingen", "wijnkaarten", "feedback")
+
+        def inhoud(pad):
+            c = sqlite3.connect(pad)
+            try:
+                return {t: c.execute(f"SELECT * FROM {t} ORDER BY 1,2").fetchall() for t in T}
+            finally:
+                c.close()
+
+        tmp = tempfile.mkdtemp()
+        db, bk = os.path.join(tmp, "db.sqlite"), os.path.join(tmp, "bk")
+        server = os.path.join(tmp, "app", "server.py")
+        shutil.copytree(os.path.dirname(SERVER), os.path.dirname(server))
+        opt = os.path.join(tmp, "opt.json")
+        with open(opt, "w") as f:
+            json.dump({"owner_email": "a@example.nl"}, f)
+        poort = "18098"
+
+        def draai(actie=None):
+            env = dict(os.environ, WIJN_PORT=poort, WIJN_OPTIONS=opt, WIJN_DB=db, WIJN_BACKUP_DIR=bk, WIJN_DEV_USER="a@example.nl")
+            p = subprocess.Popen([sys.executable, server], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                for _ in range(50):
+                    try:
+                        urllib.request.urlopen(f"http://127.0.0.1:{poort}/api/me", timeout=5).read()
+                        break
+                    except Exception:
+                        time.sleep(0.2)
+                else:
+                    self.fail("server start niet")
+                time.sleep(0.5)
+                return actie() if actie else None
+            finally:
+                p.terminate()
+                p.wait()
+
+        draai()  # maakt de tabellen
+        c = sqlite3.connect(db)
+        for u in ("a@example.nl", "b@example.nl"):
+            c.execute("INSERT INTO wines VALUES(?,?,?,?,?)", (u, "w1", json.dumps({"id": "w1", "naam": "Rioja", "gekochtOp": "2026-01-01", "foto": "data:image/jpeg;base64,AAAA"}), 1, 0))
+            c.execute("INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)", (u, 1, "gewijzigd", "Rioja", "w1", "{}"))
+            c.execute("INSERT OR REPLACE INTO profiles VALUES(?,?,?)", (u, "Naam", json.dumps({"portret": {"zin": "x"}})))
+            c.execute("INSERT INTO wijnkaarten(user,t,plek,foto,data) VALUES(?,?,?,?,?)", (u, 1, "Bistro", "f", "{}"))
+        c.execute("INSERT INTO aanmeldingen(email,naam,t) VALUES('c@example.nl','C',1)")
+        c.execute("INSERT INTO feedback(user,name,t,text) VALUES('b@example.nl','B',1,'top')")
+        c.commit()
+        c.close()
+        voor = inhoud(db)
+        with open(server, "a") as f:
+            f.write("\n# nieuwe versie\n")
+        draai()  # start na een update
+        kopie = sorted(glob.glob(os.path.join(bk, "kurk-update-*.db")))
+        self.assertEqual(len(kopie), 1, "precies één kopie van voor de update")
+        self.assertEqual(inhoud(kopie[0]), voor, "kopie bevat alles")
+        draai()  # gewone herstart: geen nieuwe kopie
+        self.assertEqual(len(glob.glob(os.path.join(bk, "kurk-update-*.db"))), 1)
+        self.assertTrue(glob.glob(os.path.join(bk, "kurk-dag-*.db")), "dagkopie bestaat")
+        with open(db, "wb") as f:
+            f.write(b"kapot")  # ramp
+        shutil.copy(kopie[0], db)  # terugzetten
+        wijnen = draai(lambda: json.loads(urllib.request.urlopen(f"http://127.0.0.1:{poort}/api/wines", timeout=5).read()))
+        self.assertEqual([w["naam"] for w in wijnen], ["Rioja"], "app draait op de teruggezette kopie")
+        self.assertEqual(inhoud(db), voor, "alles is precies terug")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

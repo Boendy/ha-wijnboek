@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.33.2
+- Veiliger: elke dag en bij elke update een volledige kopie van alles (wijnen, profielen, smaakportretten, wijnkaarten, logboek), automatisch gecontroleerd. Terugzetten zit nu in de vaste tests.
+
 ## 1.33.1
 - App-icoon verschijnt nu goed bij "Zet op beginscherm" (telefoons halen het zonder login op en kregen een letter K).
 

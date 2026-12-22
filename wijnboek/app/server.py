@@ -53,12 +53,79 @@ API_KEY = (OPT.get("anthropic_api_key") or os.environ.get("ANTHROPIC_API_KEY") o
 TEAM = (OPT.get("cf_team_domain") or "").strip().replace("https://", "").strip("/")
 AUD = (OPT.get("cf_aud") or "").strip()
 KEEP_DAYS = int(OPT.get("backup_keep_days") or 30)
+BEWAAR_DAGEN = 14  # volledige dagkopieën
+BEWAAR_UPDATES = 5  # volledige kopieën van vlak voor een update
 
 client = anthropic.Anthropic(api_key=API_KEY) if API_KEY else None
 jwks = jwt.PyJWKClient(f"https://{TEAM}/cdn-cgi/access/certs", cache_keys=True) if TEAM and AUD else None
 
 # ---------------------------------------------------------------- database
 _lock = threading.Lock()
+
+
+def tel_rijen(c):
+    """Aantal rijen per tabel, om een kopie met het origineel te vergelijken."""
+    namen = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+    return {n: c.execute(f'SELECT COUNT(*) FROM "{n}"').fetchone()[0] for n in namen}
+
+
+def volledige_backup(doel, bron=None):
+    """Kopie van de hele database (alle tabellen). Telt pas als hij leesbaar en compleet is; anders blijft er niets staan."""
+    tmp = doel + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    try:
+        kopie = sqlite3.connect(tmp)
+        try:
+            with _lock:
+                (bron or con).backup(kopie)
+                verwacht = tel_rijen(bron or con)
+            if kopie.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise RuntimeError("kopie is beschadigd")
+            if tel_rijen(kopie) != verwacht:
+                raise RuntimeError("kopie is niet compleet")
+        finally:
+            kopie.close()
+        with open(tmp, "rb") as f:
+            os.fsync(f.fileno())
+        os.replace(tmp, doel)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    return verwacht
+
+
+def app_vingerafdruk():
+    """Verandert zodra de app-code verandert, dus na elke update."""
+    with open(os.path.abspath(__file__), "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()[:10]
+
+
+def backup_bij_update():
+    """Eerste start met nieuwe code: eerst een kopie van de database zoals de vorige versie hem achterliet."""
+    if not os.path.exists(DB_FILE) or not os.path.getsize(DB_FILE):
+        return
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    merk = app_vingerafdruk()
+    if any(fn.startswith("kurk-update-") and fn.endswith(f"-{merk}.db") for fn in os.listdir(BACKUP_DIR)):
+        return
+    oud = sqlite3.connect(DB_FILE)
+    try:
+        doel = os.path.join(BACKUP_DIR, f"kurk-update-{datetime.now():%Y%m%d-%H%M%S}-{merk}.db")
+        n = volledige_backup(doel, oud)
+    finally:
+        oud.close()
+    print(f"Kopie voor update gemaakt en gecontroleerd: {sum(n.values())} rijen, {os.path.getsize(doel) / 1e6:.1f} MB", flush=True)
+    for fn in sorted(f for f in os.listdir(BACKUP_DIR) if re.match(r"kurk-update-.*\.db$", f))[:-BEWAAR_UPDATES]:
+        os.remove(os.path.join(BACKUP_DIR, fn))
+
+
+try:
+    backup_bij_update()  # vóór er iets aan de tabellen verandert
+except Exception as e:  # een volle schijf mag de app niet tegenhouden
+    print("Kopie voor update mislukt:", e, flush=True)
+
 con = sqlite3.connect(DB_FILE, check_same_thread=False)
 con.row_factory = sqlite3.Row
 con.executescript(
@@ -451,6 +518,15 @@ def daily_backup_loop():
     while True:
         try:
             os.makedirs(BACKUP_DIR, exist_ok=True)
+            vol = os.path.join(BACKUP_DIR, f"kurk-dag-{datetime.now():%Y-%m-%d}.db")
+            if not os.path.exists(vol):
+                n = volledige_backup(vol)
+                print(f"Volledige backup gemaakt en gecontroleerd: {sum(n.values())} rijen, {os.path.getsize(vol) / 1e6:.1f} MB", flush=True)
+            for fn in sorted(f for f in os.listdir(BACKUP_DIR) if re.match(r"kurk-dag-.*\.db$", f))[:-BEWAAR_DAGEN]:
+                os.remove(os.path.join(BACKUP_DIR, fn))
+        except Exception as e:
+            print("Volledige backup mislukt:", e, flush=True)
+        try:
             name = os.path.join(BACKUP_DIR, f"wijnboek-{datetime.now():%Y-%m-%d}.json")
             if not os.path.exists(name):
                 tmp = name + ".tmp"
