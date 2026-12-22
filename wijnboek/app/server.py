@@ -99,7 +99,7 @@ def volledige_backup(doel, bron=None):
 def app_vingerafdruk():
     """Verandert zodra de app-code verandert, dus na elke update."""
     h = hashlib.sha1()
-    for pad in (os.path.abspath(__file__), os.path.join(STATIC, "index.html")):
+    for pad in (os.path.abspath(__file__), os.path.join(STATIC, "index.html"), os.path.join(STATIC, "tocht.js"), os.path.join(STATIC, "tocht-ui.js")):
         with open(pad, "rb") as f:
             h.update(f.read())
     return h.hexdigest()[:10]
@@ -142,6 +142,14 @@ CREATE TABLE IF NOT EXISTS aanmeldingen(id INTEGER PRIMARY KEY AUTOINCREMENT, em
 CREATE TABLE IF NOT EXISTS wijnkaarten(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, t INTEGER, plek TEXT, foto TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, name TEXT, t INTEGER, text TEXT, done INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS log_user ON log(user, t);
+CREATE TABLE IF NOT EXISTS tochten(id TEXT PRIMARY KEY, user TEXT NOT NULL, kleur TEXT, versie INTEGER, plan TEXT NOT NULL, gestart INTEGER);
+CREATE TABLE IF NOT EXISTS tocht_log(id INTEGER PRIMARY KEY AUTOINCREMENT, cid TEXT NOT NULL UNIQUE, tocht TEXT NOT NULL, t INTEGER,
+  soort TEXT NOT NULL, stap INTEGER, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS tocht_log_tocht ON tocht_log(tocht, id);
+CREATE TRIGGER IF NOT EXISTS tochten_vast_u BEFORE UPDATE ON tochten BEGIN SELECT RAISE(ABORT, 'een tocht wordt nooit gewijzigd'); END;
+CREATE TRIGGER IF NOT EXISTS tochten_vast_d BEFORE DELETE ON tochten BEGIN SELECT RAISE(ABORT, 'een tocht wordt nooit gewist'); END;
+CREATE TRIGGER IF NOT EXISTS tocht_log_vast_u BEFORE UPDATE ON tocht_log BEGIN SELECT RAISE(ABORT, 'voortgang wordt nooit gewijzigd'); END;
+CREATE TRIGGER IF NOT EXISTS tocht_log_vast_d BEFORE DELETE ON tocht_log BEGIN SELECT RAISE(ABORT, 'voortgang wordt nooit gewist'); END;
 """
 )
 con.commit()
@@ -507,6 +515,57 @@ def send_telegram(text):
         urllib.request.urlopen(req, timeout=15).read()
     except Exception as e:
         print("Telegram-melding mislukt:", e, flush=True)
+
+
+# ---------------------------------------------------------------- Kurkentocht
+# Voortgang wordt alleen bijgeschreven, nooit gewijzigd of gewist (zie de triggers). Het plan met vragen en opdrachten
+# staat bij de tocht zelf, zodat een lopende tocht zijn eigen versie houdt als Kurk later verandert.
+TOCHT_SOORTEN = {"opdracht", "antwoord", "proef", "ongeldig", "oefen", "raad", "verslag", "gestopt", "hervat"}
+CID = re.compile(r"[A-Za-z0-9_-]{6,60}")
+
+
+def mag_tocht(user):
+    """Testfase: alleen de eigenaar."""
+    return bool(OWNER) and user == OWNER
+
+
+def tochten(user):
+    uit = []
+    for r in q("SELECT * FROM tochten WHERE user=? ORDER BY gestart", (user,)):
+        log = q("SELECT cid, t, soort, stap, data FROM tocht_log WHERE tocht=? ORDER BY id", (r["id"],))
+        uit.append({"id": r["id"], "kleur": r["kleur"], "versie": r["versie"], "plan": json.loads(r["plan"]), "gestart": r["gestart"],
+                    "log": [{"cid": l["cid"], "t": l["t"], "soort": l["soort"], "stap": l["stap"], "data": json.loads(l["data"])} for l in log]})
+    return uit
+
+
+def tocht_bewaar(user, b):
+    """Bewaart een nieuwe tocht en/of regels in één keer: alles of niets. Dubbel insturen mag en verandert niets."""
+    nieuw, regels = b.get("tocht"), b.get("regels") or []
+    if not isinstance(regels, list) or len(regels) > 500:
+        raise ValueError("ongeldige regels")
+    for x in regels:
+        if (not isinstance(x, dict) or not CID.fullmatch(str(x.get("cid", ""))) or x.get("soort") not in TOCHT_SOORTEN
+                or not isinstance(x.get("data"), dict) or len(json.dumps(x["data"])) > 60000):
+            raise ValueError("ongeldige regel")
+    with _lock:
+        try:
+            if nieuw:
+                if not CID.fullmatch(str(nieuw.get("id", ""))) or not isinstance(nieuw.get("plan"), dict) or len(json.dumps(nieuw["plan"])) > 200000:
+                    raise ValueError("ongeldige tocht")
+                con.execute("INSERT OR IGNORE INTO tochten(id,user,kleur,versie,plan,gestart) VALUES(?,?,?,?,?,?)",
+                            (nieuw["id"], user, str(nieuw.get("kleur", ""))[:20], int(nieuw.get("versie") or 1),
+                             json.dumps(nieuw["plan"], ensure_ascii=False), now_ms()))
+            eigen = {r[0] for r in con.execute("SELECT id FROM tochten WHERE user=?", (user,))}
+            if (nieuw and nieuw["id"] not in eigen) or any(x.get("tocht") not in eigen for x in regels):
+                raise ValueError("tocht niet gevonden")
+            for x in regels:
+                con.execute("INSERT OR IGNORE INTO tocht_log(cid,tocht,t,soort,stap,data) VALUES(?,?,?,?,?,?)",
+                            (x["cid"], x["tocht"], int(x.get("t") or now_ms()), x["soort"], int(x.get("stap") or 0), json.dumps(x["data"], ensure_ascii=False)))
+            con.commit()
+        except BaseException:
+            con.rollback()
+            raise
+    return [x["cid"] for x in regels]
 
 
 # ---------------------------------------------------------------- backups
@@ -879,7 +938,7 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, method, p, user, qs):
         if p == "me" and method == "GET":
             pr = profile(user)
-            return self.send_json({"email": user, "naam": pr["name"], "meta": pr["meta"], "ai": bool(client), "eigenaar": user == OWNER, "uitloggen": bool(jwks) and self.client_address[0] != INGRESS_IP})
+            return self.send_json({"email": user, "naam": pr["name"], "meta": pr["meta"], "ai": bool(client), "eigenaar": user == OWNER, "tocht": mag_tocht(user), "uitloggen": bool(jwks) and self.client_address[0] != INGRESS_IP})
         if p == "me" and method == "POST":
             b = self.body()
             pr = save_profile(user, name=str(b.get("naam", ""))[:40] if "naam" in b else None, meta=b.get("meta") if isinstance(b.get("meta"), dict) else None)
@@ -1069,6 +1128,13 @@ class Handler(BaseHTTPRequestHandler):
                             "wijnen": sorted(ws, key=lambda w: (not w["fav"], -(w.get("cijfer") or 0)))})
             res.sort(key=lambda t: t["naam"].lower())
             return self.send_json(res)
+        if p == "tocht":
+            if not mag_tocht(user):
+                return self.send_json({"fout": "niet gevonden"}, 404)
+            if method == "GET":
+                return self.send_json({"tochten": tochten(user)})
+            if method == "POST":
+                return self.send_json({"bewaard": tocht_bewaar(user, self.body())})
         if p == "backup" and method == "GET":
             ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=?", (user,))]
             save_profile(user, meta={"laatsteBackup": now_ms()})

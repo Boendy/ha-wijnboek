@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.36.0
+- Testversie van De Kurkentocht (Wit), alleen zichtbaar voor de eigenaar. Voortgang wordt alleen bijgeschreven, nooit gewist, en zit in elke backup.
+
 ## 1.35.0
 - Zelf kiezen wanneer je een fles wilt drinken, met een schuifje. Weet Kurk het na het scannen niet zeker, dan staat het schuifje meteen open.
 

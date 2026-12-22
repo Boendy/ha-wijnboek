@@ -93,10 +93,50 @@ class Rook(unittest.TestCase):
         st, _, _ = call("/api/portret", "POST", {})
         self.assertEqual(st, 503)
 
+    def test_5_kurkentocht_raakt_niets_kwijt(self):
+        import sqlite3
+        regel = lambda cid, **m: {"cid": cid, "tocht": "tocht-1", "t": 5, "soort": "antwoord", "stap": 1, "data": {"k": "body", "v": "goed"}, **m}
+        aantal = lambda: len(call("/api/tocht")[1]["tochten"][0]["log"])
+        nieuw = {"id": "tocht-1", "kleur": "Wit", "versie": 1, "plan": {"stappen": [1]}}
+        self.assertEqual(call("/api/tocht", "POST", {"tocht": nieuw, "regels": [regel("regel-1")]})[1], {"bewaard": ["regel-1"]})
+        # dubbel insturen verandert niets, ook het plan niet
+        self.assertEqual(call("/api/tocht", "POST", {"tocht": {**nieuw, "plan": {"stappen": []}}, "regels": [regel("regel-1", data={"k": "x"})]})[0], 200)
+        t = call("/api/tocht")[1]["tochten"]
+        self.assertEqual((len(t), t[0]["plan"], t[0]["log"][0]["data"]["k"], aantal()), (1, {"stappen": [1]}, "body", 1))
+        # alles of niets
+        for fout in (regel("regel-3", soort="wissen"), regel("regel-3", tocht="van-iemand-anders"), regel("regel-3", data=None), regel("regel-3", stap="x")):
+            self.assertEqual(call("/api/tocht", "POST", {"regels": [regel("regel-2"), fout]})[0], 400)
+        self.assertEqual(aantal(), 1)
+        c = sqlite3.connect(os.path.join(self.tmp, "db.sqlite"))
+        for sql in ("DELETE FROM tochten", "DELETE FROM tocht_log", "UPDATE tocht_log SET data='{}'", "UPDATE tochten SET plan='{}'"):
+            with self.assertRaises(sqlite3.DatabaseError):
+                c.execute(sql)
+        c.close()
+
+    def test_6_kurkentocht_alleen_eigenaar(self):
+        opt = os.path.join(self.tmp, "opt.json")
+        env = dict(os.environ, WIJN_PORT="18097", WIJN_OPTIONS=opt, WIJN_DB=os.path.join(self.tmp, "db2.sqlite"),
+                   WIJN_BACKUP_DIR=os.path.join(self.tmp, "bk2"), WIJN_DEV_USER="vriend@example.nl")
+        p = subprocess.Popen([sys.executable, SERVER], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(50):
+                try:
+                    me = json.loads(urllib.request.urlopen("http://127.0.0.1:18097/api/me", timeout=5).read())
+                    break
+                except Exception:
+                    time.sleep(0.2)
+            self.assertFalse(me["tocht"])
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen("http://127.0.0.1:18097/api/tocht", timeout=5)
+            self.assertEqual(e.exception.code, 404)
+        finally:
+            p.terminate()
+            p.wait()
+
     def test_9_volledige_backup_terugzetten(self):
         """Na een update en een teruggezette kopie is alles er nog, van elke gebruiker en uit elke tabel."""
         import glob, shutil, sqlite3
-        T = ("wines", "log", "profiles", "aanmeldingen", "wijnkaarten", "feedback")
+        T = ("wines", "log", "profiles", "aanmeldingen", "wijnkaarten", "feedback", "tochten", "tocht_log")
 
         def inhoud(pad):
             c = sqlite3.connect(pad)
@@ -139,6 +179,8 @@ class Rook(unittest.TestCase):
             c.execute("INSERT INTO log(user,t,action,name,wine_id,before) VALUES(?,?,?,?,?,?)", (u, 1, "gewijzigd", "Rioja", "w1", "{}"))
             c.execute("INSERT OR REPLACE INTO profiles VALUES(?,?,?)", (u, "Naam", json.dumps({"portret": {"zin": "x"}})))
             c.execute("INSERT INTO wijnkaarten(user,t,plek,foto,data) VALUES(?,?,?,?,?)", (u, 1, "Bistro", "f", "{}"))
+            c.execute("INSERT INTO tochten VALUES(?,?,?,?,?,?)", ("tocht-" + u[0], u, "Wit", 1, '{"stappen":[]}', 1))
+            c.execute("INSERT INTO tocht_log(cid,tocht,t,soort,stap,data) VALUES(?,?,?,?,?,?)", ("regel-" + u[0], "tocht-" + u[0], 1, "proef", 1, '{"sterren":4}'))
         c.execute("INSERT INTO aanmeldingen(email,naam,t) VALUES('c@example.nl','C',1)")
         c.execute("INSERT INTO feedback(user,name,t,text) VALUES('b@example.nl','B',1,'top')")
         c.commit()
