@@ -152,11 +152,12 @@ dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:6px 12px;margin:0}dt
 .ksub{color:var(--mute);margin:-4px 0 14px;font-size:16px}.kk{margin:0 0 6px;font-size:18px}.kq{margin:18px 0 8px;font-size:16px}.kq small{font-weight:400;color:var(--mute)}#tochtBox .card p{margin:0 0 8px}#tochtBox .card p:last-child{margin-bottom:0}
 #tochtBox button.terug{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--head,var(--ink))}
 #tochtBox .ktocht{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;color:var(--ink);font-weight:400;padding:16px}.ktocht b{display:block;font-size:18px}.ktocht small{color:var(--mute);font-size:15px}.ktocht em{font-style:normal;color:var(--mute);font-size:22px}
-.kbol{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3eab9,#dccb78)}.kbol.kaartje{background:var(--tint,var(--line));color:var(--wine);display:grid;place-items:center;font-weight:700}
+.kbol{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3eab9,#dccb78)}.kbol.Rood{background:radial-gradient(circle at 35% 30%,#a94a5e,#6d1f33)}.kbol.kaartje{background:var(--tint,var(--line));color:var(--wine);display:grid;place-items:center;font-weight:700}
 .kbalk{display:block;height:3px;border-radius:2px;background:var(--line);margin-top:9px}.kbalk i{display:block;height:100%;border-radius:2px;background:var(--wine)}
 .kpad{display:flex;align-items:center;margin:4px 0 16px}.kpad i{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:600 12px/1 inherit;font-style:normal;font-size:12px;color:var(--mute);background:var(--card)}.kpad i+i{margin-left:auto}.kpad .af{background:var(--wine);border-color:var(--wine);color:#fff}.kpad .nu{border-color:var(--wine);color:var(--wine);font-weight:800}
 #tochtBox .kl{padding-top:6px;padding-bottom:6px}#tochtBox .kregel{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:0;color:var(--ink);font-weight:400;padding:11px 0;min-height:52px;box-shadow:none}.kregel+.kregel{border-top:1px solid var(--line)!important}.kregel b{display:block;font-size:16px;font-weight:700}.kregel small{color:var(--mute);font-size:14px}.kregel em{font-style:normal;color:var(--mute);white-space:nowrap;font-size:15px}
 #tochtBox .krij{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:0;color:var(--ink);font-weight:400;padding:8px 0;min-height:64px;box-shadow:none}.krij b{display:block;font-size:16px}.krij small{color:var(--mute);font-size:14px}.krij em{font-style:normal;font-weight:600;color:var(--wine);white-space:nowrap}
+.kwacht{color:var(--mute);font-weight:400;font-size:14px}
 .kf{width:44px;height:58px;border-radius:8px;background:var(--tint,var(--line));display:grid;place-items:center;overflow:hidden;flex:none}.kf img{width:100%;height:100%;object-fit:cover}.kf svg{height:44px}
 .kw{display:flex;gap:14px;align-items:center;padding-bottom:6px}.kw .kf{width:64px;height:84px}.kw p{color:var(--mute);margin:0!important;font-size:15px}.kst{border-top:1px solid var(--line);padding:11px 0 3px}.kst p{margin:3px 0 8px!important}
 .kop{background:var(--tint,var(--line));border-radius:10px;padding:12px 14px}.kop p{margin:3px 0 0!important}.kol{margin:0;padding-left:20px}.kol li{margin:0 0 6px}
@@ -1504,7 +1505,7 @@ $('#wkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   try{const img=await loadImg(f);wk.img=toCanvas(img,1600).toDataURL('image/jpeg',.8);wk.res=null;renderWk();scrollTo(0,0)}catch{toast('Deze foto kon niet worden gelezen. Probeer een andere.')}};
 renderWk();
 /* Voor de Kurkentocht (tocht-ui.js) */
-window.Kurk={$,esc,api,ask,toast,today,herkomst,tasted,save,openLive,get wines(){return wines},get email(){return email}};
+window.Kurk={$,esc,api,ask,toast,today,herkomst,tasted,save,openLive,drinkAdvies,get wines(){return wines},get email(){return email}};
 }
 </script>
 <script src="tocht.js"></script>

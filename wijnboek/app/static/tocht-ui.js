@@ -43,39 +43,42 @@ async function laad(){
   tochten=r.tochten;wachtrij().forEach(toepassen);geladen=Date.now();return true}
 
 /* ---------- hulp ---------- */
-const wit=()=>K.wines.filter(w=>!w.verwijderd&&w.kleur==='Wit');
+const van=k=>K.wines.filter(w=>!w.verwijderd&&w.kleur===k);
+const set=()=>KT.SETS[t().kleur];
 const sterren=w=>(+w.cijfer||0)/2;
 const inHuis=w=>w.status==='kelder'&&(parseInt(w.flessen)||0)>0;
+// Een fles die beter wordt van liggen, raadt de tocht niet aan. Zelf kiezen mag wel.
+const wacht=w=>K.drinkAdvies(w).kleur==='geel';
 function gebruikt(s){return new Set([...s.klaar.map(x=>x.proef.wijn),...s.extra.map(x=>x.wijn)])}
 function stand(x=t()){const s=KT.staat(x),g=gebruikt(s);
-  // Witte wijnen met sterren van buiten de tocht tellen (half) mee.
-  const buiten=wit().filter(w=>sterren(w)&&!g.has(w.id)).map(w=>proefVan(w,null,sterren(w),{}));
+  // Wijnen van deze kleur met sterren van buiten de tocht tellen (half) mee.
+  const buiten=van(x.kleur).filter(w=>sterren(w)&&!g.has(w.id)).map(w=>proefVan(w,null,sterren(w),{}));
   return{s,sm:KT.smaak(s,x.plan.vooraf,buiten)}}
-function proefVan(w,o,st,a,meer){const l=KT.les(w,o),v=KT.WIT.find(x=>x.druif===l.druif);
-  return{wijn:w.id,naam:w.naam,jaargang:w.jaargang||'',sterren:st,a,stijl:KT.stijlVan(w).stijl,druif:l.druif,streek:l.streek||w.streek||'',land:w.land||'',
-    kaart:v?v.kaart:'',p:Object.keys(w.profiel||{}).length?w.profiel:(o?o.p:{}),prijs:w.prijs||null,...meer}}
+function proefVan(w,o,st,a,meer){const l=KT.les(w,o);
+  return{kleur:w.kleur,wijn:w.id,naam:w.naam,jaargang:w.jaargang||'',sterren:st,a,stijl:KT.stijlVan(w).stijl,druif:l.druif,streek:l.streek||w.streek||'',land:w.land||'',
+    kaart:KT.kaartVan(w,l.druif),p:Object.keys(w.profiel||{}).length?w.profiel:(o?o.p:{}),prijs:w.prijs||null,...meer}}
 const pad=(s)=>{const n=Math.max(8,s.lijst.length);return`<div class="kpad" role="img" aria-label="${s.aantal} van ${n} wijnen geproefd">${Array.from({length:n},(_,i)=>{const x=s.lijst[i],d=x&&x.proef,nu=!d&&x&&s.open[0]===x;return`<i class="${d?'af':nu?'nu':''}">${d?'✓':i+1}</i>`}).join('')}</div>`};
 const kaart=(kop,h)=>`<div class="card">${kop?`<h3 class="kk">${kop}</h3>`:''}${h}</div>`;
 const terug=(tekst,naar)=>`<button type="button" class="terug" data-ga="${naar}">← ${tekst}</button>`;
-const flesje='<svg viewBox="0 0 24 48" aria-hidden="true"><path d="M9 2h6v12c0 3 5 5 5 11v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V25c0-6 5-8 5-11z" fill="#dfe3b8"/><path d="M4 28h16v10H4z" fill="#fff"/></svg>';
-const foto=w=>w&&w.foto?`<img src="${esc(w.foto)}" alt="">`:flesje;
-const rij=(w,rechts,attr)=>`<button type="button" class="krij" ${attr}><span class="kf">${foto(w)}</span><span><b>${esc(w.naam)}${w.jaargang?' '+esc(w.jaargang):''}</b><small>${esc(K.herkomst(w))}</small></span><em>${rechts}</em></button>`;
+const flesje=k=>`<svg viewBox="0 0 24 48" aria-hidden="true"><path d="M9 2h6v12c0 3 5 5 5 11v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V25c0-6 5-8 5-11z" fill="${k==='Rood'?'#8d3a4c':'#dfe3b8'}"/><path d="M4 28h16v10H4z" fill="#fff"/></svg>`;
+const foto=w=>w&&w.foto?`<img src="${esc(w.foto)}" alt="">`:flesje(w&&w.kleur);
+const rij=(w,rechts,attr)=>`<button type="button" class="krij" ${attr}><span class="kf">${foto(w)}</span><span><b>${esc(w.naam)}${w.jaargang&&!String(w.naam).includes(w.jaargang)?' '+esc(w.jaargang):''}</b><small>${esc(K.herkomst(w))}</small></span><em>${rechts}</em></button>`;
 
 /* ---------- schermen ---------- */
 const S={};
 S.lijst=()=>{
   const l=tochten.map(x=>({x,...stand(x)})),aan=l.filter(y=>!y.s.gestopt),uit=l.filter(y=>y.s.gestopt);
-  const kt=y=>{const n=Math.max(8,y.s.lijst.length),o=y.s.open[0];return`<button type="button" class="card ktocht" data-open="${esc(y.x.id)}"><span class="kbol"></span><span><b>${esc(y.x.kleur)}</b><small>${y.s.verslag&&!o?'Klaar, bekijk je verslag':`${y.s.aantal} van ${n} geproefd`}</small><span class="kbalk"><i style="width:${Math.round(y.s.aantal/n*100)}%"></i></span></span><em aria-hidden="true">›</em></button>`};
-  const loopt=aan.some(y=>!y.s.verslag);
+  const kt=y=>{const n=Math.max(8,y.s.lijst.length),o=y.s.open[0];return`<button type="button" class="card ktocht" data-open="${esc(y.x.id)}"><span class="kbol ${esc(y.x.kleur)}"></span><span><b>${esc(y.x.kleur)}</b><small>${y.s.verslag&&!o?'Klaar, bekijk je verslag':`${y.s.aantal} van ${n} geproefd`}</small><span class="kbalk"><i style="width:${Math.round(y.s.aantal/n*100)}%"></i></span></span><em aria-hidden="true">›</em></button>`};
+  const nieuw=Object.keys(KT.SETS).filter(k=>!aan.some(y=>y.x.kleur===k&&(!y.s.verslag||y.s.open.length)));
   return`<a class="terug" href="#smaak">← Smaak</a><h2>De Kurkentocht</h2><p class="ksub">Ontdek fles voor fles wat jij lekker vindt, zodat je straks zelf kiest van een wijnkaart.</p>
   ${aan.map(kt).join('')}
-  ${loopt?'':`<h3 class="kk">Nieuwe tocht</h3><button type="button" class="card ktocht" data-ga="vooraf"><span class="kbol"></span><span><b>Wit</b><small>Ongeveer 8 wijnen, in je eigen tempo</small></span><em aria-hidden="true">›</em></button>`}
-  <p class="hint">Testversie: alleen jij ziet dit. Rood, Rosé en Bubbels komen later.</p>
+  ${nieuw.length?`<h3 class="kk">Nieuwe tocht</h3>${nieuw.map(k=>`<button type="button" class="card ktocht" data-nieuw="${k}"><span class="kbol ${k}"></span><span><b>${k}</b><small>Ongeveer 8 wijnen, in je eigen tempo</small></span><em aria-hidden="true">›</em></button>`).join('')}`:''}
+  <p class="hint">Je kunt tochten naast elkaar doen. Testversie: alleen jij ziet dit. Rosé en Bubbels komen later.</p>
   ${uit.length?`<details><summary>Gestopte tochten</summary>${uit.map(y=>`<div class="kregel"><span>${esc(y.x.kleur)}, ${y.s.aantal} wijnen</span><button type="button" class="sec" data-hervat="${esc(y.x.id)}">Verder gaan</button></div>`).join('')}</details>`:''}`};
 
-S.vooraf=()=>{ui.v=ui.v||{};
-  return`${terug('Tochten','lijst')}<h2>Waar hou je van?</h2><p class="ksub">Een eerste gok. Wat je proeft telt daarna zwaarder. Overslaan mag.</p>
-  ${KT.VOORAF.map(q=>`<h3 class="kq">${q.t}</h3><div class="kch">${q.o.map(([v,x])=>`<button type="button" data-vk="${q.k}" data-vv="${v}" aria-pressed="${ui.v[q.k]===v}">${x}</button>`).join('')}</div>`).join('')}
+S.vooraf=()=>{
+  return`${terug('Tochten','lijst')}<h2>${esc(ui.kleur)}: waar hou je van?</h2><p class="ksub">Een eerste gok. Wat je proeft telt daarna zwaarder. Overslaan mag.</p>
+  ${KT.SETS[ui.kleur].vooraf.map(q=>`<h3 class="kq">${q.t}</h3><div class="kch">${q.o.map(([v,x])=>`<button type="button" data-vk="${q.k}" data-vv="${v}" aria-pressed="${ui.v[q.k]===v}">${x}</button>`).join('')}</div>`).join('')}
   <button type="button" class="wide" data-start="1" style="margin-top:18px">Maak mijn plan</button>`};
 
 S.tocht=()=>{const{s,sm}=stand(),x=t(),open=s.open[0],z=KT.zin(sm),sp=KT.spiek(sm);
@@ -93,17 +96,17 @@ S.tocht=()=>{const{s,sm}=stand(),x=t(),open=s.open[0],z=KT.zin(sm),sp=KT.spiek(s
   <button type="button" class="klink" data-stop="1">Tocht stoppen</button>`};
 const spiekH=sp=>[['Zoek naar',sp.goed],['Leuk om te proberen',sp.leuk],['Minder voor jou',sp.minder]].filter(x=>x[1].length).map(([k,l])=>`<p><small>${k}</small><br>${l.map(esc).join('<br>')}</p>`).join('')+(sp.ober&&sp.goed.length?`<p><small>Zeg tegen de ober</small><br>“${esc(sp.ober)}”</p>`:'');
 
-S.stap=()=>{const{s}=stand(),y=s.lijst.find(q=>q.n===ui.n),o=y.o,g=gebruikt(s),alle=wit().filter(w=>!g.has(w.id));
-  const pas=alle.filter(w=>KT.past(o,w,y.n)),huis=pas.filter(inHuis).filter(w=>!sterren(w)),ken=pas.filter(w=>sterren(w)),rest=alle.filter(w=>!pas.includes(w)&&(inHuis(w)||sterren(w)));
+S.stap=()=>{const{s}=stand(),y=s.lijst.find(q=>q.n===ui.n),o=y.o,g=gebruikt(s),alle=van(t().kleur).filter(w=>!g.has(w.id));
+  const pas=alle.filter(w=>KT.past(o,w,y.n)),huis=pas.filter(inHuis).filter(w=>!sterren(w)).sort((a,b)=>wacht(a)-wacht(b)),ken=pas.filter(w=>sterren(w)),rest=alle.filter(w=>!pas.includes(w)&&(inHuis(w)||sterren(w)));
   const tip=o.tip?`<p class="hint" style="margin:10px 0 0">Tip: ${esc(o.tip[0])}, ${esc(o.tip[1])}, ${esc(o.tip[2])}</p>`:'';
   return`${terug(esc(t().kleur),'tocht')}<h2>${esc(o.titel)}</h2><p class="ksub">Wijn ${y.n} · ${esc(KT.STIJL[o.stijl])}${o.waarom?'. '+esc(o.waarom):''}</p>
-  ${huis.length?kaart('Staat al in huis',huis.map(w=>rij(w,'Proef',`data-fles="${esc(w.id)}"`)).join('')):''}
+  ${huis.length?kaart('Staat al in huis',huis.map(w=>rij(w,wacht(w)?'<span class="kwacht">Laten liggen</span>':'Proef',`data-fles="${esc(w.id)}"`)).join('')):''}
   ${ken.length?kaart('Ken je al',ken.map(w=>rij(w,ster(sterren(w)),`data-fles="${esc(w.id)}"`)).join('')):''}
   ${kaart('Let op het etiket',o.etiket.map(e=>`<p>${e}</p>`).join('')+tip)}
   <p class="hint">Waar je hem koopt, maakt niet uit. Rond de € 10 is ruim genoeg. Een glas telt ook.</p>
   <button type="button" class="wide" data-scan="1">Ik heb er een, scan hem</button>
   <button type="button" class="sec wide" data-niet="1" style="margin-top:8px">Ik kan hem niet vinden</button>
-  ${rest.length?`<details class="kd"><summary>Een andere witte wijn</summary>${rest.map(w=>rij(w,sterren(w)?ster(sterren(w)):'Proef',`data-anders="${esc(w.id)}"`)).join('')}</details>`:''}`};
+  ${rest.length?`<details class="kd"><summary>Een andere ${set().bijv} wijn</summary>${rest.map(w=>rij(w,sterren(w)?ster(sterren(w)):'Proef',`data-anders="${esc(w.id)}"`)).join('')}</details>`:''}`};
 
 const proefuitleg='<ol class="kol"><li><b>Ruik eerst.</b> Draai het glas rond en ruik rustig.</li><li><b>Neem een slok.</b> Laat hem even door je mond gaan.</li><li><b>Let op één ding.</b> Kurk zegt steeds waarop.</li></ol><p class="hint" style="margin-bottom:0">Er is geen fout antwoord.</p>';
 S.les=()=>{const w=wijn(),{s}=stand(),y=s.lijst.find(q=>q.n===ui.n),l=KT.les(w,y.o),eerst=!s.klaar.some(q=>!q.proef.bekend);
@@ -126,7 +129,7 @@ S.vragen=()=>{const w=wijn(),{s}=stand(),a=antwoorden(),st=a.sterren??(sterren(w
   <button type="button" class="klink" data-telniet="1">Fles niet goed? Telt niet mee</button>`};
 
 S.uit=()=>{const{s,sm}=stand(),y=s.lijst.find(q=>q.n===ui.n),p=ui.extraP||y.proef,w=K.wines.find(q=>q.id===p.wijn),l=w?KT.les(w,y&&y.o):{raad:null},r=ui.extraP?null:l.raad,ra=s.raad[ui.n],z=KT.zin(sm),v=s.open[0];
-  const as=[['body','Licht','Vol'],['zuur','Zacht','Fris'],['zoet','Droog','Zoet'],['eik','Geen hout','Hout']];
+  const as=set().balk;
   return`${terug(esc(t().kleur),'tocht')}<h2>${esc(p.naam)}</h2>${pad(s)}
   ${kaart('Wat zegt dit over jou?',`<p>${esc(KT.overJou(p))}</p>${p.a&&p.a.opm?`<p class="hint">Jij schreef: ${esc(p.a.opm)}</p>`:''}`)}
   ${ui.extraP?`<div class="kop" style="margin-bottom:12px"><p>Deze telt mee voor je smaak. Wijn ${ui.n} staat nog open.</p></div>`:''}
@@ -140,7 +143,7 @@ S.uit=()=>{const{s,sm}=stand(),y=s.lijst.find(q=>q.n===ui.n),p=ui.extraP||y.proe
 
 S.oefen=()=>{const{s,sm}=stand(),k=t().plan.oefen[ui.n],o=s.oefen[ui.n],u=o&&KT.oefenUit(k,sm,o.keuze);
   return`${terug(esc(t().kleur),'tocht')}<h2>Welke kies jij?</h2><p class="ksub">Kijk eerst naar het land, dan naar de streek of druif. De naam van de maker hoef je niet te kennen.</p>
-  <div class="card kmenu"><h3>Witte wijnen</h3>${k.map((x,i)=>`<button type="button" class="${o?(i===o.keuze?'gek':''):''}" data-kies="${i}"${o?' disabled':''}><b>${esc(x[0])}</b><small>${esc(x[1])}</small></button>`).join('')}</div>
+  <div class="card kmenu"><h3>${set().bijv==='rode'?'Rode':'Witte'} wijnen</h3>${k.map((x,i)=>`<button type="button" class="${o?(i===o.keuze?'gek':''):''}" data-kies="${i}"${o?' disabled':''}><b>${esc(x[0])}</b><small>${esc(x[1])}</small></button>`).join('')}</div>
   ${o?`<div class="kop"><b>${o.goed?'Goede keus!':'Bijna.'}</b><p>${esc(o.uitleg||u.uitleg)}</p></div><button type="button" class="wide" data-ga="tocht" style="margin-top:12px">Verder</button>`:''}`};
 
 S.verslag=()=>{const{s,sm}=stand(),v=KT.maakVerslag(s,sm),r=(k,x)=>x?`<div class="kregel"><span><small>${k}</small><b>${esc(x.naam)}</b></span><em>${esc(x.zeker)}</em></div>`:'';
@@ -154,7 +157,8 @@ function teken(boven){if(!tochten)return;
 const ga=(s,m={})=>{ui={...ui,...m,s};teken()};
 
 /* Zorgt dat er na de eerste vier altijd een volgende opdracht klaarligt. Rekent zonder AI, dus loopt nooit vast. */
-function volgende(){const{s,sm}=stand();if(s.open.length||s.aantal>=8)return;const n=s.lijst.length+1;voeg('opdracht',n,{o:KT.kies(s,sm,n)})}
+const klaarliggend=s=>{const g=gebruikt(s);return van(s.kleur).filter(w=>inHuis(w)&&!sterren(w)&&!g.has(w.id)&&!wacht(w))};
+function volgende(){const{s,sm}=stand();if(s.open.length||s.aantal>=8)return;const n=s.lijst.length+1;voeg('opdracht',n,{o:KT.kies(s,sm,n,null,klaarliggend(s))})}
 function kiesFles(wid,extra){const w=K.wines.find(q=>q.id===wid);if(!w)return;ga('les',{w:wid,extra:!!extra,extraP:null,los:null,vers:false})}
 
 async function klaar(){const w=wijn(),{s}=stand(),y=s.lijst.find(q=>q.n===ui.n),a={...antwoorden()},st=a.sterren??sterren(w);
@@ -172,8 +176,10 @@ function zetAntwoord(k,v,her=true){if(ui.extra){ui.los={...(ui.los||{}),[k]:v}}e
 async function tik(e){const b=e.target.closest('button');if(!b||!box().contains(b))return;const d=b.dataset;
   if(d.ga){if(d.ga==='verslag'){const{s,sm}=stand();if(!s.verslag||s.verslag.aantal!==s.aantal)voeg('verslag',0,KT.maakVerslag(s,sm))}ga(d.ga);return}
   if(d.open)return ga('tocht',{id:d.open});
+  if(d.nieuw){ // antwoorden uit een andere tocht staan al klaar, behalve de wijnvraag
+    const v={...((tochten.at(-1)||{plan:{}}).plan.vooraf)};delete v.wijn;return ga('vooraf',{kleur:d.nieuw,v})}
   if(d.vk){ui.v[d.vk]=ui.v[d.vk]===d.vv?undefined:d.vv;const y=scrollY;teken(false);return scrollTo(0,y)}
-  if(d.start){const n={id:'t'+id(),kleur:'Wit',versie:KT.VERSIE,plan:KT.nieuwPlan(JSON.parse(JSON.stringify(ui.v)))},rg=[],vrij=wit().filter(w=>sterren(w)).sort((a,c)=>c.cijfer-a.cijfer);
+  if(d.start){const k=ui.kleur,n={id:'t'+id(),kleur:k,versie:KT.VERSIE,plan:KT.nieuwPlan(JSON.parse(JSON.stringify(ui.v)),k)},rg=[],vrij=van(k).filter(w=>sterren(w)).sort((a,c)=>c.cijfer-a.cijfer);
     n.plan.stappen.forEach((o,i)=>{const w=vrij.find(q=>KT.past(o,q,i+1));if(w)rg.push(regel(n.id,'proef',i+1,proefVan(w,o,sterren(w),{},{bekend:true})))});
     erbij({p:id(),tocht:n,regels:rg});ui={s:'tocht',id:n.id};volgende();return teken()}
   if(d.hervat){ui.id=d.hervat;voeg('hervat',0,{});return ga('tocht')}
@@ -182,7 +188,7 @@ async function tik(e){const b=e.target.closest('button');if(!b||!box().contains(
   if(d.uit)return ga('uit',{n:+d.uit,extraP:null,vers:false});
   if(d.fles)return kiesFles(d.fles);
   if(d.anders){if(await K.ask('Deze past niet bij de opdracht. Hij telt wel mee voor je smaak, maar deze stap blijft open. Toch proeven?','Ja, proeven','Nee'))kiesFles(d.anders,true);return}
-  if(d.scan){try{sessionStorage.setItem('kurk-tocht-terug',JSON.stringify({id:ui.id,n:ui.n,t:Date.now()}))}catch{}location.hash='#toevoegen';return}
+  if(d.scan){try{sessionStorage.setItem('kurk-tocht-terug',JSON.stringify({id:ui.id,n:ui.n,k:t().kleur,t:Date.now()}))}catch{}location.hash='#toevoegen';return}
   if(d.niet){const{s,sm}=stand();voeg('opdracht',ui.n,{o:KT.anders(s,sm,ui.n)});K.toast('Een andere wijn in dezelfde stijl');return teken()}
   if(d.ster){const r=b.getBoundingClientRect();return zetAntwoord('sterren',+d.ster-(e.detail&&e.clientX-r.left<r.width*.45?.5:0))}
   if(d.ak){const a=antwoorden(),q=t().plan.vragen.find(x=>x.k===d.ak);let v=d.av;
@@ -195,7 +201,7 @@ async function tik(e){const b=e.target.closest('button');if(!b||!box().contains(
   if(d.raad){voeg('raad',ui.n,{keuze:+d.raad});const y=scrollY;teken(false);return scrollTo(0,y)}
   if(d.oefen)return ga('oefen',{n:+d.oefen});
   if(d.kies){const{sm}=stand(),u=KT.oefenUit(t().plan.oefen[ui.n],sm,+d.kies);voeg('oefen',ui.n,{keuze:+d.kies,goed:u.goed,uitleg:u.uitleg});return teken(false)}
-  if(d.meer){const{s,sm}=stand(),n=s.lijst.length+1;voeg('opdracht',n,{o:KT.kies(s,sm,n)});return ga('stap',{n})}
+  if(d.meer){const{s,sm}=stand(),n=s.lijst.length+1;voeg('opdracht',n,{o:KT.kies(s,sm,n,null,klaarliggend(s))});return ga('stap',{n})}
   if(d.wijn){const w=K.wines.find(q=>q.id===d.wijn);if(w)K.openLive(w)}}
 $('#v-tocht').addEventListener('click',tik);
 
@@ -207,6 +213,6 @@ window.KurkTocht={
     if((ui.s==='lijst'||ui.s==='tocht')&&Date.now()-geladen>30000){geladen=Date.now();const s=ui.s;laad().then(ok=>{if(ok&&ui.s===s)teken(false)}).catch(()=>{})}},
   /* Na het scannen van een fles voor de tocht: terug naar de stap. */
   terug(w){let m=null;try{m=JSON.parse(sessionStorage.getItem('kurk-tocht-terug'));sessionStorage.removeItem('kurk-tocht-terug')}catch{}
-    if(!m||Date.now()-m.t>18e5||!w||w.kleur!=='Wit'||w.status==='wens')return false;ui={s:'stap',id:m.id,n:m.n};location.hash='#tocht';return true},
+    if(!m||Date.now()-m.t>18e5||!w||w.kleur!==m.k||w.status==='wens')return false;ui={s:'stap',id:m.id,n:m.n};location.hash='#tocht';return true},
   vergeet(){try{sessionStorage.removeItem('kurk-tocht-terug')}catch{}}};
 })();

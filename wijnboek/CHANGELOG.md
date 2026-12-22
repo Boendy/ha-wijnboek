@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.37.0
+- Testversie van De Kurkentocht: ook Rood, naast Wit. Nog steeds alleen zichtbaar voor de eigenaar.
+
 ## 1.36.0
 - Testversie van De Kurkentocht (Wit), alleen zichtbaar voor de eigenaar. Voortgang wordt alleen bijgeschreven, nooit gewist, en zit in elke backup.
 

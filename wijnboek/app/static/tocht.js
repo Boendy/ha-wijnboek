@@ -3,7 +3,7 @@
    verhoog dan VERSIE; lopende tochten gebruiken wat ze zelf hebben bewaard. */
 (function(root){
 'use strict';
-const VERSIE=1;
+const VERSIE=2;
 const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const STIJL={fris:'Fris',aromatisch:'Aromatisch',zacht:'Zacht',vol:'Vol'};
 const STIJLZIN={fris:'fris en strak',aromatisch:'geurig en aromatisch',zacht:'zacht en licht',vol:'vol en rond'};
@@ -155,29 +155,206 @@ const KAARTEN={
  8:[['Quinta da Serra, Vinho Verde','Portugal','fris'],['Finca Alta, Rioja Blanco Crianza','Spanje','vol'],['Weingut Berger, Grüner Veltliner','Oostenrijk','aromatisch'],['Maison Laurent, Gewürztraminer','Frankrijk','aromatisch'],['Weingut Lindner, Weissburgunder','Duitsland','zacht'],['Kaapzicht Hoek, Chenin Blanc','Zuid-Afrika','vol']],
 };
 
+/* ---------- Rood ---------- */
+const R_STIJL={licht:'Licht',zacht:'Zacht',kruidig:'Kruidig',stevig:'Stevig'};
+const R_STIJLZIN={licht:'licht en fruitig',zacht:'zacht en rond',kruidig:'kruidig',stevig:'stevig en vol'};
+/* streek:1 = het gaat om de streek; dezelfde druif nog een keer proeven is dan juist leerzaam. */
+const ROOD=[
+ {id:'pinotnoir',stijl:'licht',titel:'Zoek een Pinot Noir',rx:'pinot noir|pinot nero|spatburgunder',etiket:['Er staat <b>Pinot Noir</b> op.','Uit Duitsland heet hij <b>Spätburgunder</b>. Rode <b>Bourgogne</b> is ook goed.'],druif:'Pinot Noir',land:'Frankrijk',p:{body:2,zuur:4,tannine:2,eik:2},tip:['Famille Bougrier Pinot Noir','Gall & Gall','± € 9'],kaart:'Pinot Noir, Bourgogne of Spätburgunder'},
+ {id:'primitivo',stijl:'zacht',titel:'Zoek een Primitivo',rx:'primitivo|zinfandel',etiket:['Er staat <b>Primitivo</b> op.','Meestal uit <b>Puglia</b>, de hak van Italië.'],druif:'Primitivo',land:'Italië',p:{body:4,zuur:2,tannine:2,eik:2},tip:['Riporta Primitivo','Gall & Gall','± € 7'],kaart:'Primitivo of Puglia'},
+ {id:'rhone',stijl:'kruidig',titel:'Zoek een Côtes du Rhône',rx:'rhone|ventoux|gigondas|vacqueyras',etiket:['Er staat <b>Côtes du Rhône</b> of <b>Ventoux</b> op.','Dat zijn streken in het zuiden van Frankrijk.'],druif:'Grenache',land:'Frankrijk',p:{body:3,zuur:3,tannine:3,eik:1},tip:['Vidal-Fleury Ventoux','Gall & Gall','± € 9'],kaart:'Côtes du Rhône of Ventoux'},
+ {id:'rioja',stijl:'stevig',titel:'Zoek een Rioja met hout',rx:'rioja',etiket:['Er staat <b>Rioja</b> op.','Met <b>Crianza</b> of <b>Reserva</b> erbij. Dan heeft hij op hout gerust.'],druif:'Tempranillo',land:'Spanje',p:{body:4,zuur:3,tannine:3,eik:4},tip:['Cune Crianza','Gall & Gall','± € 9'],kaart:'Rioja Crianza of Reserva'},
+ {id:'beaujolais',stijl:'licht',alt:1,titel:'Zoek een Beaujolais',rx:'beaujolais|gamay|fleurie|morgon|brouilly',etiket:['Er staat <b>Beaujolais</b> op.','<b>Beaujolais-Villages</b> is vaak net iets voller.'],druif:'Gamay',land:'Frankrijk',p:{body:2,zuur:4,tannine:1,eik:1},tip:['Georges Duboeuf Beaujolais-Villages','Albert Heijn','± € 9'],kaart:'Beaujolais'},
+ {id:'bardolino',stijl:'licht',titel:'Zoek een Bardolino of Valpolicella',rx:'bardolino|valpolicella|corvina',etiket:['Er staat <b>Bardolino</b> of <b>Valpolicella</b> op.','Laat <b>Ripasso</b> en <b>Amarone</b> nu staan. Die zijn veel voller.'],druif:'Corvina',land:'Italië',p:{body:2,zuur:3,tannine:2,eik:1},kaart:'Bardolino of Valpolicella'},
+ {id:'barbera',stijl:'licht',titel:'Zoek een Barbera',rx:'barbera',etiket:['Er staat <b>Barbera</b> op.','Vaak met <b>d’Asti</b> of <b>d’Alba</b> erachter.'],druif:'Barbera',land:'Italië',p:{body:3,zuur:4,tannine:1,eik:1},tip:['Fontanafredda Briccotondo Barbera','Albert Heijn','± € 8'],kaart:'Barbera d’Asti of d’Alba'},
+ {id:'merlot',stijl:'zacht',alt:1,titel:'Zoek een Merlot',rx:'merlot',etiket:['Er staat <b>Merlot</b> op.','Uit een warm land, zoals <b>Chili</b> of <b>Zuid-Afrika</b>.'],druif:'Merlot',land:'Zuid-Afrika',p:{body:3,zuur:2,tannine:2,eik:2},tip:['Welmoed Merlot','Albert Heijn','± € 6'],kaart:'Merlot'},
+ {id:'nerodavola',stijl:'zacht',titel:'Zoek een Nero d’Avola',rx:'nero d.?avola',etiket:['Er staat <b>Nero d’Avola</b> op.','Uit <b>Sicilië</b>.'],druif:'Nero d’Avola',land:'Italië',p:{body:3,zuur:3,tannine:2,eik:1},tip:['Settesoli Nero d’Avola','Albert Heijn','± € 6'],kaart:'Nero d’Avola of Sicilia'},
+ {id:'montepulciano',stijl:'zacht',titel:'Zoek een Montepulciano d’Abruzzo',rx:'montepulciano',etiket:['Er staat <b>Montepulciano d’Abruzzo</b> op.','Abruzzo ligt in het midden van Italië, aan zee.'],druif:'Montepulciano',land:'Italië',p:{body:3,zuur:3,tannine:3,eik:1},kaart:'Montepulciano d’Abruzzo'},
+ {id:'syrah',stijl:'kruidig',titel:'Zoek een Syrah of Shiraz',rx:'syrah|shiraz',etiket:['Er staat <b>Syrah</b> of <b>Shiraz</b> op.','Dat is dezelfde druif.'],druif:'Syrah',land:'Frankrijk',p:{body:4,zuur:3,tannine:3,eik:2},kaart:'Syrah of Shiraz'},
+ {id:'chianti',stijl:'kruidig',alt:1,titel:'Zoek een Chianti',rx:'chianti|sangiovese',etiket:['Er staat <b>Chianti</b> op.','Bij <b>Chianti Classico</b> zie je een zwarte haan op de fles.'],druif:'Sangiovese',land:'Italië',p:{body:3,zuur:4,tannine:3,eik:2},tip:['Piccini Chianti Classico','Gall & Gall','± € 7'],kaart:'Chianti of Sangiovese'},
+ {id:'monastrell',stijl:'kruidig',titel:'Zoek een Monastrell',rx:'monastrell|mourvedre|jumilla|yecla',etiket:['Er staat <b>Monastrell</b> of <b>Jumilla</b> op.','Jumilla is de streek, Monastrell de druif.'],druif:'Monastrell',land:'Spanje',p:{body:4,zuur:2,tannine:3,eik:2},kaart:'Monastrell of Jumilla'},
+ {id:'carmenere',stijl:'kruidig',titel:'Zoek een Carménère',rx:'carmenere',etiket:['Er staat <b>Carménère</b> op.','Bijna altijd uit <b>Chili</b>.'],druif:'Carménère',land:'Chili',p:{body:4,zuur:2,tannine:3,eik:2},tip:['Novas Carménère','Albert Heijn','± € 8'],kaart:'Carménère'},
+ {id:'cabernet',stijl:'stevig',alt:1,titel:'Zoek een Cabernet Sauvignon',rx:'cabernet sauvignon',etiket:['Er staat <b>Cabernet Sauvignon</b> op.','Bijvoorbeeld uit <b>Chili</b>, <b>Australië</b> of <b>Zuid-Afrika</b>.'],druif:'Cabernet Sauvignon',land:'Chili',p:{body:4,zuur:3,tannine:4,eik:3},tip:['Casillero del Diablo Cabernet Sauvignon','Albert Heijn','± € 7'],kaart:'Cabernet Sauvignon'},
+ {id:'bordeaux',stijl:'stevig',streek:1,titel:'Zoek een Bordeaux',rx:'bordeaux|medoc|saint-emilion|pomerol|graves',etiket:['Er staat <b>Bordeaux</b> of <b>Médoc</b> op.','De druif staat er vaak niet bij.'],druif:'Cabernet Sauvignon',land:'Frankrijk',p:{body:4,zuur:3,tannine:4,eik:3},tip:['Château David Médoc','Gall & Gall','± € 9'],kaart:'Bordeaux of Médoc',waarom:'Stevig en vol, en een van de bekendste namen op elke wijnkaart.'},
+ {id:'malbec',stijl:'stevig',titel:'Zoek een Malbec',rx:'malbec|cahors',etiket:['Er staat <b>Malbec</b> op.','Vaak uit <b>Mendoza</b>, in Argentinië.'],druif:'Malbec',land:'Argentinië',p:{body:4,zuur:2,tannine:3,eik:2},tip:['Argento Organic Malbec','Gall & Gall','± € 9'],kaart:'Malbec of Mendoza'},
+ {id:'ribera',stijl:'stevig',streek:1,titel:'Zoek een Ribera del Duero',rx:'ribera del duero',etiket:['Er staat <b>Ribera del Duero</b> op.','<b>Roble</b> of <b>Crianza</b> betekent dat er hout bij kwam.'],druif:'Tempranillo',land:'Spanje',p:{body:4,zuur:3,tannine:4,eik:3},tip:['Protos Roble','Albert Heijn','± € 10'],kaart:'Ribera del Duero',waarom:'Dezelfde druif als Rioja, uit een andere streek. Proef jij verschil?'},
+ {id:'nebbiolo',stijl:'stevig',titel:'Zoek een Nebbiolo',rx:'nebbiolo|barolo|barbaresco',etiket:['Er staat <b>Nebbiolo</b> op, vaak met <b>Langhe</b> of <b>d’Alba</b>.','<b>Barolo</b> is dezelfde druif, maar duurder.'],druif:'Nebbiolo',land:'Italië',p:{body:3,zuur:4,tannine:5,eik:2},kaart:'Nebbiolo, Langhe of Barolo'},
+];
+/* De eerste regel die past wint. Herkenbare streken gaan voor, want daar zitten vaak meerdere druiven door elkaar. */
+const R_STIJLRX=[['stevig',/amarone|rioja|ribera del duero|bordeaux|medoc|saint-emilion|pomerol/],['kruidig',/chianti|sangiovese|vino nobile|rhone|ventoux|gigondas|vacqueyras|corbieres|minervois/],
+ ['stevig',/cabernet sauvignon|tempranillo|malbec|cahors|nebbiolo|barolo|barbaresco|douro|touriga|tannat/],['zacht',/ripasso|primitivo|zinfandel|merlot|nero d.?avola|montepulciano|negroamaro/],
+ ['licht',/pinot noir|pinot nero|spatburgunder|gamay|beaujolais|bardolino|valpolicella|corvina|barbera|dolcetto|bourgogne/],['kruidig',/syrah|shiraz|grenache|garnacha|carignan|mourvedre|monastrell|carmenere|pinotage|languedoc/]];
+const R_DRUIF={
+ 'Pinot Noir':'Een druif met een dunne schil. Daarom is de wijn licht van kleur en zacht, met aardbei en kers.',
+ 'Gamay':'Gamay geeft licht rood dat naar rood fruit smaakt. Er zit weinig tannine in, dus je mond wordt nauwelijks droog.',
+ 'Corvina':'Corvina smaakt naar zure kersen en is meestal licht. Hij wordt bijna altijd gemengd met andere druiven uit de buurt.',
+ 'Barbera':'Barbera is donker van kleur, maar fris van smaak. Veel zuren, weinig tannine en veel rood fruit.',
+ 'Primitivo':'Primitivo rijpt vroeg en wordt heel rijp. Je proeft pruimen en jam, soms met een klein zoetje.',
+ 'Merlot':'Merlot is zacht en rond, met pruim en donker fruit. Veel mensen vinden hem makkelijk te drinken.',
+ 'Nero d’Avola':'De bekendste rode druif van Sicilië. Je proeft rijpe kersen en pruimen, met iets van kruiden.',
+ 'Montepulciano':'Donker van kleur, met zwarte kersen en een zachte smaak. Vaak een vriendelijke wijn voor weinig geld.',
+ 'Grenache':'Grenache houdt van warmte. Hij smaakt naar rijpe aardbei met wat peper, en wordt vaak gemengd met Syrah.',
+ 'Syrah':'Syrah smaakt naar bramen en zwarte peper. In warme landen is hij rijper en zachter dan in Frankrijk.',
+ 'Carignan':'Een stevige druif met rood fruit en kruiden. Hij groeit veel in Zuid-Frankrijk en zit meestal in een mengsel.',
+ 'Sangiovese':'De bekendste rode druif van Italië. Je proeft zure kers en gedroogde kruiden, met frisse zuren.',
+ 'Monastrell':'Een druif met een dikke schil, die van hitte houdt. Je proeft braam, pruim en kruiden.',
+ 'Carménère':'Donker en zacht, met pruim en vaak iets groens, zoals paprika. Dat groene is typisch voor deze druif.',
+ 'Tempranillo':'De bekendste rode druif van Spanje. Je proeft kers en pruim. Temprano betekent vroeg, want hij is vroeg rijp.',
+ 'Cabernet Sauvignon':'Een kleine druif met een dikke schil. Dat geeft veel kleur en tannine. Je proeft zwarte bes.',
+ 'Malbec':'Malbec is diep paars, met pruim en braam. Vol van smaak, maar meestal zachter dan Cabernet.',
+ 'Nebbiolo':'De wijn ziet er licht uit, maar je mond wordt er flink droog van. Je ruikt rozen en kersen.',
+};
+const R_ALIAS={shiraz:'Syrah',garnacha:'Grenache',zinfandel:'Primitivo',spatburgunder:'Pinot Noir','pinot nero':'Pinot Noir',mourvedre:'Monastrell',"nero d'avola":'Nero d’Avola',"tinta de toro":'Tempranillo'};
+const R_STREEK=[
+ [/beaujolais|fleurie|morgon|brouilly/,'Beaujolais','Beaujolais ligt net boven Lyon. De heuvels hebben veel graniet. Bijna alle wijn is hier rood, van Gamay.'],
+ [/bourgogne|burgundy/,'Bourgogne','Bourgogne ligt in het oosten van Frankrijk. Het is er vrij koel, daarom blijft Pinot Noir hier licht en fris.'],
+ [/bordeaux|medoc|saint-emilion|pomerol/,'Bordeaux','Bordeaux ligt bij de Atlantische Oceaan. Makers mengen er meestal Merlot en Cabernet. Op het etiket staat het kasteel, niet de druif.'],
+ [/rhone|ventoux|gigondas|vacqueyras/,'Rhône','De Rhône stroomt door Zuidoost-Frankrijk. In het zuiden is het warm en waait de harde mistral. Dat geeft rijpe, kruidige wijn.'],
+ [/languedoc|pays d.?oc|corbieres|minervois|aude/,'Languedoc','De Languedoc ligt in Zuid-Frankrijk, aan zee. Veel zon en wilde kruiden. Hier vind je veel goede wijn voor weinig geld.'],
+ [/cahors/,'Cahors','Cahors ligt in Zuidwest-Frankrijk. Hier komt Malbec oorspronkelijk vandaan.'],
+ [/rioja/,'Rioja','Rioja ligt in het noorden van Spanje. Bergen beschermen de druiven. De wijn rust hier vaak lang op houten vaten.'],
+ [/ribera del duero/,'Ribera del Duero','Deze streek ligt hoog, op zo’n 800 meter. Hete dagen en koude nachten geven stevige wijn.'],
+ [/jumilla|yecla|alicante|murcia/,'Jumilla','Jumilla ligt in het droge zuidoosten van Spanje. De druiven krijgen veel zon en weinig water, dus de smaak is krachtig.'],
+ [/la mancha|castilla/,'Midden-Spanje','Dit is de droge hoogvlakte in het midden van Spanje. Warme zomers geven rijpe, zachte wijn.'],
+ [/piemonte|piedmont|barolo|barbaresco|alba|asti|langhe/,'Piemonte','Piemonte ligt in Noordwest-Italië, aan de voet van de Alpen. In de herfst hangt er vaak mist tussen de heuvels.'],
+ [/toscan|tuscan|chianti|montalcino/,'Toscane','Toscane ligt in het midden van Italië. Warme dagen en koele heuvels geven rijp fruit én frisse zuren.'],
+ [/venet|bardolino|valpolicella|verona/,'Veneto','De Veneto ligt in Noordoost-Italië. Bij het Gardameer is het zacht weer, en de rode wijn is er vaak licht.'],
+ [/puglia|salento/,'Puglia','Puglia is de hak van de laars van Italië. Het is er heet en droog, dus de druiven worden heel rijp.'],
+ [/sicili/,'Sicilië','Sicilië is een groot, zonnig eiland. Wind van zee koelt de druiven een beetje af.'],
+ [/abruzz/,'Abruzzo','Abruzzo ligt tussen de bergen en de Adriatische Zee. Overdag zon, ’s nachts koele berglucht.'],
+ [/mendoza|argentini/,'Mendoza','Mendoza ligt in Argentinië, hoog tegen de Andes. Veel zon en koude nachten geven rijpe wijn die toch fris blijft.'],
+ [/chili|chile|maipo|colchagua/,'Chili','Chili ligt tussen de Andes en de oceaan. Veel zon en koele wind geven rijpe wijn voor een nette prijs.'],
+ [/australi|barossa/,'Australië','In Australië is het vaak warm. De rode wijn is er rijp en vol, en Shiraz is de bekendste.'],
+ [/stellenbosch|swartland|zuid-afrika|south africa|western cape/,'Zuid-Afrika','Bij Kaapstad is het warm, maar wind van zee koelt de druiven. De wijn is rijp en vaak wat rokerig.'],
+ [/californi|verenigde staten|usa/,'Californië','In Californië schijnt veel zon. De rode wijn is er vol, zacht en rijp.'],
+ [/douro|alentejo|portugal/,'Portugal','Portugal heeft veel eigen druiven, die vaak samen in één wijn gaan. De rode wijn is er meestal stevig.'],
+ [/duitsland|germany|ahr|baden/,'Duitsland','Duitsland is koel, dus rode wijn is er licht en fris. De bekendste is Spätburgunder.'],
+ [/frankrijk|france/,'Frankrijk','Op Franse etiketten staat vaak de streek en niet de druif. De streek vertelt je welke druif erin zit.'],
+ [/spanje|spain/,'Spanje','Spanje is warm en heeft heel veel wijngaarden. Rood is er vaak rijp, en rust regelmatig op hout.'],
+ [/italie|italy/,'Italië','Italië heeft honderden eigen druiven. Bijna elke streek heeft zijn eigen rode wijn.'],
+];
+const R_VERHAAL={
+ 'Pinot Noir':['Lastig, daarom vaak duurder','Door de dunne schil gaat er snel iets mis in de wijngaard. Goede Pinot Noir kost daarom vaak wat meer.'],
+ 'Gamay':['Feestje in november','Op de derde donderdag van november komt de Beaujolais Nouveau uit. Die wijn is dan pas een paar weken oud.'],
+ 'Corvina':['Van licht naar zwaar','Droog je dezelfde druiven een paar maanden, dan maak je er Amarone van. Dat is een zware, dure wijn.'],
+ 'Barbera':['Tip voor de wijnkaart','Piemonte is beroemd om de dure Barolo. Barbera komt uit dezelfde streek en is vaak veel goedkoper.'],
+ 'Primitivo':['Twee namen, één druif','In Californië heet hij Zinfandel. Pas na DNA-onderzoek wisten ze zeker dat het dezelfde druif is.'],
+ 'Merlot':['Vernoemd naar een vogel','De naam komt waarschijnlijk van merle, Frans voor merel. Misschien door de kleur, misschien omdat merels de druiven eten.'],
+ 'Nero d’Avola':['Zwart uit Avola','De naam betekent: de zwarte uit Avola. Dat is een stadje in het zuidoosten van Sicilië.'],
+ 'Montepulciano':['Let op de naam','Vino Nobile di Montepulciano is iets anders. Dat is wijn uit het stadje Montepulciano, van Sangiovese.'],
+ 'Grenache':['Tip voor de wijnkaart','Op de kaart zie je zelden Grenache staan. Zoek naar Côtes du Rhône, of naar Garnacha uit Spanje.'],
+ 'Syrah':['Twee namen, één druif','In Australië heet hij Shiraz. Die is vaak voller en rijper dan een Franse Syrah.'],
+ 'Carignan':['Oude stokken','Oude wijnstokken geven minder druiven, maar vaak met meer smaak. Van Carignan staan er in Zuid-Frankrijk nog veel.'],
+ 'Sangiovese':['De zwarte haan','Een zwarte haan op de fles betekent Chianti Classico: uit het oude hart van de streek.'],
+ 'Monastrell':['Twee namen, één druif','In Frankrijk heet hij Mourvèdre. Daar zit hij vaak in een mengsel, in Spanje drink je hem ook puur.'],
+ 'Carménère':['Jaren verwisseld','In Chili dachten ze lang dat het Merlot was. Pas in 1994 ontdekte iemand dat het een andere druif was.'],
+ 'Tempranillo':['Etiket lezen','Crianza, Reserva, Gran Reserva: hoe verder in dit rijtje, hoe langer de wijn heeft gerust.'],
+ 'Cabernet Sauvignon':['Bijzondere ouders','Hij is een kind van de blauwe Cabernet Franc en de witte Sauvignon Blanc. Dat gebeurde lang geleden, vanzelf.'],
+ 'Malbec':['Verhuisd naar Argentinië','Malbec komt uit Frankrijk, maar werd in Argentinië beroemd. Daar staat er nu het meeste van.'],
+ 'Nebbiolo':['Vernoemd naar mist','De naam komt waarschijnlijk van nebbia, Italiaans voor mist. Die hangt in de herfst vaak tussen de wijngaarden.'],
+};
+const R_LETOP={
+ 'Pinot Noir':'Houd het glas tegen het licht. Kun je erdoorheen kijken?',
+ 'Gamay':'Hoe voelt je mond na het slikken? Bij Gamay wordt hij nauwelijks droog.',
+ 'Corvina':'Proef je zure kersen?',
+ 'Barbera':'Loopt het water je in de mond? Dat zijn de zuren.',
+ 'Primitivo':'Lijkt hij een beetje zoet? Vaak is dat vooral het rijpe fruit.',
+ 'Merlot':'Let op hoe zacht hij voelt. Glijdt hij makkelijk weg?',
+ 'Nero d’Avola':'Is het fruit fris of juist rijp, zoals jam?',
+ 'Montepulciano':'Kijk naar de kleur. Hij is vaak bijna paars.',
+ 'Grenache':'Zoek de peper. Je voelt hem vaak pas aan het eind.',
+ 'Syrah':'Ruik je zwarte peper?',
+ 'Carignan':'Ruik je kruiden, zoals tijm of laurier?',
+ 'Sangiovese':'Let op twee dingen: frisse zuren en een droge mond.',
+ 'Monastrell':'Is de smaak zwaar of juist soepel? Neem rustig een tweede slok.',
+ 'Carménère':'Ruik je iets groens, zoals paprika?',
+ 'Tempranillo':'Ruik je vanille of kokos? Dat komt van het houten vat.',
+ 'Cabernet Sauvignon':'Ga met je tong langs je tanden. Voelt het stroef? Dat is tannine.',
+ 'Malbec':'Voelt hij vol, zonder dat je mond erg droog wordt?',
+ 'Nebbiolo':'Kijk eerst: lichte kleur. Proef dan: wordt je mond droog? Dat verrast bijna iedereen.',
+};
+const R_RAAD={
+ 'Pinot Noir':['Op de kaart staat rode Bourgogne. Welke druif verwacht je?',['Merlot','Pinot Noir','Syrah'],1,'Rode Bourgogne is bijna altijd Pinot Noir. Een Duitse Spätburgunder is dezelfde druif.'],
+ 'Gamay':['Welke druif zit er in rode Beaujolais?',['Gamay','Grenache','Malbec'],0,'Zoek je iets lichts op de kaart, dan is Beaujolais een veilige keuze.'],
+ 'Corvina':['Welke is het lichtst?',['Amarone','Ripasso','Bardolino'],2,'Ripasso en Amarone zijn van dezelfde druiven, maar veel voller.'],
+ 'Barbera':['Wat verwacht je van een Barbera?',['Fris en fruitig','Zwaar met veel hout','Zoet'],0,'Veel zuren en weinig tannine maken hem fris en soepel.'],
+ 'Primitivo':['Hoe heet Primitivo in Californië?',['Merlot','Shiraz','Zinfandel'],2,'Zie je Zinfandel op de kaart, dan weet je ongeveer wat je krijgt.'],
+ 'Merlot':['Welke druif staat het meest in Bordeaux?',['Merlot','Malbec','Pinot Noir'],0,'Veel mensen denken aan Cabernet, maar er staat meer Merlot.'],
+ 'Nero d’Avola':['Van welk eiland komt Nero d’Avola?',['Sardinië','Sicilië','Corsica'],1,'Staat er Sicilia op een rode wijn, dan is het vaak Nero d’Avola.'],
+ 'Montepulciano':['Wat is Abruzzo in Montepulciano d’Abruzzo?',['De maker','De druif','De streek'],2,'Eerst de druif, dan de streek. Zo werkt het ook bij Barbera d’Asti.'],
+ 'Grenache':['Hoe heet Grenache in Spanje?',['Garnacha','Tempranillo','Monastrell'],0,'Spaanse Garnacha is vaak een voordelige keuze als je van de Rhône houdt.'],
+ 'Syrah':['Wat is het verschil tussen Syrah en Shiraz?',['De druif','De kleur','Alleen de naam'],2,'Het is dezelfde druif. Shiraz op het etiket belooft vaak een rijpere, vollere wijn.'],
+ 'Carignan':['Op het etiket staat Corbières. Wat is dat?',['Een druif','Een streek','Een kasteel'],1,'Corbières ligt in de Languedoc. De wijn is er meestal kruidig en stevig.'],
+ 'Sangiovese':['Welk dier staat op een Chianti Classico?',['Een haan','Een paard','Een stier'],0,'De zwarte haan is het teken van de makers uit het oude hart van Chianti.'],
+ 'Monastrell':['Je leest Jumilla op een etiket. Uit welk land komt de wijn?',['Italië','Spanje','Portugal'],1,'Jumilla ligt in het zuidoosten van Spanje, en rood is er meestal Monastrell.'],
+ 'Carménère':['Met welke druif werd Carménère in Chili lang verward?',['Merlot','Syrah','Malbec'],0,'De planten lijken op elkaar. Carménère wordt alleen veel later rijp.'],
+ 'Tempranillo':['Welke heeft het langst gerust?',['Crianza','Gran Reserva','Reserva'],1,'Crianza is het kortst, daarna Reserva, en Gran Reserva rust het langst.'],
+ 'Cabernet Sauvignon':['Waar komt dat droge gevoel in je mond vandaan?',['Van tannine','Van suiker','Van alcohol'],0,'Tannine zit in de schil en pitten. Sterke thee geeft hetzelfde gevoel.'],
+ 'Malbec':['Waar komt Malbec oorspronkelijk vandaan?',['Argentinië','Frankrijk','Spanje'],1,'Uit Zuidwest-Frankrijk. Daar heet de wijn vaak Cahors.'],
+ 'Nebbiolo':['Welke bekende wijn is altijd van Nebbiolo?',['Chianti','Rioja','Barolo'],2,'Een Langhe Nebbiolo komt uit dezelfde buurt en is vaak veel goedkoper.'],
+};
+const R_VRAGEN=[
+ {k:'body',t:'In je mond',term:'body',o:[['min','Te licht'],['goed','Precies goed'],['plus','Te zwaar']]},
+ {k:'tannine',t:'Werd je mond droog?',term:'tannine',o:[['min','Mag meer'],['goed','Precies goed'],['plus','Te droog']]},
+ {k:'zuur',t:'Fris of zuur',term:'zuren',o:[['min','Te weinig'],['goed','Precies goed'],['plus','Te zuur']]},
+ {k:'lekker',t:'Wat vond je lekker?',meer:1,o:[['fruit','Fruit'],['kruid','Kruiden of peper'],['hout','Hout en vanille'],['weet','Weet niet']]},
+ {k:'niet',t:'Wat vond je niet lekker?',meer:1,o:[['fruit','Fruit'],['kruid','Kruiden of peper'],['hout','Hout en vanille'],['niets','Niets']]},
+ VRAGEN[VRAGEN.length-1],
+];
+const R_VOORAF=[
+ {k:'koffie',t:'Koffie',o:[['zwart','Zwart'],['melk','Met melk of suiker'],['geen','Drink ik niet']]},
+ {k:'chocola',t:'Chocola',o:[['puur','Puur'],['melk','Melk'],['wit','Wit']]},
+ {k:'citroen',t:'Citroen of grapefruit',o:[['ja','Heerlijk'],['mwah','Gaat wel'],['nee','Te zuur']]},
+ {k:'eten',t:'Eten',o:[['licht','Licht en fris'],['stevig','Stevig en romig']]},
+ {k:'wijn',t:'Welke rode wijn vind je al lekker?',o:[['licht','Pinot Noir'],['zacht','Merlot'],['kruidig','Côtes du Rhône'],['stevig','Rioja'],['weet','Weet niet']]},
+];
+const R_KAARTEN={
+ 4:[['Domaine du Moulin, Beaujolais-Villages','Frankrijk','licht'],['Bodega Los Olmos, Rioja Crianza','Spanje','stevig'],['Cantina Bellavista, Primitivo Puglia','Italië','zacht'],['Château de la Tour Basse, Côtes du Rhône','Frankrijk','kruidig'],['Viña Montes Altos, Merlot','Chili','zacht'],['Finca Alta, Malbec Mendoza','Argentinië','stevig']],
+ 8:[['Weingut Lindner, Spätburgunder','Duitsland','licht'],['Casa Lunga, Chianti Classico','Italië','kruidig'],['Château Belle Rive, Médoc','Frankrijk','stevig'],['Tenuta del Sole, Nero d’Avola','Italië','zacht'],['Bodega San Roque, Ribera del Duero','Spanje','stevig'],['Finca del Monte, Jumilla','Spanje','kruidig']],
+};
+
+/* Alles per kleur bij elkaar. as = de smaakassen, balk = hoe ze op het scherm heten. */
+const SETS={
+ Wit:{lijst:WIT,stijl:STIJL,zin:STIJLZIN,rx:STIJLRX,druif:DRUIF,alias:{},streek:STREEK,verhaal:VERHAAL,letop:LETOP,raad:RAAD,vragen:VRAGEN,vooraf:VOORAF,kaarten:KAARTEN,as:['body','zuur','zoet','eik'],
+  balk:[['body','Licht','Vol'],['zuur','Zacht','Fris'],['zoet','Droog','Zoet'],['eik','Geen hout','Hout']],bijv:'witte',hout:'de boter en vanille',
+  schenk:{vol:'10 tot 12 graden: 20 minuten voor het schenken uit de koelkast',_:'7 tot 10 graden: zo uit de koelkast is goed'},
+  gok:p=>(+p.eik||0)>=3||(+p.body||0)>=4?'vol':(+p.zuur||0)>=4?'fris':'zacht',
+  // Zacht beginnen; wie van zuur houdt, begint fris.
+  orde:v=>v.citroen==='ja'?['sauvignon','pinotgrigio','chardonnay','riesling']:['pinotgrigio','sauvignon','chardonnay','riesling']},
+ Rood:{lijst:ROOD,stijl:R_STIJL,zin:R_STIJLZIN,rx:R_STIJLRX,druif:R_DRUIF,alias:R_ALIAS,streek:R_STREEK,verhaal:R_VERHAAL,letop:R_LETOP,raad:R_RAAD,vragen:R_VRAGEN,vooraf:R_VOORAF,kaarten:R_KAARTEN,as:['body','zuur','tannine','eik'],
+  balk:[['body','Licht','Vol'],['zuur','Zacht','Fris'],['tannine','Soepel','Stroef'],['eik','Geen hout','Hout']],bijv:'rode',hout:'het hout en de vanille',
+  schenk:{licht:'13 tot 15 graden: leg hem een half uur in de koelkast',_:'16 tot 18 graden: iets koeler dan een warme kamer'},
+  gok:p=>(+p.tannine||0)>=4||(+p.eik||0)>=3?'stevig':(+p.body||3)<=2?'licht':'zacht',
+  // Van licht naar stevig, zodat elke wijn een stapje voller is.
+  orde:()=>['pinotnoir','primitivo','rhone','rioja']},
+};
+const S=k=>SETS[k]||SETS.Wit;
+
 const tekst=w=>fold([w.naam,(w.druiven||[]).join(' '),w.appellatie,w.streek].join(' | '));
-function stijlVan(w){const h=tekst(w);for(const [s,rx] of STIJLRX)if(rx.test(h))return{stijl:s,zeker:true};
-  const p=w.profiel||{};if((+p.eik||0)>=3||(+p.body||0)>=4)return{stijl:'vol',zeker:false};if((+p.zuur||0)>=4)return{stijl:'fris',zeker:false};return{stijl:'zacht',zeker:false}}
+function stijlVan(w){const c=S(w.kleur),h=tekst(w);for(const [s,rx] of c.rx)if(rx.test(h))return{stijl:s,zeker:true};
+  return{stijl:c.gok(w.profiel||{}),zeker:false}}
 function past(o,w,stap){ // de eerste vier stappen gaan om de stijl, daarna om precies deze wijn
-  if(!w||w.kleur!=='Wit')return false;
+  if(!w||w.kleur!==(o.kleur||'Wit'))return false;
   if(stap<=4){const s=stijlVan(w);return s.zeker&&s.stijl===o.stijl}
   return new RegExp(o.rx).test(tekst(w))&&(!o.landrx||new RegExp(o.landrx).test(fold(w.land)))}
-function druifVan(w,o){const h=tekst(w);
-  for(const d of Object.keys(DRUIF))if(h.includes(fold(d)))return d;
-  const v=WIT.find(x=>new RegExp(x.rx).test(h)&&!x.landrx);return v?v.druif:(o&&past(o,w,9)?o.druif:'')}
-function streekVan(w){const h=fold([w.appellatie,w.streek,w.naam].join(' | ')),l=fold(w.land);
-  for(const x of STREEK)if(x[0].test(h))return x;for(const x of STREEK)if(x[0].test(l))return x;return null}
+function druifVan(w,o){const c=S(w.kleur),h=tekst(w),namen=[...Object.keys(c.druif).map(d=>[fold(d),d]),...Object.entries(c.alias)];
+  const vind=t=>(namen.find(n=>t.includes(n[0]))||[])[1];
+  for(const d of w.druiven||[]){const v=vind(fold(d));if(v)return v} // de eerstgenoemde druif is meestal de belangrijkste
+  const n=vind(h);if(n)return n;
+  const v=c.lijst.find(x=>new RegExp(x.rx).test(h)&&!x.landrx);return v?v.druif:(o&&past(o,w,9)?o.druif:'')}
+/* Het woord dat je op een wijnkaart zoekt. */
+function kaartVan(w,druif){const l=S(w.kleur).lijst,v=l.find(o=>o.streek&&past({...o,kleur:w.kleur},w,9))||l.find(o=>o.druif===druif);return v?v.kaart:''}
+function streekVan(w){const l=S(w.kleur).streek,h=fold([w.appellatie,w.streek,w.naam].join(' | ')),d=fold(w.land);
+  for(const x of l)if(x[0].test(h))return x;for(const x of l)if(x[0].test(d))return x;return null}
 /* Lesje bij deze fles, opgebouwd uit losse stukjes. Wat we niet weten, laten we weg. */
-function les(w,o){const d=druifVan(w,o),s=streekVan(w),v=VERHAAL[d],u=[];
-  if(DRUIF[d])u.push(['De druif',DRUIF[d]]);if(s)u.push(['De streek',s[2]]);if(v)u.push(v);
-  return{druif:d,streek:s?s[1]:'',stukjes:u,letop:LETOP[d]||'Ruik eerst, neem dan een slok. Wat valt je het eerst op?',
-    schenk:stijlVan(w).stijl==='vol'?'10 tot 12 graden: 20 minuten voor het schenken uit de koelkast':'7 tot 10 graden: zo uit de koelkast is goed',raad:RAAD[d]||null}}
+function les(w,o){const c=S(w.kleur),d=druifVan(w,o),s=streekVan(w),v=c.verhaal[d],u=[];
+  if(c.druif[d])u.push(['De druif',c.druif[d]]);if(s)u.push(['De streek',s[2]]);if(v)u.push(v);
+  return{druif:d,streek:s?s[1]:'',stukjes:u,letop:c.letop[d]||'Ruik eerst, neem dan een slok. Wat valt je het eerst op?',
+    schenk:c.schenk[stijlVan(w).stijl]||c.schenk._,raad:c.raad[d]||null}}
 
-const opdracht=id=>JSON.parse(JSON.stringify(WIT.find(x=>x.id===id)));
-function nieuwPlan(vooraf){
-  // Zacht beginnen; wie van zuur houdt, begint fris.
-  const orde=vooraf&&vooraf.citroen==='ja'?['sauvignon','pinotgrigio','chardonnay','riesling']:['pinotgrigio','sauvignon','chardonnay','riesling'];
-  return{versie:VERSIE,vooraf:vooraf||{},vragen:VRAGEN,oefen:KAARTEN,stappen:orde.map(opdracht)}}
+const opdracht=(id,kleur='Wit')=>({...JSON.parse(JSON.stringify(S(kleur).lijst.find(x=>x.id===id))),kleur});
+function nieuwPlan(vooraf,kleur='Wit'){const c=S(kleur),v=vooraf||{};
+  return{versie:VERSIE,kleur,vooraf:v,vragen:c.vragen,oefen:c.kaarten,stappen:c.orde(v).map(id=>opdracht(id,kleur))}}
 
 /* Voortgang volgt altijd uit het plan en de bewaarde regels, van oud naar nieuw. */
 function staat(t){
@@ -191,80 +368,84 @@ function staat(t){
     else if(r.soort==='oefen')oefen[n]=d;else if(r.soort==='raad')raad[n]=d;
     else if(r.soort==='verslag')verslag=d;else if(r.soort==='gestopt')gestopt=true;else if(r.soort==='hervat')gestopt=false}
   const lijst=Object.values(st).sort((a,b)=>a.n-b.n),klaar=lijst.filter(s=>s.proef);
-  return{lijst,klaar,extra,oefen,raad,gestopt,verslag,aantal:klaar.length,open:lijst.filter(s=>!s.proef)}}
+  return{kleur:t.plan.kleur||'Wit',lijst,klaar,extra,oefen,raad,gestopt,verslag,aantal:klaar.length,open:lijst.filter(s=>!s.proef)}}
 
 /* Smaak uit alles wat geproefd is, ook buiten de tocht. */
 function smaak(s,vooraf,buiten){
   const alle=[...s.klaar.map(x=>x.proef),...s.extra,...(buiten||[]).map(b=>({...b,licht:true}))];
-  const as={};
-  for(const k of ['body','zuur','zoet','eik']){let som=0,gew=0;
+  const c=S(s.kleur),as={};
+  for(const k of c.as){let som=0,gew=0;
     for(const p of alle){const v=+((p.p||{})[k])||0,st=(+p.sterren||0);if(!v||!st)continue;
       const a=p.a||{};let doel=v,g=st>=4?1:st>=3?.5:.15;
       if(k!=='eik'){if(a[k]==='min'){doel=v+1;g=1}else if(a[k]==='plus'){doel=v-1;g=1}else if(a[k]==='goed')g=1.2}
       else{const l=a.lekker||[],n=a.niet||[];if(l.includes('hout')){doel=Math.max(v,4);g=1.5}if(n.includes('hout')){doel=1;g=1.5}}
       if(p.licht)g*=.5;som+=doel*g;gew+=g}
     let begin=k==='eik'?2:3,bg=.6;if(k==='zoet')begin=1.5;
-    if(vooraf){if(k==='zuur'&&vooraf.citroen)begin=vooraf.citroen==='ja'?4:vooraf.citroen==='nee'?2:3;if(k==='body'&&vooraf.eten)begin=vooraf.eten==='stevig'?4:2;if(k==='zoet'&&vooraf.koffie)begin=vooraf.koffie==='zwart'?1.2:2}
+    if(vooraf){if(k==='zuur'&&vooraf.citroen)begin=vooraf.citroen==='ja'?4:vooraf.citroen==='nee'?2:3;if(k==='body'&&vooraf.eten)begin=vooraf.eten==='stevig'?4:2;if(k==='zoet'&&vooraf.koffie)begin=vooraf.koffie==='zwart'?1.2:2;
+      if(k==='tannine')begin+=({zwart:.5,melk:-.5}[vooraf.koffie]||0)+({puur:.5,melk:-.5,wit:-.5}[vooraf.chocola]||0)}
     as[k]=Math.max(1,Math.min(5,(som+begin*bg)/(gew+bg)))}
   const st={};
-  for(const k of Object.keys(STIJL)){const l=alle.filter(p=>p.stijl===k&&+p.sterren);
+  for(const k of Object.keys(c.stijl)){const l=alle.filter(p=>p.stijl===k&&+p.sterren);
     const g=l.reduce((t,p)=>t+(p.licht?.5:1),0),v=l.reduce((t,p)=>t+p.sterren*(p.licht?.5:1),0);
     const start=3+(vooraf&&vooraf.wijn===k?.5:0);st[k]={score:(v+start)/(g+1),n:l.length,hoog:l.filter(p=>p.sterren>=4).length}}
   const rang=Object.keys(st).sort((a,b)=>st[b].score-st[a].score);
-  return{as,st,rang,alle}}
-const afstand=(p,as)=>['body','zuur','zoet','eik'].reduce((t,k)=>t+Math.abs((p[k]||2)-as[k]),0)/4;
+  return{kleur:s.kleur,as,st,rang,alle}}
+const afstand=(p,as)=>Object.keys(as).reduce((t,k)=>t+Math.abs((p[k]||2)-as[k]),0)/4;
 const punt=(o,sm)=>sm.st[o.stijl].score-afstand(o.p,sm.as)*.9;
 
 /* Volgende opdracht: 5 t/m 7 dicht bij je beste stijl, 8 een stap opzij, daarna weer dichtbij. */
-function kies(s,sm,n,ook){
+function kies(s,sm,n,ook,huis){ // huis: ongeproefde flessen die al klaarliggen, die gaan voor
+  const c=S(s.kleur),STIJLZIN=c.zin,vast=c.lijst;
   const gehad=new Set([...s.lijst.map(x=>x.o.id),...(ook||[])]);
   const druiven=new Set(sm.alle.map(p=>p.druif).filter(Boolean)),landen=new Set(sm.alle.map(p=>fold(p.land)).filter(Boolean));
-  let over=WIT.filter(o=>!gehad.has(o.id));if(!over.length)over=WIT.filter(o=>!(ook||[]).includes(o.id));
+  let over=vast.filter(o=>!gehad.has(o.id));if(!over.length)over=vast.filter(o=>!(ook||[]).includes(o.id));
   const top=sm.rang[0];
-  const w=o=>{let x=punt(o,sm);if(!o.landrx&&druiven.has(o.druif))x-=2;
+  const w=o=>{let x=punt(o,sm);if(!o.landrx&&!o.streek&&druiven.has(o.druif))x-=2;if((huis||[]).some(w=>past({...o,kleur:s.kleur},w,9)))x+=.8;
     if(n===8){if(o.stijl===top)x-=1.2;if(!landen.has(fold(o.land)))x+=.6}
     else{if(o.stijl===top)x+=.5;const zelfde=s.lijst.filter(y=>y.n>4&&y.o.stijl===o.stijl).length;if(zelfde>=2)x-=.6}
     return x};
   const o=JSON.parse(JSON.stringify(over.slice().sort((a,b)=>w(b)-w(a))[0]));
+  o.kleur=s.kleur;if(o.waarom)return o;
   o.waarom=n===8?`Een verrassing: ${STIJLZIN[o.stijl]}, en iets wat je nog niet had.`:o.stijl===top?`Ook ${STIJLZIN[o.stijl]}, maar met een andere druif of uit een ander land.`:`Een andere stijl die dicht bij jouw smaak ligt: ${STIJLZIN[o.stijl]}.`;
   return o}
 function anders(s,sm,stap){ // ‘niet te vinden’: zelfde stijl, andere wijn
   const nu=s.lijst.find(x=>x.n===stap).o,gehad=new Set(s.lijst.map(x=>x.o.id));
-  const c=WIT.filter(o=>o.stijl===nu.stijl&&!gehad.has(o.id)&&!(nu.niet||[]).includes(o.id));
+  const vast=S(s.kleur).lijst,c=vast.filter(o=>o.stijl===nu.stijl&&!gehad.has(o.id)&&!(nu.niet||[]).includes(o.id));
   let o=stap<=4?(c.find(x=>x.alt)||c[0]):c.sort((a,b)=>punt(b,sm)-punt(a,sm))[0];
-  if(!o)o=stap<=4?WIT.find(x=>x.stijl===nu.stijl&&x.id!==nu.id):kies(s,sm,stap,[nu.id]);
-  return{...JSON.parse(JSON.stringify(o)),niet:[...(nu.niet||[]),nu.id],waarom:nu.waarom}}
+  if(!o)o=stap<=4?vast.find(x=>x.stijl===nu.stijl&&x.id!==nu.id):kies(s,sm,stap,[nu.id]);
+  return{...JSON.parse(JSON.stringify(o)),kleur:s.kleur,niet:[...(nu.niet||[]),nu.id],waarom:o.waarom||(nu.streek?'':nu.waarom)}}
 /* Klaar vanaf 8 als één stijl twee keer 4 sterren of meer kreeg, en uiterlijk bij 12. */
 const helder=sm=>Object.values(sm.st).some(x=>x.hoog>=2);
 const magKlaar=s=>s.aantal>=8;
 
-function zin(sm){const t=sm.rang[0],a=sm.as,u=[];
+function zin(sm){const t=sm.rang[0],a=sm.as,u=[],STIJLZIN=S(sm.kleur).zin;
   if(a.zuur>=3.7)u.push('frisse zuren');else if(a.zuur<=2.4)u.push('weinig zuur');
   if(a.body>=3.6)u.push('een volle smaak');else if(a.body<=2.3)u.push('een lichte wijn');
+  if(a.tannine>=3.7)u.push('stevige tannine');else if(a.tannine<=2.3)u.push('zachte tannine');
   if(a.eik>=3)u.push('een beetje hout');if(a.zoet>=2.6)u.push('een klein zoetje');
   return{kop:`Je gaat richting ${STIJLZIN[t]}`,tekst:u.length?`Je houdt van ${u.length>1?u.slice(0,-1).join(', ')+' en '+u.at(-1):u[0]}.`:'Nog geen duidelijke uitschieters. Elke fles maakt het beeld scherper.'}}
 function overJou(p){const a=p.a||{},u=[`Je gaf ${String(p.sterren).replace('.',',')} ster${p.sterren===1?'':'ren'}.`];
-  const l=(a.lekker||[]).filter(x=>x!=='weet').map(x=>({fruit:'het fruit',bloem:'de bloemen',hout:'de boter en vanille'}[x]));
+  const l=(a.lekker||[]).filter(x=>x!=='weet').map(x=>({fruit:'het fruit',bloem:'de bloemen',kruid:'de kruiden',hout:S(p.kleur).hout}[x]));
   if(l.length)u.push(`Je vond ${l.length>1?l.slice(0,-1).join(', ')+' en '+l.at(-1):l[0]} lekker.`);
-  const m={body:{min:'Hij mag voller',plus:'Hij mag lichter'},zuur:{min:'Hij mag frisser',plus:'Hij mag minder zuur'},zoet:{min:'Hij mag iets zoeter',plus:'Hij mag droger'}};
+  const m={tannine:{min:'Hij mag wat stroever',plus:'Hij mag soepeler'},body:{min:'Hij mag voller',plus:'Hij mag lichter'},zuur:{min:'Hij mag frisser',plus:'Hij mag minder zuur'},zoet:{min:'Hij mag iets zoeter',plus:'Hij mag droger'}};
   for(const k in m)if(m[k][a[k]])u.push(m[k][a[k]]+'.');
   if((a.niet||[]).includes('hout'))u.push('Hout is niet jouw smaak, of nog niet.');
   if(p.sterren<=2)u.push('Eén fles zegt niet alles: Kurk schrijft een stijl pas af na twee wijnen.');
   return u.join(' ')}
-function spiek(sm){const best=sm.rang.filter(k=>sm.st[k].n&&sm.st[k].score>=3.25),min=sm.rang.filter(k=>sm.st[k].n>=2&&sm.st[k].score<2.75);
+function spiek(sm){const cs=S(sm.kleur),STIJLZIN=cs.zin,WIT=cs.lijst;const best=sm.rang.filter(k=>sm.st[k].n&&sm.st[k].score>=3.25),min=sm.rang.filter(k=>sm.st[k].n>=2&&sm.st[k].score<2.75);
   const opK=o=>punt(o,sm),geproefd=new Set(sm.alle.map(p=>p.druif));
   const goed=[...new Set(sm.alle.filter(p=>p.sterren>=4&&p.kaart).sort((a,b)=>b.sterren-a.sterren).map(p=>p.kaart))].slice(0,3);
   const leuk=WIT.filter(o=>best.slice(0,2).includes(o.stijl)&&!geproefd.has(o.druif)).sort((a,b)=>opK(b)-opK(a)).slice(0,3).map(o=>o.kaart);
   const minder=min.map(k=>`Wijn die ${STIJLZIN[k]} is`);
   const a=sm.as,w=[];if(best[0])w.push(STIJLZIN[best[0]]);if(a.eik<=1.6)w.push('zonder hout');else if(a.eik>=3.2)w.push('met een beetje hout');
-  return{goed,leuk,minder,ober:best[0]?`Ik zoek een witte wijn die ${STIJLZIN[best[0]]} is${w[1]?', '+w[1]:''}. Wat raadt u aan?`:''}}
-function oefenUit(kaart,sm,i){const sc=kaart.map(x=>sm.st[x[2]].score),r=[...sc].sort((a,b)=>b-a),goed=sc[i]>=r[1]-1e-9,b=sc.indexOf(r[0]);
+  return{goed,leuk,minder,ober:best[0]?`Ik zoek een ${cs.bijv} wijn die ${STIJLZIN[best[0]]} is${w[1]?', '+w[1]:''}. Wat raadt u aan?`:''}}
+function oefenUit(kaart,sm,i){const STIJLZIN=S(sm.kleur).zin;const sc=kaart.map(x=>sm.st[x[2]].score),r=[...sc].sort((a,b)=>b-a),goed=sc[i]>=r[1]-1e-9,b=sc.indexOf(r[0]);
   return{goed,uitleg:goed?`Deze is waarschijnlijk ${STIJLZIN[kaart[i][2]]}, en dat past bij jou.`:`Deze is waarschijnlijk ${STIJLZIN[kaart[i][2]]}. ${kaart[b][0].split(', ').pop()} past beter bij wat je tot nu toe lekker vond.`}}
 function maakVerslag(s,sm){
   const zeker=(l)=>l.filter(p=>p.sterren>=4).length>=2?'vrijwel zeker':l.length>=2||l.some(p=>p.sterren>=4.5)?'waarschijnlijk':'nog niet genoeg geproefd';
   const top=k=>{const g={};sm.alle.forEach(p=>{if(p[k])(g[p[k]]=g[p[k]]||[]).push(p)});const r=Object.entries(g).map(([n,l])=>({n,l,v:(l.reduce((t,p)=>t+p.sterren,0)+3)/(l.length+1)})).sort((a,b)=>b.v-a.v)[0];return r?{naam:r.n,zeker:zeker(r.l)}:null};
   const t=sm.rang[0];
-  return{...zin(sm),stijl:{naam:STIJL[t],zeker:zeker(sm.alle.filter(p=>p.stijl===t))},druif:top('druif'),streek:top('streek'),land:top('land'),spiek:spiek(sm),as:sm.as,aantal:s.aantal}}
+  return{...zin(sm),stijl:{naam:S(s.kleur).stijl[t],zeker:zeker(sm.alle.filter(p=>p.stijl===t))},druif:top('druif'),streek:top('streek'),land:top('land'),spiek:spiek(sm),as:sm.as,aantal:s.aantal}}
 
-root.KT={VERSIE,STIJL,STIJLZIN,WIT,VOORAF,fold,stijlVan,past,les,nieuwPlan,staat,smaak,kies,anders,helder,magKlaar,zin,overJou,spiek,oefenUit,maakVerslag,opdracht,druifVan,streekVan};
+root.KT={VERSIE,STIJL:{...R_STIJL,...STIJL},SETS,kaartVan,fold,stijlVan,past,les,nieuwPlan,staat,smaak,kies,anders,helder,magKlaar,zin,overJou,spiek,oefenUit,maakVerslag,opdracht,druifVan,streekVan};
 })(typeof window!=='undefined'?window:globalThis);
