@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.33.1
+- App-icoon verschijnt nu goed bij "Zet op beginscherm" (telefoons halen het zonder login op en kregen een letter K).
+
 ## 1.33.0
 - Smaak is nu verdeeld in vlakken: "Wijn bij het eten" en "Mijn smaakportret".
 - Smaakportret: korte samenvatting van je smaak met 3 tips. Een nieuw portret kan na 3 nieuw beoordeelde wijnen (was: 1 keer per dag advies).
