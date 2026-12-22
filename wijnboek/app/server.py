@@ -175,7 +175,7 @@ def vandaag():
 
 
 SCAN_LIMIET = int(OPT.get("scan_limiet") or 15)
-MAX_PER_DAG = {"advies": 1, "zoek": 2, "scan": SCAN_LIMIET}
+MAX_PER_DAG = {"zoek": 2, "scan": SCAN_LIMIET}
 
 
 def keer_vandaag(user, soort):
@@ -184,12 +184,11 @@ def keer_vandaag(user, soort):
 
 
 def al_gebruikt(user, soort):
-    """AI-advies 1x en AI-zoeken 2x per dag (scheelt tokens)."""
+    """AI-zoeken 2x per dag, scannen volgens scan_limiet (scheelt tokens)."""
     return keer_vandaag(user, soort) >= MAX_PER_DAG[soort]
 
 
-LIMIET_TEKST = {"advies": "Je hebt vandaag al advies gevraagd. Morgen kan het weer.",
-                "scan": f"Je hebt vandaag al {SCAN_LIMIET} keer iets laten opzoeken. Morgen kan het weer, of vul zelf in.",
+LIMIET_TEKST = {"scan": f"Je hebt vandaag al {SCAN_LIMIET} keer iets laten opzoeken. Morgen kan het weer, of vul zelf in.",
                 "zoek": "Je hebt vandaag al 2 keer iets gevraagd. Morgen kan het weer."}
 
 
@@ -578,24 +577,47 @@ def wijnkaart(user, image, zin, soort, plek):
     return {"id": cur.lastrowid, "plek": plek, "kaart": kaart, "keuzes": keuzes}
 
 
-def advice(user):
+PORTRET_NIEUW = 3  # zoveel nieuw beoordeelde wijnen voordat een nieuw smaakportret kan (Boendy)
+
+
+def beoordeeld(user):
     ws = [json.loads(r["data"]) for r in q("SELECT data FROM wines WHERE user=? AND deleted=0", (user,))]
-    ws = [w for w in ws if (w.get("status") == "gedronken" or w.get("geproefd")) and w.get("cijfer")]
+    return [w for w in ws if (w.get("status") == "gedronken" or w.get("geproefd")) and w.get("cijfer")]
+
+
+def portret_nog(user):
+    """Hoeveel wijnen er nog beoordeeld moeten worden voor een (nieuw) smaakportret. 0 = het mag."""
+    gehad = set(profile(user)["meta"].get("portretWijnen") or [])
+    return max(0, PORTRET_NIEUW - len([w for w in beoordeeld(user) if w.get("id") not in gehad]))
+
+
+def portret(user):
+    """Smaakportret: korte AI-samenvatting van wat iemand lekker vindt, op basis van alle beoordeelde wijnen."""
+    ws = beoordeeld(user)
     lines = "\n".join(
-        f"- {w.get('naam','')} | {w.get('producent','')} | {w.get('jaargang','')} | {w.get('land','')}, {w.get('streek','')} | "
-        f"{'/'.join(w.get('druiven') or [])} | {w.get('kleur','')} | cijfer {w.get('cijfer')}/10 | {(w.get('notitie') or '')[:160]}"
-        for w in ws
-    )
+        f"- {w.get('naam','')} | {w.get('land','')}, {w.get('streek','')} | {'/'.join(w.get('druiven') or [])} | "
+        f"{w.get('kleur','')} | {w.get('cijfer')/2:g} sterren | {(w.get('notitie') or '')[:160]}"
+        for w in ws)
     text = ask_claude(
-        "Je bent een vriendelijke sommelier die een beginner helpt ontdekken wat hij lekker vindt. Hieronder staan geproefde wijnen "
-        f"met cijfer (1-10) en notitie.\n\n{lines}\n\nSchrijf in eenvoudig Nederlands, zonder opmaaktekens als * of #:\n"
-        "1. In 2 zinnen: wat voor wijn vindt hij lekker (stijl, druiven, streken).\n"
-        "2. Drie concrete wijnen of stijlen om nu te proberen, elk met een zin waarom, en of ze in een gewone Nederlandse supermarkt of slijterij te vinden zijn.\n"
-        "3. Een wijnstijl die hij waarschijnlijk minder lekker vindt.\nMaximaal 180 woorden."
-    )
-    text = re.sub(r"[*#]", "", text).strip()
-    save_profile(user, meta={"advies": text, "adviesOp": now_ms(), "adviesDag": vandaag()})
-    return text
+        "Je bent een vriendelijke sommelier die een beginner vertelt wat hij lekker vindt. Hieronder staan zijn geproefde wijnen "
+        f"met sterren (1-5) en notitie.\n\n{lines}\n\n"
+        "Schrijf in eenvoudig Nederlands, spreek hem aan met je, zonder opmaaktekens en zonder prijzen te noemen. Trek geen harde conclusie uit 1 wijn. "
+        "Antwoord ALLEEN met JSON: "
+        '{"zin":"1 of 2 korte zinnen: welke stijl, druif, streek of land hij lekker vindt (max 30 woorden)",'
+        '"proberen":[{"wijn":"streek, druif of soort wijn die hij nog niet had en die gewoon te koop is in Nederland","waarom":"max 12 woorden"}],'
+        '"minder":"wijnstijl die waarschijnlijk minder bij hem past, met reden, max 15 woorden"} '
+        "Geef precies 3 bij proberen.", max_tokens=1200)
+    m = re.search(r"\{[\s\S]*\}", text)
+    res = json.loads(m.group(0)) if m else {}
+    zin = str(res.get("zin") or "").strip()
+    if not zin:
+        raise ValueError("Het portret maken lukte niet. Probeer het nog eens.")
+    uit = {"zin": zin[:300], "minder": str(res.get("minder") or "")[:200],
+           "proberen": [{"wijn": str(x["wijn"])[:80], "waarom": str(x.get("waarom") or "")[:140]}
+                        for x in (res.get("proberen") or []) if isinstance(x, dict) and x.get("wijn")][:3]}
+    meta = {"portret": uit, "portretOp": now_ms(), "portretWijnen": [w["id"] for w in ws]}
+    save_profile(user, meta=meta)
+    return meta
 
 
 def zoek(user, vraag):
@@ -942,12 +964,13 @@ class Handler(BaseHTTPRequestHandler):
             res = wijnkaart(user, b["image"], str(b.get("zin") or ""), str(b.get("soort") or ""), str(b.get("plek") or ""))
             save_profile(user, meta={"scanDag": vandaag(), "scanAantal": keer_vandaag(user, "scan") + 1})
             return self.send_json(res)
-        if p == "advice" and method == "POST":
+        if p == "portret" and method == "POST":
             if not client:
                 return self.send_json({"fout": "Geen API-sleutel ingesteld"}, 503)
-            if al_gebruikt(user, "advies"):
-                return self.send_json({"fout": LIMIET_TEKST["advies"], "limiet": True}, 429)
-            return self.send_json({"advies": advice(user)})
+            nog = portret_nog(user)
+            if nog:
+                return self.send_json({"fout": f"Beoordeel eerst nog {nog} wijn{'' if nog == 1 else 'en'}.", "limiet": True}, 429)
+            return self.send_json(portret(user))
         if p == "groep" and method == "GET":
             return self.send_json({"wijnen": groep(user), "winkels": WINKELS_NL})
         if p == "tops" and method == "GET":

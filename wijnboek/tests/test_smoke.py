@@ -90,6 +90,8 @@ class Rook(unittest.TestCase):
     def test_4_zonder_ai_geen_scan(self):
         st, j, _ = call("/api/recognize", "POST", {"text": "Rioja"})
         self.assertEqual(st, 503)
+        st, _, _ = call("/api/portret", "POST", {})
+        self.assertEqual(st, 503)
 
 
 if __name__ == "__main__":
