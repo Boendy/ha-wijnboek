@@ -21,6 +21,8 @@ const exact = c => euro(c, c % 100 ? 2 : 0);
 const datum = d => { const [j, m, g] = d.split('-').map(Number); return `${g} ${m === 3 ? 'mrt' : MND[m - 1].slice(0, 3)} ${j}`; };
 const lang = d => { const [j, m, g] = d.split('-').map(Number); return `${g} ${MND[m - 1]} ${j}`; };
 const post = id => D.posten.find(p => p.id === id);
+// iOS negeert autocomplete="off" en raadt aan de hand van woorden als 'naam' in het label, de id en de name. Vermijd die daar dus ook.
+const GEENVUL = 'autocomplete="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"';
 const nieuwId = () => 'n' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, '0')).join('');
 const dgn = n => n === 1 ? '1 dag' : `${n} dagen`;
 
@@ -146,7 +148,7 @@ function posten() {
   return `${kies ? '' : postTabs()}<div class="kop">${kies ? `<button class="knopt" data-a="stopkies">Annuleer</button><b>${kies.size} gekozen</b><span></span>`
     : `<h1>${titel}</h1><button class="knopt" data-a="kies">Selecteer</button>`}</div>
   ${filter && !kies ? '<button class="knopt" data-a="cat" data-v="">‹ Alle posten</button>' : ''}
-  <input class="in" id="zoek" type="search" placeholder="Zoek een post" aria-label="Zoek een post" value="${esc(zoek)}">
+  <input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoek een post" aria-label="Zoek een post" value="${esc(zoek)}">
   <div id="lijst">${lijst()}</div>`;
 }
 
@@ -216,6 +218,18 @@ function teken() {
 
 // ---------------------------------------------------------------- formulieren
 const blad = $('#blad');
+// Zolang het blad open is staat de pagina erachter stil. Vastzetten met 'fixed', want iOS negeert overflow:hidden soms.
+let vastOp = null;
+function zetVast() {
+  vastOp = scrollY;
+  Object.assign(document.body.style, { position: 'fixed', top: `-${vastOp}px`, left: 0, right: 0 });
+}
+blad.addEventListener('close', () => {
+  if (vastOp === null || blad.open) return;
+  document.body.removeAttribute('style');
+  scrollTo(0, vastOp);
+  vastOp = null;
+});
 function toon(html, bewaar) {
   blad.innerHTML = `<form novalidate>${html}</form>`;
   const f = blad.querySelector('form');
@@ -229,7 +243,7 @@ function toon(html, bewaar) {
     }
     k.disabled = false;
   };
-  if (!blad.open) blad.showModal();
+  if (!blad.open) { zetVast(); blad.showModal(); }
   return f;
 }
 const kop = t => `<div class="kop"><button type="button" class="knopt" data-a="sluit">Annuleer</button><b>${t}</b><span></span></div>`;
@@ -238,9 +252,9 @@ const opties = (lijst_, nu) => lijst_.map(([v, n]) => `<option value="${esc(v)}"
 function postBlad(p) {
   const c = p && p.contract;
   const f = toon(`${p ? kop('Post wijzigen') : kopNieuw('post')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Bedrag dat je betaalt" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
+  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Bedrag dat je betaalt" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
   <div class="f seg" role="radiogroup" aria-label="Hoe vaak">${[['maand', 'Maand'], ['kwartaal', 'Kwartaal'], ['jaar', 'Jaar']].map(([v, n]) => `<label><input type="radio" name="freq" value="${v}" ${(p ? p.freq : 'maand') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
-  <div class="f"><label for="f-naam">Naam</label><input class="in" id="f-naam" name="post" autocomplete="off" maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
+  <div class="f"><label for="fwat">Omschrijving</label><input class="in" id="fwat" name="wat" ${GEENVUL} maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
   <div class="f"><label for="f-cat">Categorie</label><select class="in" id="f-cat" name="categorie">${opties([['', 'Kies een categorie'], ...D.categorieen.map(x => [x, x])], p ? p.categorie : '')}</select></div>
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
@@ -251,7 +265,7 @@ function postBlad(p) {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
     await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, R.controleer({
-      naam: f.post.value, bedrag, freq: f.freq.value, categorie: f.categorie.value, maand: f.maand.value ? Number(f.maand.value) : null,
+      naam: f.wat.value, bedrag, freq: f.freq.value, categorie: f.categorie.value, maand: f.maand.value ? Number(f.maand.value) : null,
       contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen));
   });
   let zelfGekozen = !!p;
@@ -264,7 +278,7 @@ function postBlad(p) {
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
-    if (e.target === f.post && !zelfGekozen) f.categorie.value = R.raadCategorie(f.post.value) || '';
+    if (e.target === f.wat && !zelfGekozen) f.categorie.value = R.raadCategorie(f.wat.value) || '';
     bij();
   };
   bij();
@@ -275,8 +289,8 @@ function postBlad(p) {
 function potBlad(pot, ids) {
   const f = toon(`${kop(pot ? 'Potje wijzigen' : 'Potje maken')}
   ${!pot && D.potjes.length ? `<div class="f"><label for="p-doel">Waar moeten deze posten in?</label><select class="in" id="p-doel" name="doel">${opties([['', 'Nieuw potje'], ...D.potjes.map(x => [x.id, x.naam])], '')}</select></div>` : ''}
-  <div class="f" id="p-naam"><label for="p-n">Naam</label><input class="in" id="p-n" name="pot" autocomplete="off" maxlength="80" placeholder="Bijvoorbeeld Huis en auto" value="${pot ? esc(pot.naam) : ''}"></div>
-  ${pot ? `<div class="f"><label for="p-s">Wat zit er nu echt in? (mag leeg blijven)</label><input class="in" id="p-s" name="saldo" inputmode="decimal" autocomplete="off" value="${pot.saldo === null ? '' : (pot.saldo / 100).toFixed(2).replace('.', ',')}"></div>
+  <div class="f" id="p-naam"><label for="potwat">Waar is het potje voor?</label><input class="in" id="potwat" name="pot" ${GEENVUL} maxlength="80" placeholder="Bijvoorbeeld Huis en auto" value="${pot ? esc(pot.naam) : ''}"></div>
+  ${pot ? `<div class="f"><label for="potsaldo">Wat zit er nu echt in? (mag leeg blijven)</label><input class="in" id="potsaldo" name="saldo" inputmode="decimal" ${GEENVUL} value="${pot.saldo === null ? '' : (pot.saldo / 100).toFixed(2).replace('.', ',')}"></div>
   <div class="f"><span class="l">Posten in dit potje</span><div class="kaart">${pot.posten.map(post).filter(Boolean).map(p => `<label class="schak" style="font-weight:400;margin:0">${esc(p.naam)}<input type="checkbox" name="in" value="${p.id}" checked></label>`).join('') || '<p class="leeg">Geen</p>'}</div></div>` : ''}
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${pot ? '<button type="button" class="weg">Potje verwijderen</button>' : ''}`, async () => {
     const doel = pot || (f.doel && D.potjes.find(x => x.id === f.doel.value));
@@ -291,7 +305,7 @@ function potBlad(pot, ids) {
       if (s !== pot.saldo) Object.assign(item, { saldo: s, saldoOp: s === null ? null : D.vandaag });
     }
     item.naam = item.naam.trim();
-    if (!item.naam) throw new Error('Vul een naam in.');
+    if (!item.naam) throw new Error('Vul in waar het potje voor is.');
     await bewaar('potjes', id, doel ? doel.versie : null, item);
     kies = null; tab = 'potjes'; potId = id; naarBoven();
   });
@@ -301,7 +315,7 @@ function potBlad(pot, ids) {
 }
 
 // ---------------------------------------------------------------- tikken
-const naarBoven = () => scrollTo(0, 0);
+const naarBoven = () => { if (vastOp !== null) vastOp = 0; scrollTo(0, 0); };
 const TIK = {
   tab: v => { tab = v; filter = zoek = ''; potId = kies = fondsId = null; teken(); naarBoven(); },
   cat: v => { tab = 'posten'; filter = v; zoek = ''; teken(); naarBoven(); },

@@ -94,7 +94,7 @@ function fondsScherm(a) {
 
 // ---------------------------------------------------------------- formulieren
 const kopNieuw = nu => `${kop('Toevoegen')}<div class="seg f">${[['post', 'Post'], ['rekening', 'Spaarrekening'], ['aandeel', 'Aandeel']].map(([v, n]) => `<button type="button" data-a="nieuw" data-v="${v}" aria-pressed="${v === nu}">${n}</button>`).join('')}</div>`;
-const veld = (id, label, waarde = '', extra = '') => `<div class="f"><label for="v-${id}">${label}</label><input class="in" id="v-${id}" name="${id}" autocomplete="off" value="${esc(waarde)}" ${extra}></div>`;
+const veld = (id, label, waarde = '', extra = '') => `<div class="f"><label for="v${id}">${label}</label><input class="in" id="v${id}" name="${id}" ${GEENVUL} value="${esc(waarde)}" ${extra}></div>`;
 const cijfers = 'inputmode="decimal"';
 const dagVeld = (label, waarde) => veld('op', label, waarde, `type="date" max="${D.vandaag}"`);
 function leesDag(f) {
@@ -112,11 +112,11 @@ const slotKnoppen = weg => `<div class="fout" role="alert"></div><button class="
 
 function rekeningBlad(r) {
   const f = toon(`${r ? kop('Spaarrekening') : kopNieuw('rekening')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? (R.saldo(r) / 100).toFixed(2).replace('.', ',') : ''}"></div>
-  ${veld('rnaam', 'Naam', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${slotKnoppen(r && 'Verwijderen')}`, async () => {
-    const bedrag = R.leesBedrag(f.bedrag.value), op = leesDag(f), naam = f.rnaam.value.trim();
+  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? (R.saldo(r) / 100).toFixed(2).replace('.', ',') : ''}"></div>
+  ${veld('wat', 'Omschrijving', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${slotKnoppen(r && 'Verwijderen')}`, async () => {
+    const bedrag = R.leesBedrag(f.bedrag.value), op = leesDag(f), naam = f.wat.value.trim();
     if (bedrag === null || bedrag > 1e8) throw new Error('Vul een bedrag in, bijvoorbeeld 2500 of 2500,50.');
-    if (!naam) throw new Error('Vul een naam in.');
+    if (!naam) throw new Error('Vul een omschrijving in.');
     const standen = [...(r ? r.standen : []).filter(s => s.op !== op), { op, bedrag }].sort((a, b) => (a.op < b.op ? -1 : 1)).slice(-500);
     await bewaar('rekeningen', r ? r.id : nieuwId(), r ? r.versie : null, { naam, standen });
     if (!r) TIK.tab('vermogen');
@@ -127,7 +127,7 @@ function rekeningBlad(r) {
 
 function aandeelBlad() {
   let gekozen = null, wacht;
-  const f = toon(`${kopNieuw('aandeel')}${veld('q', 'Zoek op naam of code', '', 'maxlength="40" enterkeyhint="search"')}<div id="v-uit" aria-live="polite"></div>
+  const f = toon(`${kopNieuw('aandeel')}${veld('q', 'Zoek een aandeel', '', 'maxlength="40" enterkeyhint="search"')}<div id="v-uit" aria-live="polite"></div>
   <div class="twee">${veld('aantal', 'Aantal', '', cijfers)}${veld('prijs', 'Gemiddeld gekocht voor', '', `${cijfers} placeholder="€ per stuk"`)}</div>${dagVeld('In bezit sinds (ongeveer mag)', D.vandaag)}
   <div class="tss" style="margin-bottom:4px"><span class="lab">Nu waard</span><b id="v-waard">–</b></div>${slotKnoppen()}`, async () => {
     if (!gekozen) throw new Error('Zoek eerst een aandeel en tik het aan.');
@@ -177,12 +177,12 @@ function mutatieBlad(a) {
 }
 function fondsBlad(a) {
   const een = a.mutaties.length === 1 && a.mutaties[0];
-  const f = toon(`${kop('Aandeel wijzigen')}${veld('fnaam', 'Naam', a.naam, 'maxlength="80"')}
+  const f = toon(`${kop('Aandeel wijzigen')}${veld('wat', 'Omschrijving', a.naam, 'maxlength="80"')}
   ${een ? `<div class="twee">${veld('aantal', 'Aantal', invoer(een.aantal), cijfers)}${veld('prijs', 'Gemiddeld gekocht voor', invoer(een.bedrag / 100 / een.aantal), cijfers)}</div>${dagVeld('In bezit sinds', een.op)}`
     : `<div class="f"><span class="l">Gekocht en verkocht. Zet uit wat niet klopt.</span><div class="kaart">${a.mutaties.map((m, i) => `<label class="schak" style="font-weight:400;margin:0"><span>${m.aantal > 0 ? 'Gekocht' : 'Verkocht'}: ${getal(Math.abs(m.aantal))}<small class="kl">${datum(m.op)}, ${euro(m.bedrag, 2)}</small></span><input type="checkbox" name="in" value="${i}" checked></label>`).join('')}</div></div>`}
   ${slotKnoppen('Verwijderen')}`, async () => {
     const mutaties = een ? [leesKoop(f)] : a.mutaties.filter((_, i) => f.querySelector(`[name=in][value="${i}"]`).checked);
-    await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ naam: f.fnaam.value, code: a.code, mutaties }));
+    await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ naam: f.wat.value, code: a.code, mutaties }));
   });
   f.querySelector('.weg').onclick = () => { blad.close(); fondsId = null; doe(() => verwijder('aandelen', a)); };
 }
