@@ -50,7 +50,7 @@ a.rij{color:inherit;text-decoration:none}.rij:first-child{border-top:0}.rij .n{f
 .leeg{color:var(--zacht);padding:20px 0}
 .in{width:100%;height:48px;border-radius:8px;background:var(--veld);border:1px solid var(--rand);padding:0 14px;font-size:16px;-webkit-appearance:none;appearance:none;min-width:0}
 select.in{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--zacht) 50%),linear-gradient(-45deg,transparent 50%,var(--zacht) 50%);background-size:6px 6px;background-position:right 20px center,right 14px center;background-repeat:no-repeat}
-input[type=date].in{display:flex;align-items:center;text-align:left}
+input[type=date].in{display:flex;align-items:center;text-align:left}input[type=date].in::-webkit-date-and-time-value{text-align:left}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--vlak);border-top:1px solid var(--rand);padding-bottom:env(safe-area-inset-bottom)}
 /* iOS laat op het beginscherm soms een strook onder het menu over (webkit 313800): die krijgt de kleur van het menu */
 nav::after,#balk>div::after{content:"";position:absolute;top:100%;left:0;right:0;height:90px;background:var(--vlak);pointer-events:none}
