@@ -13,6 +13,7 @@ De app bevat zelf geen gegevens: alles staat in `/data` op je eigen Home Assista
 | `cf_aud` | De *Application Audience (AUD) tag* van de Access-applicatie voor dit adres. |
 | `familie_toegang` | Aan: iedereen die Cloudflare Access doorlaat en niet in `toegestane_emails` staat, krijgt een eigen versleuteld boekje. Uit: die mensen worden geweigerd. |
 | `telegram` | Notify-entiteit voor contractmeldingen. Leeg = geen meldingen. |
+| `aandelen_overnemen` | Eenmalig aandelen overnemen uit `sensor.aandelen_<naam>` (kenmerken `naam`, `aantal`, `kosten`). Per regel `<naam>=<beurscode>@<bezit sinds>`, bijv. `fonds=ABC.AS@2026-01-31`. Leeg = geen knop. |
 
 Wie niet in een van de lijsten staat, wordt geweigerd, tenzij `familie_toegang` aan staat en Cloudflare Access de persoon heeft toegelaten.
 
@@ -27,13 +28,21 @@ Wie niet in een van de lijsten staat, wordt geweigerd, tenzij `familie_toegang` 
 Een familieboekje gaat open met een geheime code. Die code en de herstelcode verlaten het apparaat nooit.
 De server bewaart alleen onleesbare gegevens.
 
-**Wat de beheerder wel ziet:** e-mailadres, aantal posten en potjes, en wanneer iets is gewijzigd.
+**Wat de beheerder wel ziet:** e-mailadres, aantal posten, potjes, rekeningen en aandelen, en wanneer iets is gewijzigd.
 
 **Wat je moet weten:**
 
 - Wie geheime code én herstelcode kwijt is, is de gegevens definitief kwijt. Niemand kan ze terughalen.
 - De app komt van de server van de beheerder. Wie de server beheert, zou in theorie een aangepaste versie kunnen plaatsen die de code onderschept. De broncode en alle wijzigingen staan daarom openbaar op GitHub.
 - "Bewaar mijn posten" maakt een gewoon, leesbaar bestand op het eigen apparaat.
+
+## Vermogen en koersen
+
+- Spaargeld vul je zelf in. Elk saldo blijft met datum bewaard, zodat de grafiek klopt.
+- Koersen komen van Yahoo Finance: gratis, onofficieel en alleen voor eigen gebruik. Ze kunnen een kwartier achterlopen en de bron kan zonder aankondiging stoppen.
+- De browser vraagt de server alleen om koersen van fondsen. Aantallen en bedragen gaan niet mee. De server onthoudt de koers vijf minuten in het geheugen en noteert niet wie erom vroeg.
+- Vreemde valuta wordt omgerekend naar euro met de wisselkoers van dezelfde dag.
+- Dividend en winst op verkochte aandelen telt de app niet mee.
 
 ## Eigen adres via Cloudflare
 

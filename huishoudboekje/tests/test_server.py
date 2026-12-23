@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import unquote, urlparse
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HIER, "..", "app", "server.py")
@@ -20,7 +21,38 @@ BASE = "http://127.0.0.1:18199"
 IK = {"X-Remote-User-Id": "id-een", "X-Remote-User-Display-Name": "Een"}
 STATES = [{"entity_id": "input_text.hb_post_01", "state": "Loon|Inkomen|3000.0|maand"},
           {"entity_id": "input_text.hb_post_02", "state": "Water|Wonen|45.55|kwartaal"},
-          {"entity_id": "input_text.hb_post_03", "state": ""}, {"entity_id": "sensor.x", "state": "a|b|c|d"}]
+          {"entity_id": "input_text.hb_post_03", "state": ""}, {"entity_id": "sensor.x", "state": "a|b|c|d"},
+          {"entity_id": "sensor.aandelen_een", "state": "1", "attributes": {"naam": "Eerste", "aantal": "0.5", "kosten": "12.34"}}]
+DAG = 86400
+NU = int(time.time())
+
+
+def grafiek(valuta, koersen, naam="Fonds"):
+    """Antwoord zoals de koersbron het geeft: slotkoersen per dag, met de koers van nu apart."""
+    tijden = [NU - DAG * (len(koersen) - 1 - i) for i in range(len(koersen))]
+    return {"chart": {"result": [{"meta": {"currency": valuta, "regularMarketPrice": koersen[-1], "regularMarketTime": NU, "gmtoffset": 0,
+                                          "longName": naam}, "timestamp": tijden, "indicators": {"quote": [{"close": koersen}]}}]}}
+
+
+BEURS = {"EURO.AS": grafiek("EUR", [10, None, 12]), "DOLLAR": grafiek("USD", [20, 22, 24]), "PENCE.L": grafiek("GBp", [200, 200, 300]),
+         "EURUSD=X": grafiek("USD", [2, 2, 1.5]), "EURGBP=X": grafiek("GBP", [1, 1, 1])}
+
+
+class NepBeurs(BaseHTTPRequestHandler):
+    gevraagd = []
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        code = unquote(u.path.rsplit("/", 1)[1])
+        self.gevraagd.append(code)
+        uit = {"quotes": [{"symbol": "EURO.AS", "longname": "Euro NV", "exchDisp": "Amsterdam", "quoteType": "EQUITY"},
+                          {"symbol": "OPT", "quoteType": "OPTION"}]} if code == "search" else BEURS.get(code)
+        self.send_response(200 if uit else 404)
+        self.end_headers()
+        self.wfile.write(json.dumps(uit).encode())
+
+    def log_message(self, *a):
+        pass
 
 
 class NepHA(BaseHTTPRequestHandler):
@@ -55,9 +87,12 @@ class Test(unittest.TestCase):
         threading.Thread(target=ha.serve_forever, daemon=True).start()
         opt = os.path.join(cls.tmp, "opt.json")
         with open(opt, "w") as f:
-            json.dump({"toegestane_ha_gebruikers": ["id-een"], "telegram": ""}, f)
+            json.dump({"toegestane_ha_gebruikers": ["id-een"], "aandelen_overnemen": ["een=EURO.AS@2026-12-01"], "telegram": ""}, f)
+        beurs = HTTPServer(("127.0.0.1", 0), NepBeurs)
+        threading.Thread(target=beurs.serve_forever, daemon=True).start()
         cls.env = dict(os.environ, HB_PORT="18199", HB_OPTIONS=opt, HB_DB=os.path.join(cls.tmp, "db"), HB_INGRESS_IP="127.0.0.1",
-                       HB_BACKUP_DIR=os.path.join(cls.tmp, "bk"), HB_HA_API=f"http://127.0.0.1:{ha.server_port}")
+                       HB_BACKUP_DIR=os.path.join(cls.tmp, "bk"), HB_HA_API=f"http://127.0.0.1:{ha.server_port}",
+                       HB_KOERS_API=f"http://127.0.0.1:{beurs.server_port}")
         cls.start()
 
     @classmethod
@@ -109,6 +144,33 @@ class Test(unittest.TestCase):
         pot = {"naam": "Huis", "posten": ["internet1", "internet1"], "saldo": 1000, "saldoOp": "2026-12-23"}
         self.assertEqual(call("potjes/potje1", "PUT", {"versie": None, "item": pot})[0], 200)
         self.assertEqual(call("alles")[1]["potjes"][0]["posten"], ["internet1"])
+
+    def test_5a_vermogen(self):
+        rek = {"naam": "Spaar", "standen": [{"op": "2026-12-20", "bedrag": 5}, {"op": "2026-12-01", "bedrag": 3}]}
+        self.assertEqual(call("rekeningen/spaar1", "PUT", {"versie": None, "item": rek})[0], 200)
+        self.assertEqual([s["bedrag"] for s in call("alles")[1]["rekeningen"][0]["standen"]], [3, 5])
+        koop = {"op": "2026-12-01", "aantal": 2, "bedrag": 500}
+        goed = {"naam": "Euro", "code": "EURO.AS", "mutaties": [koop]}
+        for fout in ({"code": "../x"}, {"code": None}, {"mutaties": []}, {"mutaties": [{**koop, "aantal": 0}]}, {"mutaties": [{**koop, "op": None}]},
+                     {"mutaties": [{**koop, "aantal": float("nan")}]}, {"mutaties": [koop, {**koop, "aantal": -3}]}):
+            self.assertEqual(call("aandelen/fonds1", "PUT", {"versie": None, "item": {**goed, **fout}})[0], 400, fout)
+        self.assertEqual(call("rekeningen/spaar2", "PUT", {"versie": None, "item": {**rek, "standen": []}})[0], 400)
+        self.assertTrue(call("alles")[1]["overAandelen"])
+        self.assertEqual(call("overnemen/aandelen", "POST", {}), (200, {"aantal": 1}))
+        a, = call("alles")[1]["aandelen"]
+        self.assertEqual((a["naam"], a["code"], a["mutaties"]), ("Eerste", "EURO.AS", [{"op": "2026-12-01", "aantal": 0.5, "bedrag": 1234}]))
+        self.assertEqual((call("overnemen/aandelen", "POST", {})[0], call("alles")[1]["overAandelen"]), (400, False))
+
+    def test_5b_koersen(self):
+        st, uit = call("koersen", "POST", {"codes": ["EURO.AS", "DOLLAR", "PENCE.L", "BESTAATNIET"]})
+        k = {x["code"]: [w for _, w in x["reeks"]] for x in uit}
+        self.assertEqual((st, k), (200, {"EURO.AS": [10, 12], "DOLLAR": [10, 11, 16], "PENCE.L": [2, 2, 3]}))
+        n = len(NepBeurs.gevraagd)
+        call("koersen", "POST", {"codes": ["EURO.AS", "DOLLAR", "BESTAATNIET"]})
+        self.assertEqual(len(NepBeurs.gevraagd), n)  # komt uit het geheugen
+        self.assertEqual(call("koersen", "POST", {"codes": ["a/b"]})[0], 400)
+        self.assertEqual(call("koersen", "POST", {"codes": ["EURO.AS"]}, {})[0], 403)
+        self.assertEqual(call("zoekfonds", "POST", {"q": "euro"}), (200, [{"code": "EURO.AS", "naam": "Euro NV", "beurs": "Amsterdam"}]))
 
     def test_6_backup_en_herstel(self):
         voor = call("alles")[1]

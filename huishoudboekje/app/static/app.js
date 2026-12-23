@@ -7,11 +7,13 @@ const ICOON = {
   overzicht: lijn('<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'), posten: lijn('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   contracten: lijn('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 13h7M8.5 17h4"/>'),
   potjes: lijn('<path d="M8 3h8M7 6h10v2.5c2 1 2.5 2.5 2.5 4.5v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5c0-2 .5-3.5 2.5-4.5zM9 14h6"/>'),
+  vermogen: lijn('<path d="M4 19h16M5 15l4.5-5 3.5 3 6-7M15 6h4v4"/>'),
   meer: lijn('<path d="M4 7h16M4 12h16M4 17h16"/>'), plus: lijn('<path d="M12 5v14M5 12h14"/>'), dark: lijn('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'),
   light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>'),
 };
 const KLEUR = { vast: 'var(--vast)', jaarlasten: 'var(--jaarlasten)', sparen: 'var(--sparen)', over: 'var(--over)' };
 let D = null, tab = 'overzicht', filter = '', zoek = '', kies = null, potId = null, logboek = null;
+const SOORTEN = ['posten', 'potjes', 'rekeningen', 'aandelen'];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const euro = (c, dec = 0) => (Math.round(c / (dec ? 1 : 100)) < 0 ? '− ' : '') + '€ ' + (Math.abs(c) / 100).toLocaleString('nl-NL', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -43,12 +45,13 @@ async function laad() {
     if (sleutelVan !== van) { sleutel = van && await Kluis.haal(van); sleutelVan = van; }
     D.slot = !D.kluis ? 'maak' : !sleutel ? 'open' : null;
     try {
-      for (const soort of D.slot ? [] : ['posten', 'potjes']) D[soort] = await Promise.all(D[soort].map(i => ontcijfer(soort, i)));
+      for (const soort of D.slot ? [] : SOORTEN) D[soort] = await Promise.all(D[soort].map(i => ontcijfer(soort, i)));
     } catch { sleutel = null; D.slot = 'open'; }
-    if (D.slot) { D.posten = []; D.potjes = []; }
+    if (D.slot) for (const soort of SOORTEN) D[soort] = [];
   }
   D.posten.sort((a, b) => R.perMaand(b) - R.perMaand(a) || a.naam.localeCompare(b.naam, 'nl'));
-  D.potjes.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+  for (const soort of ['potjes', 'rekeningen', 'aandelen']) D[soort].sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+  haalKoersen();
 }
 const inpakken = async (soort, id, item) => D.versleuteld ? { geheim: await Kluis.versleutel(sleutel, D.huis, soort, id, item) } : item;
 const bewaar = async (soort, id, versie, item) => api(`${soort}/${id}`, 'PUT', { versie, item: await inpakken(soort, id, item) });
@@ -56,7 +59,7 @@ async function haalLog() {
   const regels = await api('log');
   if (D.versleuteld) for (const l of regels) {
     const nu = (D[l.soort] || []).find(x => x.id === l.item);
-    l.naam = l.geheim ? (await ontcijfer(l.soort, { id: l.item, geheim: l.geheim })).naam : nu ? nu.naam : l.soort === 'potjes' ? 'Potje' : 'Post';
+    l.naam = l.geheim ? (await ontcijfer(l.soort, { id: l.item, geheim: l.geheim })).naam : nu ? nu.naam : { potjes: 'Potje', rekeningen: 'Spaarrekening', aandelen: 'Aandeel' }[l.soort] || 'Post';
   }
   return regels;
 }
@@ -113,11 +116,13 @@ function overzicht() {
     const in_ = `<i style="background:${KLEUR[k]}"></i><span>${n}</span>${euro(t[k])}`;
     return v ? `<button data-a="cat" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
   }).join('')}</div>
+  ${vermogenKaart()}
   ${let_.slice(0, 2).map(p => `<button class="let" data-a="post" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${c}"><span class="n">${c}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
 
+const postTabs = () => `<div class="seg f">${[['posten', 'Posten'], ['contracten', 'Contracten']].map(([v, n]) => `<button data-a="tab" data-v="${v}" ${tab === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
 const FREQ = { maand: 'per maand', kwartaal: 'per kwartaal', jaar: 'per jaar' };
 function onder(p) {
   if (p.freq === 'maand') return p.contract && p.contract.eind ? `Contract t/m ${datum(p.contract.eind)}` : '';
@@ -138,7 +143,7 @@ function lijst() {
 }
 function posten() {
   const titel = filter === '*vast' ? 'Vaste lasten' : filter || 'Posten';
-  return `<div class="kop">${kies ? `<button class="knopt" data-a="stopkies">Annuleer</button><b>${kies.size} gekozen</b><span></span>`
+  return `${kies ? '' : postTabs()}<div class="kop">${kies ? `<button class="knopt" data-a="stopkies">Annuleer</button><b>${kies.size} gekozen</b><span></span>`
     : `<h1>${titel}</h1><button class="knopt" data-a="kies">Selecteer</button>`}</div>
   ${filter && !kies ? '<button class="knopt" data-a="cat" data-v="">‹ Alle posten</button>' : ''}
   <input class="in" id="zoek" type="search" placeholder="Zoek een post" aria-label="Zoek een post" value="${esc(zoek)}">
@@ -147,7 +152,7 @@ function posten() {
 
 function contractScherm() {
   const cs = contracten(), met = cs.filter(p => p.contract.eind), zonder = cs.filter(p => !p.contract.eind);
-  return `<div class="kop"><h1>Contracten</h1></div>
+  return `${postTabs()}<div class="kop"><h1>Contracten</h1></div>
   ${cs.length ? '' : '<p class="leeg">Nog geen contracten. Open een post en zet “Dit is een contract” aan, dan vul je de start- en einddatum in.</p><button class="knop stil" data-a="tab" data-v="posten">Kies een post</button>'}
   ${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
@@ -197,12 +202,13 @@ function teken() {
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
   $('#scherm').className = kies ? 'kiezen' : '';
-  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
+  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'potjes' ? (pot ? potScherm(pot) : potjesLijst()) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
-  const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${tab === t ? 'aan' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
-  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Post toevoegen">${ICOON.plus}</button>${knop('contracten', 'Contracten')}${knop('potjes', 'Potjes')}</div>`;
+  const actief = tab === 'contracten' ? 'posten' : tab;
+  const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
+  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('vermogen', 'Vermogen')}${knop('potjes', 'Potjes')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
   $('#balk').innerHTML = kies ? `<div><div><div class="tss"><span>Samen per jaar</span><b>${euro(R.som(gekozen) * 12)}</b></div><div class="tss"><span>Samen per maand</span><b>${euro(R.som(gekozen), 2)}</b></div>
     <button class="knop" data-a="maakpot" ${gekozen.length ? '' : 'disabled'}>Maak hier een potje van</button></div></div>` : '';
@@ -223,7 +229,7 @@ function toon(html, bewaar) {
     }
     k.disabled = false;
   };
-  blad.showModal();
+  if (!blad.open) blad.showModal();
   return f;
 }
 const kop = t => `<div class="kop"><button type="button" class="knopt" data-a="sluit">Annuleer</button><b>${t}</b><span></span></div>`;
@@ -231,7 +237,7 @@ const opties = (lijst_, nu) => lijst_.map(([v, n]) => `<option value="${esc(v)}"
 
 function postBlad(p) {
   const c = p && p.contract;
-  const f = toon(`${kop(p ? 'Post wijzigen' : 'Nieuwe post')}
+  const f = toon(`${p ? kop('Post wijzigen') : kopNieuw('post')}
   <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Bedrag dat je betaalt" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
   <div class="f seg" role="radiogroup" aria-label="Hoe vaak">${[['maand', 'Maand'], ['kwartaal', 'Kwartaal'], ['jaar', 'Jaar']].map(([v, n]) => `<label><input type="radio" name="freq" value="${v}" ${(p ? p.freq : 'maand') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
   <div class="f"><label for="f-naam">Naam</label><input class="in" id="f-naam" name="post" autocomplete="off" maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
@@ -297,10 +303,10 @@ function potBlad(pot, ids) {
 // ---------------------------------------------------------------- tikken
 const naarBoven = () => scrollTo(0, 0);
 const TIK = {
-  tab: v => { tab = v; filter = zoek = ''; potId = kies = null; teken(); naarBoven(); },
+  tab: v => { tab = v; filter = zoek = ''; potId = kies = fondsId = null; teken(); naarBoven(); },
   cat: v => { tab = 'posten'; filter = v; zoek = ''; teken(); naarBoven(); },
   post: v => postBlad(post(v)),
-  nieuw: () => postBlad(null),
+  nieuw: v => ({ post: postBlad, rekening: rekeningBlad, aandeel: aandeelBlad })[v || (tab === 'vermogen' ? 'rekening' : 'post')](null),
   sluit: () => blad.close(),
   thema: v => { Thema.zet(v); kopbalk(); },
   kies: () => { if (tab !== 'posten') filter = ''; tab = 'posten'; zoek = ''; kies = new Set(); $('#toast').className = ''; teken(); naarBoven(); },

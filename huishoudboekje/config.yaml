@@ -1,7 +1,7 @@
 name: Poen
-version: "0.3.1"
+version: "0.4.0"
 slug: huishoudboekje
-description: Huishoudboekje met vaste lasten, contracten en spaarpotjes, alleen voor wie je toelaat
+description: Huishoudboekje met vaste lasten, contracten, spaarpotjes en vermogen, alleen voor wie je toelaat
 url: https://github.com/Boendy/ha-wijnboek
 arch:
   - aarch64
@@ -23,6 +23,7 @@ options:
   cf_aud: ""
   familie_toegang: false
   telegram: "notify.boendy"
+  aandelen_overnemen: []
 schema:
   toegestane_emails:
     - email
@@ -32,3 +33,5 @@ schema:
   cf_aud: str?
   familie_toegang: bool
   telegram: str?
+  aandelen_overnemen:
+    - str

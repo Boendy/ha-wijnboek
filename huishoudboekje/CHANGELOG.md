@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## 0.4.0
+
+- Nieuw: Vermogen. Je spaarrekeningen en aandelen bij elkaar, met actuele koersen, winst en een grafiek.
+- Het vermogen staat ook in het overzicht.
+- De plusknop voegt nu een post, spaarrekening of aandeel toe.
+- Contracten staan voortaan bovenaan bij Posten.
+- Aandelen kunnen eenmalig uit Home Assistant worden overgenomen.
+
 ## 0.3.1
 
 - Nieuw logo.

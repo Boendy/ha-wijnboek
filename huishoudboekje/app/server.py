@@ -5,7 +5,8 @@ e-mailadressen (via Cloudflare Access) die in de instellingen staan. Bedragen zi
 
 Er zijn twee soorten boekjes. THUIS is het boekje van de beheerder; de server kan dat lezen (nodig voor het overnemen uit
 Home Assistant en de Telegram-meldingen). Elk familieboekje is versleuteld in de browser (kluis.js): de server krijgt en
-bewaart alleen onleesbare tekst en nooit de geheime code of de sleutel.
+bewaart alleen onleesbare tekst en nooit de geheime code of de sleutel. Voor aandelen vraagt de browser alleen koersen op;
+de server ziet dan wel welke fondsen, maar niet hoeveel, en bewaart of logt niet wie iets vroeg.
 """
 import calendar
 import hashlib
@@ -17,9 +18,10 @@ import sqlite3
 import threading
 import time
 import urllib.request
-from datetime import date, datetime
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from zoneinfo import ZoneInfo
 
 import jwt
@@ -35,6 +37,9 @@ TZ = ZoneInfo("Europe/Amsterdam")
 MAX_BODY = 1024 * 1024
 MAX_ITEMS = 1000
 THUIS = "thuis"
+SOORTEN = ("posten", "potjes", "rekeningen", "aandelen")
+KOERS_API = os.environ.get("HB_KOERS_API", "https://query1.finance.yahoo.com")
+KOERS_VERS, KOERS_FOUT = 300, 60  # seconden dat een koers of een mislukte poging blijft gelden
 BEWAAR_DAGEN, BEWAAR_UPDATES = 14, 5
 MELD_DAGEN = (30, 7)
 
@@ -62,6 +67,7 @@ TEAM = (OPT.get("cf_team_domain") or "").strip().replace("https://", "").strip("
 AUD = (OPT.get("cf_aud") or "").strip()
 FAMILIE = bool(OPT.get("familie_toegang"))
 CERTS = os.environ.get("HB_CERTS", f"https://{TEAM}/cdn-cgi/access/certs")
+OVER_AANDELEN = OPT.get("aandelen_overnemen") or []  # regels "naam in sensor.aandelen_<naam>=beurscode@bezit sinds"
 TELEGRAM = (OPT.get("telegram") or "").strip()
 jwks = jwt.PyJWKClient(CERTS, cache_keys=True) if TEAM and AUD else None
 
@@ -311,6 +317,45 @@ def schoon_potje(b):
             "saldo": None if saldo is None else _centen(saldo), "saldoOp": _datum(b.get("saldoOp"), "saldodatum")}
 
 
+def _reeks(v, wat):
+    if not isinstance(v, list) or not 0 < len(v) <= 500 or not all(isinstance(x, dict) for x in v):
+        raise ValueError(f"Vul {wat} in.")
+    return v
+
+
+def schone_rekening(b):
+    """Spaarrekening met per datum het saldo, zodat het verloop bewaard blijft."""
+    standen = {_datum(x.get("op"), "datum"): _centen(x.get("bedrag")) for x in _reeks(b.get("standen"), "een saldo")}
+    if None in standen:
+        raise ValueError("De datum klopt niet.")
+    return {"naam": _naam(b.get("naam")), "standen": [{"op": d, "bedrag": standen[d]} for d in sorted(standen)]}
+
+
+CODE = re.compile(r"[A-Z0-9^][A-Z0-9.^=-]{0,19}")
+
+
+def schoon_aandeel(b):
+    """Aandeel met aan- en verkopen: aantal (verkoop is negatief) en het bedrag dat daarbij hoort."""
+    if not isinstance(b.get("code"), str) or not CODE.fullmatch(b["code"]):
+        raise ValueError("Kies een aandeel uit de lijst.")
+    uit, bezit = [], 0
+    for m in sorted(_reeks(b.get("mutaties"), "een aantal"), key=lambda m: str(m.get("op"))):
+        aantal = m.get("aantal")
+        if type(aantal) not in (int, float) or not 0 < abs(aantal) <= 1e9:
+            raise ValueError("Vul een geldig aantal in.")
+        bezit = round(bezit + aantal, 8)
+        if bezit < 0:
+            raise ValueError("Je kunt niet meer verkopen dan je op die datum had.")
+        op = _datum(m.get("op"), "datum")
+        if not op:
+            raise ValueError("Vul een datum in.")
+        uit.append({"op": op, "aantal": round(aantal, 8), "bedrag": _centen(m.get("bedrag"))})
+    return {"naam": _naam(b.get("naam")), "code": b["code"], "mutaties": uit}
+
+
+SCHOON = {"posten": schone_post, "potjes": schoon_potje, "rekeningen": schone_rekening, "aandelen": schoon_aandeel}
+
+
 def geheim(b):
     """Versleuteld item: ondoorzichtige tekst. De browser controleert de inhoud, de server kan dat niet."""
     g = b.get("geheim")
@@ -322,7 +367,81 @@ def geheim(b):
 def schoon(huis, soort, b):
     if huis != THUIS:
         return geheim(b)
-    return schone_post(b) if soort == "posten" else schoon_potje(b)
+    return SCHOON[soort](b)
+
+
+# ---------------------------------------------------------------- koersen
+_koersen = {}  # code -> (geldig tot, gegevens of None)
+
+
+def beurs(pad):
+    req = urllib.request.Request(KOERS_API + pad, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.loads(r.read(4_000_000))
+
+
+def haal_koers(code):
+    """Slotkoersen van een jaar en de koers van nu, in de valuta van de beurs. None als de code niet bestaat of de bron hapert."""
+    nu, oud = time.time(), _koersen.get(code)
+    if oud and oud[0] > nu:
+        return oud[1]
+    try:
+        x = beurs(f"/v8/finance/chart/{quote(code, safe='')}?range=1y&interval=1d")["chart"]["result"][0]
+        meta = x["meta"]
+        dag = lambda t: datetime.fromtimestamp(t + (meta.get("gmtoffset") or 0), timezone.utc).date().isoformat()
+        nu_dag = dag(meta["regularMarketTime"])
+        sloten = zip(x.get("timestamp") or [], x["indicators"]["quote"][0].get("close") or [])
+        reeks = {d: k for d, k in ((dag(t), k) for t, k in sloten) if k and d < nu_dag}
+        reeks[nu_dag] = meta["regularMarketPrice"]
+        deel = 100 if meta["currency"] in ("GBp", "GBX", "ZAc", "ILA") else 1  # koers in centen
+        g = {"code": code, "naam": meta.get("longName") or meta.get("shortName") or code, "beurs": meta.get("fullExchangeName") or "",
+             "valuta": {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}.get(meta["currency"], meta["currency"]),
+             "tijd": meta["regularMarketTime"], "reeks": [[d, k / deel] for d, k in sorted(reeks.items())]}
+        tot = nu + KOERS_VERS
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        print("Koers ophalen mislukt:", type(e).__name__, getattr(e, "code", ""), flush=True)  # bewust zonder fonds of naam
+        g, tot = oud and oud[1], nu + KOERS_FOUT  # liever de vorige koers dan niets
+    if len(_koersen) > 500:
+        _koersen.clear()
+    _koersen[code] = (tot, g)
+    return g
+
+
+def in_euro(g, wissel):
+    """Rekent een hele reeks om met de wisselkoers van dezelfde dag (of de laatste dag ervoor)."""
+    if g["valuta"] == "EUR":
+        return g
+    if not wissel:
+        return None
+    uit, i, w = [], 0, wissel["reeks"]
+    for n, (d, k) in enumerate(g["reeks"]):
+        while i + 1 < len(w) and w[i + 1][0] <= d:
+            i += 1
+        uit.append([d, k / w[-1 if n == len(g["reeks"]) - 1 else i][1]])
+    return {**g, "reeks": uit}
+
+
+def koersen(codes):
+    if not isinstance(codes, list) or len(codes) > 60 or not all(isinstance(c, str) and CODE.fullmatch(c) for c in codes):
+        raise ValueError("Ongeldige beurscode.")
+    with ThreadPoolExecutor(6) as pool:
+        ruw = [g for g in pool.map(haal_koers, dict.fromkeys(codes)) if g]
+        paren = sorted({f"EUR{g['valuta']}=X" for g in ruw if g["valuta"] != "EUR"})
+        wissel = dict(zip(paren, pool.map(haal_koers, paren)))
+    return [e for g in ruw if (e := in_euro(g, wissel.get(f"EUR{g['valuta']}=X")))]
+
+
+def zoek_fonds(q):
+    q = str(q or "").strip()[:40]
+    if len(q) < 2:
+        raise ValueError("Typ minstens twee letters.")
+    try:
+        rijen = beurs(f"/v1/finance/search?q={quote(q)}&quotesCount=12&newsCount=0").get("quotes") or []
+    except (OSError, ValueError) as e:
+        print("Zoeken mislukt:", type(e).__name__, getattr(e, "code", ""), flush=True)
+        raise ValueError("Zoeken lukt nu niet. Probeer het over een minuut nog eens.") from None
+    return [{"code": x["symbol"], "naam": x.get("longname") or x.get("shortname") or x["symbol"], "beurs": x.get("exchDisp") or ""}
+            for x in rijen if x.get("quoteType") in ("EQUITY", "ETF", "MUTUALFUND", "CRYPTOCURRENCY") and CODE.fullmatch(x.get("symbol") or "")][:8]
 
 
 # ---------------------------------------------------------------- overnemen uit Home Assistant
@@ -355,6 +474,31 @@ def neem_over(wie):
             con.execute("INSERT INTO items(huis,soort,id,data,versie) VALUES(?,'posten',?,?,1)", (THUIS, iid, json.dumps(post, ensure_ascii=False)))
         con.execute("INSERT INTO log(t,wie,actie,naam) VALUES(?,?,?,?)",
                     (int(time.time()), wie, "overgenomen", f"{len(nieuw)} posten uit Home Assistant"))
+    return len(nieuw)
+
+
+def mag_aandelen_overnemen():
+    with _lock:
+        return bool(OVER_AANDELEN) and not con.execute("SELECT 1 FROM items WHERE huis=? AND soort='aandelen'", (THUIS,)).fetchone()
+
+
+def neem_aandelen_over(wie):
+    """Eenmalig aantal en inleg uit sensor.aandelen_<naam>, volgens de regels in de instellingen. Alles of niets."""
+    if not mag_aandelen_overnemen():
+        raise ValueError("Er staan al aandelen in de app. Overnemen kan maar één keer.")
+    staten = {s["entity_id"]: s for s in ha("/states")}
+    nieuw = []
+    for regel in OVER_AANDELEN:
+        m = re.fullmatch(r"([a-z0-9_]+)=([^@]+)@(\d{4}-\d\d-\d\d)", regel.strip())
+        a = staten.get(f"sensor.aandelen_{m[1]}", {}).get("attributes") if m else None
+        try:
+            nieuw.append((f"aandeel_{m[1]}", schoon_aandeel({"naam": a["naam"], "code": m[2], "mutaties": [
+                {"op": m[3], "aantal": float(a["aantal"]), "bedrag": round(float(a["kosten"]) * 100)}]})))
+        except (ValueError, KeyError, TypeError):
+            raise ValueError(f"De regel '{regel}' is niet over te nemen. Er is niets overgenomen.") from None
+    with _lock, con:
+        for iid, item in nieuw:
+            _schrijf(THUIS, "aandelen", iid, item, wie, "overgenomen")
     return len(nieuw)
 
 
@@ -498,14 +642,22 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, method, p, wie, huis):
         eigen, kluis = huis != THUIS, self.headers.get("X-Kluis")
         if method == "GET" and p == "alles":
-            uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "posten": lees(huis, "posten"),
-                   "potjes": lees(huis, "potjes"), "versleuteld": eigen}
+            uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "versleuteld": eigen,
+                   **{s: lees(huis, s) for s in SOORTEN}}
             if eigen:
                 with _lock:
                     leden = con.execute("SELECT email, door FROM leden WHERE huis=? ORDER BY rowid", (huis,)).fetchall()
                 uit |= {"huis": huis, "kluis": lees_kluis(huis), "leden": [r["email"] for r in leden],
                         "door": next((r["door"] for r in leden if r["email"] == wie), None)}
+            else:
+                uit["overAandelen"] = mag_aandelen_overnemen()
             return self.stuur(uit)
+        if method == "POST" and p == "koersen":  # POST, zodat de fondsen niet in een adres of logboek belanden
+            return self.stuur(koersen(self.body().get("codes")))
+        if method == "POST" and p == "zoekfonds":
+            return self.stuur(zoek_fonds(self.body().get("q")))
+        if method == "POST" and p == "overnemen/aandelen" and not eigen:
+            return self.stuur({"aantal": neem_aandelen_over(wie)})
         if method == "POST" and p == "overnemen" and not eigen:
             return self.stuur({"aantal": neem_over(wie)})
         if method == "POST" and p == "import":
@@ -533,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Deze versie is er niet meer.")
             schrijf(huis, r["soort"], r["item"], json.loads(r["ervoor"]), wie, "teruggezet", controleer=False)
             return self.stuur({"ok": True})
-        m = re.fullmatch(rf"(posten|potjes)/({ITEM_ID})", p)
+        m = re.fullmatch(rf"({'|'.join(SOORTEN)})/({ITEM_ID})", p)
         if m and method in ("PUT", "DELETE"):
             b = self.body()
             versie = b.get("versie")
