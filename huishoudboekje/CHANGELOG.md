@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.7.0
+
+- Op de startpagina staat nu duidelijk dat gegevens versleuteld worden opgeslagen.
+- Na de eerste keer inloggen een korte uitleg: wat je met Poen kunt, hoe je gegevens beschermd zijn en dat er elke dag een back-up is. Later terug te lezen onder Meer.
+
 ## 0.6.0
 
 - Eigen startpagina met uitleg en een inlogknop. Ben je al ingelogd, dan ga je direct door naar je boekje.

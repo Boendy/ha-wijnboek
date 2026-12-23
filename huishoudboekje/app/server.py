@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, 
   soort TEXT, item TEXT, ervoor TEXT, huis TEXT NOT NULL DEFAULT 'thuis');
 CREATE TABLE IF NOT EXISTS meldingen(sleutel TEXT PRIMARY KEY, t INTEGER);
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, wie TEXT, t INTEGER, tekst TEXT, klaar INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS gezien(wie TEXT PRIMARY KEY, t INTEGER);
 CREATE TABLE IF NOT EXISTS leden(email TEXT PRIMARY KEY, huis TEXT NOT NULL, door TEXT);
 CREATE TABLE IF NOT EXISTS kluizen(huis TEXT PRIMARY KEY, data TEXT NOT NULL, versie INTEGER NOT NULL);
 """)
@@ -702,6 +703,8 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and p == "alles":
             uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "versleuteld": eigen, "app": APP_VERSIE,
                    **{s: lees(huis, s) for s in SOORTEN}}
+            with _lock:
+                uit["intro"] = not con.execute("SELECT 1 FROM gezien WHERE wie=?", (wie,)).fetchone()
             if eigen:
                 with _lock:
                     leden = con.execute("SELECT email, door FROM leden WHERE huis=? ORDER BY rowid", (huis,)).fetchall()
@@ -712,6 +715,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.stuur(koersen(self.body().get("codes")))
         if method == "POST" and p == "zoekfonds":
             return self.stuur(zoek_fonds(self.body().get("q")))
+        if method == "POST" and p == "intro":  # uitleg na de eerste keer inloggen is doorgelezen
+            with _lock, con:
+                con.execute("INSERT OR IGNORE INTO gezien VALUES(?,?)", (wie, int(time.time() * 1000)))
+            return self.stuur({"ok": True})
         if method == "POST" and p == "herstel":
             controleer_kluis(huis, kluis)
             return self.stuur({"aantal": herstel_tot(huis, int(self.body()["log"]), wie)})

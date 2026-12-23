@@ -200,6 +200,13 @@ class Test(unittest.TestCase):
         for pad in ("//evil.test", "/x/..//evil.test", "/start.html", "/db", "/../server.py"):
             self.assertNotIn("evil", str(kaal(u + pad)[1]))
 
+    def test_7b_uitleg_een_keer_per_persoon(self):
+        nieuw = als("nieuw@test.nl")
+        self.assertTrue(call("alles", wie=nieuw)[1]["intro"])
+        self.assertEqual(call("intro", "POST", {}, nieuw)[0], 200)
+        self.assertFalse(call("alles", wie=nieuw)[1]["intro"])
+        self.assertTrue(call("alles", wie=als("ander@test.nl"))[1]["intro"])
+
     def test_8_appsadres_kent_geen_gegevens(self):
         u = "http://127.0.0.1:19299"
         self.assertIn("https://wijn.boendy.com/", kaal(u + "/")[2])

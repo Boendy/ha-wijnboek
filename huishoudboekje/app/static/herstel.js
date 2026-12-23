@@ -141,4 +141,54 @@ Object.assign(TIK, {
   beginscherm: beginschermBlad,
 });
 
+// ---------------------------------------------------------------- uitleg na de eerste keer inloggen
+// Zonder overslaan: iedereen hoort te weten hoe het met de gegevens zit, voordat er iets wordt ingevuld.
+let introStap = 0;
+const INTRO = {
+  slot: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  sleutel: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
+  dicht: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 4l16 16"/>',
+  overzicht: '<path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>',
+  agenda: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  groei: '<path d="M4 19h16M5 15l4.5-5 3.5 3 6-7M15 6h4v4"/>',
+  terug: '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2"/>',
+  bestand: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
+};
+const introStappen = () => [
+  ['Welkom bij Poen', 'Je huishoudboekje, helder op een rij.', [
+    ['overzicht', 'Zie wat je overhoudt', 'Inkomen en vaste lasten, omgerekend naar per maand'],
+    ['agenda', 'Contracten op tijd opzeggen', 'Je ziet wanneer je moet beslissen'],
+    ['groei', 'Potjes en vermogen', 'Sparen voor grote rekeningen, met je spaargeld en aandelen erbij']]],
+  D.versleuteld ? ['Alleen jij kunt dit lezen', 'Je gegevens worden versleuteld opgeslagen.', [
+    ['slot', 'Versleuteld op je eigen toestel', 'Pas daarna gaan je gegevens naar de server'],
+    ['dicht', 'Niet leesbaar voor anderen', 'Ook de beheerder kan je posten en bedragen niet lezen'],
+    ['sleutel', 'Jij hebt de sleutel', 'Bewaar je geheime code en je herstelcode goed. Zonder die twee kan niemand je gegevens openen, ook jij niet']]]
+    : ['Dit is jullie eigen boekje', 'Het staat op je eigen server.', [
+      ['slot', 'Achter je eigen login', 'Alleen wie jij toelaat, komt bij dit boekje'],
+      ['dicht', 'Familieboekjes zijn versleuteld', 'Die kan niemand anders lezen, ook jij als beheerder niet'],
+      ['sleutel', 'Dit boekje is niet versleuteld', 'Het is leesbaar voor wie bij je server kan']]],
+  ['Je raakt niets kwijt', 'Daar hoef je zelf niets voor te doen.', [
+    ['terug', 'Elke dag automatisch een back-up', D.versleuteld ? 'Ook die is versleuteld' : 'Op je eigen server'],
+    ['bestand', 'Elke wijziging is terug te zetten', 'Via het logboek, onder Meer. Daar kun je ook zelf een back-up bewaren']]],
+];
+function introScherm() {
+  const alle = introStappen(), [titel, sub, punten] = alle[introStap], laatste = introStap === alle.length - 1;
+  $('#scherm').className = '';
+  $('#scherm').innerHTML = `<div class="stap" role="img" aria-label="Stap ${introStap + 1} van ${alle.length}">${alle.map((_, i) => `<i class="${i <= introStap ? 'aan' : ''}"></i>`).join('')}</div>
+  <h1>${titel}</h1><p class="uitleg">${sub}</p>
+  <div class="kaart">${punten.map(([i, a, b]) => `<div class="punt"><svg viewBox="0 0 24 24" aria-hidden="true">${INTRO[i]}</svg><span><b>${a}</b><small>${b}</small></span></div>`).join('')}</div>
+  <button class="knop" data-a="introverder">${!laatste ? 'Verder' : D.slot === 'maak' ? 'Maak je geheime code' : 'Begrepen'}</button>
+  ${introStap ? '<button class="knopt" data-a="introterug" style="margin-top:8px">‹ Terug</button>' : ''}`;
+}
+Object.assign(TIK, {
+  intro: () => { introStap = 0; D.intro = true; naarBoven(); teken(); },
+  introterug: () => { introStap--; teken(); naarBoven(); },
+  introverder: () => {
+    if (introStap < introStappen().length - 1) { introStap++; teken(); naarBoven(); return; }
+    D.intro = false;
+    api('intro', 'POST', {}).catch(() => {}); // lukt dit niet, dan komt de uitleg de volgende keer nog eens
+    teken(); naarBoven();
+  },
+});
+
 start();

@@ -13,7 +13,7 @@ async function haalKoersen() {
   const codes = [...new Set(D.aandelen.map(a => a.code))];
   if (!codes.length) { K = K || {}; return; }
   try { K = { ...K, ...Object.fromEntries((await api('koersen', 'POST', { codes })).map(k => [k.code, k])) }; } catch { K = K || {}; }
-  if (['overzicht', 'vermogen'].includes(tab) && !kies && !D.slot) teken();
+  if (['overzicht', 'vermogen'].includes(tab) && !kies && !D.slot && !D.intro) teken();
 }
 setInterval(() => { if (!document.hidden && D && !D.slot && D.aandelen.length && !blad.open) haalKoersen(); }, 300000);
 
