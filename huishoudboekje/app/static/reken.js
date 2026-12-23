@@ -105,7 +105,7 @@
   function controleerAandeel(a) {
     const mutaties = a.mutaties.slice().sort((x, y) => (x.op < y.op ? -1 : x.op > y.op ? 1 : 0));
     let n = 0;
-    if (!a.naam.trim()) throw new Error('Vul een naam in.');
+    if (!a.naam.trim()) throw new Error('Vul een omschrijving in.');
     if (!mutaties.length) throw new Error('Laat minstens één aankoop staan.');
     for (const m of mutaties) {
       if (!m.op) throw new Error('Vul een datum in.');
@@ -127,7 +127,7 @@
 
   // Zelfde regels als schone_post() in server.py; een versleuteld boekje kan de server niet controleren
   function controleer(p, categorieen) {
-    if (!p.naam.trim()) throw new Error('Vul een naam in.');
+    if (!p.naam.trim()) throw new Error('Vul een omschrijving in.');
     if (!Number.isInteger(p.bedrag) || p.bedrag < 0 || p.bedrag > 1e8) throw new Error('Vul een geldig bedrag in.');
     if (!categorieen.includes(p.categorie)) throw new Error('Kies een categorie.');
     const c = p.contract;
