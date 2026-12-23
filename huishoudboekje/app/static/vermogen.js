@@ -46,7 +46,7 @@ function grafiek(alle, toonWaarde) {
   const xy = p.map(([d, v]) => [4 + (Date.parse(d) - t0) / (t1 - t0) * 344, hoog === laag ? 48 : 84 - (v - laag) / (hoog - laag) * 72]);
   const [ex, ey] = xy[xy.length - 1];
   G = { p, xy, toonWaarde };
-  return `<svg class="graf" viewBox="0 0 354 92" role="img" aria-label="Van ${toonWaarde(w[0])} op ${datum(p[0][0])} naar ${toonWaarde(w[w.length - 1])} nu"><path class="as" d="M4 88H350"/><path class="lijn" d="M${xy.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}"/><path class="wijzer" d=""/><circle cx="${ex}" cy="${ey}" r="4.5"/></svg>
+  return `<svg class="graf" viewBox="0 0 354 92" role="img" aria-label="Verloop vanaf ${datum(p[0][0])}"><path class="as" d="M4 88H350"/><path class="lijn" d="M${xy.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}"/><path class="wijzer" d=""/><circle cx="${ex}" cy="${ey}" r="4.5"/></svg>
   <div class="tss kl graflab"><span>${kortDag(p[0][0])}, ${toonWaarde(w[0])}</span><span>nu, ${toonWaarde(w[w.length - 1])}</span></div>
   <div class="seg f" style="margin-top:12px">${Object.keys(PERIODES).map(x => `<button data-a="periode" data-v="${x}" aria-pressed="${x === periode}">${x}</button>`).join('')}</div>`;
 }
@@ -77,7 +77,7 @@ function vermogenScherm() {
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}</small></span><span class="bed">${euro(R.saldo(r))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
-    return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small>${getal(R.aantal(a))} stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${pct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
+    return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${pct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
   }).join('')}</div>` : ''}
   ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}`;
 }
@@ -87,7 +87,7 @@ function fondsScherm(a) {
   return `<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button><div class="kop"><h1>${esc(a.naam)}</h1><button class="knopt" data-a="fondswijzig" data-v="${a.id}">Wijzig</button></div>
   ${s ? `<div class="lab">Nu waard</div><div class="groot">${euro(s.waarde)}</div>${inleg ? `<div class="lab">${euro(Math.abs(s.winst))} ${s.winst < 0 ? 'verlies' : 'winst'}, dat is ${Math.abs(s.winst / inleg * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%</div>` : ''}${grafiek(k.reeks, koersTekst)}`
     : `<p class="leeg">${K ? 'De koers is nu niet op te halen. De app probeert het vanzelf opnieuw.' : 'Koers ophalen…'}</p>`}
-  <div class="kaart">${rij('Aantal', getal(n))}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', `${plusmin(s.dag)} (${pct(s.dagPct)})`) : ''}</div>
+  <div class="kaart">${rij('Aantal', `<span class="aantal">${getal(n)}</span>`)}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', `${plusmin(s.dag)} (${pct(s.dagPct)})`) : ''}</div>
   <button class="knop stil" data-a="mutatie" data-v="${a.id}">Bijgekocht of verkocht</button>`;
 }
 
@@ -178,7 +178,7 @@ function fondsBlad(a) {
   const een = a.mutaties.length === 1 && a.mutaties[0];
   const f = toon(`${kop('Aandeel wijzigen')}${veld('wat', 'Omschrijving', a.naam, 'maxlength="80"')}
   ${een ? `<div class="twee">${veld('aantal', 'Aantal', invoer(een.aantal), cijfers)}${veld('prijs', 'Gemiddeld gekocht voor', invoer(een.bedrag / 100 / een.aantal), cijfers)}</div>${dagVeld('In bezit sinds', een.op)}`
-    : `<div class="f"><span class="l">Gekocht en verkocht. Zet uit wat niet klopt.</span><div class="kaart">${a.mutaties.map((m, i) => `<label class="schak" style="font-weight:400;margin:0"><span>${m.aantal > 0 ? 'Gekocht' : 'Verkocht'}: ${getal(Math.abs(m.aantal))}<small class="kl">${datum(m.op)}, ${euro(m.bedrag, 2)}</small></span><input type="checkbox" name="in" value="${i}" checked></label>`).join('')}</div></div>`}
+    : `<div class="f"><span class="l">Gekocht en verkocht. Zet uit wat niet klopt.</span><div class="kaart">${a.mutaties.map((m, i) => `<label class="schak" style="font-weight:400;margin:0"><span>${m.aantal > 0 ? 'Gekocht' : 'Verkocht'}: <b class="aantal">${getal(Math.abs(m.aantal))}</b><small class="kl">${datum(m.op)}, ${euro(m.bedrag, 2)}</small></span><input type="checkbox" name="in" value="${i}" checked></label>`).join('')}</div></div>`}
   ${slotKnoppen('Verwijderen')}`, async () => {
     const mutaties = een ? [leesKoop(f)] : a.mutaties.filter((_, i) => f.querySelector(`[name=in][value="${i}"]`).checked);
     await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ naam: f.wat.value, code: a.code, mutaties }));
