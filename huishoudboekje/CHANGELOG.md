@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.16.0
+
+- Bij Contracten zie je welke posten een contract lijken. Poen kijkt daarvoor naar de omschrijving, zonder AI.
+- Ook zie je welke contracten nog geen einddatum hebben. Kies "Loopt door" als er geen einddatum is.
+
 ## 0.15.1
 
 - Bij Vermogen kun je de grafiek verbergen en weer tonen. Poen onthoudt je keuze op dit apparaat.

@@ -105,4 +105,16 @@ for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inle
   const { id, ...f } = ps[5];
   assert.deepStrictEqual(R.schoonItem('posten', f, ['Overig']), f);
   assert(!('zelf' in R.schoonItem('posten', { ...f, freq: 'maand' }, ['Overig'])) && !('zelf' in R.schoonItem('posten', { ...f, zelf: 'ja' }, ['Overig']))); }
+// Suggesties voor contracten
+{ const p = (naam, categorie = 'Overig', meer = {}) => ({ id: naam, naam, bedrag: 100, freq: 'maand', categorie, maand: null, contract: null, ...meer });
+  const ja = ['KPN internet', 'Autoverzekering', 'Netflix', 'Huur', 'TV en radio', 'ANWB Wegenwacht', 'Gas en licht', 'Basic-Fit', 'Sim only Rob'], nee = ['Boodschappen', 'Kleding', 'Verhuur', 'Vegas', 'Benzine', 'Gemeentebelasting', 'Zakgeld', 'Simpele dingen', 'Delano'];
+  assert.deepStrictEqual(R.lijktContract([...ja, ...nee].map(n => p(n))).map(x => x.naam), ja);
+  assert.deepStrictEqual(R.lijktContract([p('Netflix', 'Inkomen'), p('Internet', 'Sparen'), p('Huur', 'Wonen', { geenContract: true }), p('Gym', 'Sport', { contract: { start: null, eind: null, opzeg: 1 } })]), []);
+  const c = { start: null, eind: null, opzeg: 1 };
+  assert.deepStrictEqual(R.zonderEind([p('a'), p('b', 'Overig', { contract: c }), p('c', 'Overig', { contract: { ...c, vrij: true } }), p('d', 'Overig', { contract: { ...c, eind: '2027-01-01' } })]).map(x => x.id), ['b']);
+  const heen = i => { const { id, ...r } = i; return R.schoonItem('posten', r, ['Overig']); };
+  assert.strictEqual(heen(p('a', 'Overig', { contract: { ...c, vrij: true } })).contract.vrij, true);
+  assert(!('vrij' in heen(p('a', 'Overig', { contract: { ...c, eind: '2027-01-01', vrij: true } })).contract));
+  assert.strictEqual(heen(p('a', 'Overig', { geenContract: true })).geenContract, true);
+  assert(!('geenContract' in heen(p('a', 'Overig', { contract: c, geenContract: true })))); }
 console.log('reken.js: alles klopt');
