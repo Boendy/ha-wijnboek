@@ -2,7 +2,15 @@
 const R = window.Reken;
 const $ = s => document.querySelector(s);
 const MND = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
-const KLEUR = { vast: 'var(--vast)', jaarlasten: 'var(--jaarlasten)', sparen: 'var(--sparen)', over: 'var(--over)', inkomen: 'var(--inkomen)' };
+const lijn = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICOON = {
+  overzicht: lijn('<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'), posten: lijn('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+  contracten: lijn('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 13h7M8.5 17h4"/>'),
+  potjes: lijn('<path d="M8 3h8M7 6h10v2.500c2 1 2.5 2.5 2.5 4.500v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5c0-2 .5-3.5 2.5-4.500zM9 14h6"/>'),
+  plus: lijn('<path d="M12 5v14M5 12h14"/>'), dark: lijn('<path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/>'),
+  light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.400M17.6 17.6 19 19M19 5l-1.4 1.400M6.4 17.6 5 19"/>'),
+};
+const KLEUR = { vast: 'var(--vast)', jaarlasten: 'var(--jaarlasten)', sparen: 'var(--sparen)', over: 'var(--over)' };
 let D = null, tab = 'overzicht', filter = '', zoek = '', kies = null, potId = null, logboek = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -158,7 +166,13 @@ function logScherm() {
 const leeg = () => `<h1>Welkom</h1><p class="leeg">Er staan nog geen posten in. Je kunt ze overnemen uit de huidige tab in Home Assistant. Daar verandert niets.</p>
   <button class="knop" data-a="overnemen">Overnemen uit Home Assistant</button>`;
 
+function kopbalk() {
+  const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
+  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png" alt=""><span class="n"><b>Huishoudboekje</b><small>${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}</small></span>
+  <button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
+}
 function teken() {
+  kopbalk();
   if (!D) return;
   const pot = potId && D.potjes.find(p => p.id === potId);
   $('#scherm').className = kies ? 'kiezen' : '';
@@ -166,9 +180,9 @@ function teken() {
     : tab === 'contracten' ? contractScherm() : tab === 'potjes' ? (pot ? potScherm(pot) : potjesLijst()) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
-  const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${tab === t ? 'aan' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${n}</button>`;
+  const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${tab === t ? 'aan' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
   $('#nav').hidden = !!kies;
-  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Post toevoegen">+</button>${knop('contracten', 'Contracten')}${knop('potjes', 'Potjes')}</div>`;
+  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Post toevoegen">${ICOON.plus}</button>${knop('contracten', 'Contracten')}${knop('potjes', 'Potjes')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
   $('#balk').innerHTML = kies ? `<div><div><div class="tss"><span>Samen per jaar</span><b>${euro(R.som(gekozen) * 12)}</b></div><div class="tss"><span>Samen per maand</span><b>${euro(R.som(gekozen), 2)}</b></div>
     <button class="knop" data-a="maakpot" ${gekozen.length ? '' : 'disabled'}>Maak hier een potje van</button></div></div>` : '';
@@ -266,6 +280,7 @@ const TIK = {
   post: v => postBlad(post(v)),
   nieuw: () => postBlad(null),
   sluit: () => blad.close(),
+  thema: v => { Thema.zet(v); kopbalk(); },
   kies: () => { if (tab !== 'posten') filter = ''; tab = 'posten'; zoek = ''; kies = new Set(); $('#toast').className = ''; teken(); naarBoven(); },
   stopkies: () => { kies = null; teken(); },
   vink: v => { kies.has(v) ? kies.delete(v) : kies.add(v); teken(); },
@@ -282,6 +297,7 @@ document.addEventListener('click', e => {
 });
 async function start() {
   try { await laad(); teken(); } catch (e) {
+    kopbalk();
     $('#scherm').innerHTML = `<h1>Huishoudboekje</h1><p class="leeg">${esc(e.message)}</p>`;
   }
 }
