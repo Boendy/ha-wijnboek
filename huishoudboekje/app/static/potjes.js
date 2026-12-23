@@ -25,7 +25,7 @@ const openRekeningen = () => D.potjes.flatMap(pot => R.teBetalen(pot, D.posten, 
 const betaalMelding = ({ p, maand, pot }) => `<button class="let" data-a="betaald" data-v="${pot.id}/${p.id}/${maand}"><span><b>${esc(p.naam)} betaald?</b><span class="kl">${exact(p.bedrag)} in ${maandNaam(maand)}, uit potje ${esc(pot.naam)}</span></span><span class="pijl">›</span></button>`;
 
 // ---------------------------------------------------------------- schermen
-const potjesLijst = () => `<div class="gkop"><span>Potjes</span></div><div class="kaart">${D.potjes.map(pot => {
+const potjesLijst = () => `<div class="gkop"><span>Potjes</span></div><p class="uitleg" style="margin:0 4px 8px">Dit geld zit al in de kosten hierboven. Het telt niet nog een keer mee.</p><div class="kaart">${D.potjes.map(pot => {
   const b = R.potje(pot, D.posten, D.vandaag);
   const stand = R.gekoppeld(pot) ? R.potStand(pot, D.vandaag) : b.hoort;
   return `<button class="rij" data-a="pot" data-v="${pot.id}"><span class="n">${esc(pot.naam)}<small>${b.posten.length} ${b.posten.length === 1 ? 'post' : 'posten'}, ${euro(R.gekoppeld(pot) ? pot.inleg : b.nodig || b.inleg)} per maand</small></span>${stand === null ? '' : `<span class="bed">${euro(stand)}<small>${R.gekoppeld(pot) ? 'zit erin' : 'hoort erin'}</small></span>`}<span class="pijl">›</span></button>`;

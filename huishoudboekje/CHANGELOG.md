@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.11.1
+
+- Potjes staan bij Kosten helemaal onderaan, met erbij dat ze niet dubbel tellen.
+
 ## 0.11.0
 
 - Eén spaarrekening met al je potjes: tik op de rekening onder Vermogen en je ziet elk potje, wat er vrij is en wat je samen per maand inlegt.

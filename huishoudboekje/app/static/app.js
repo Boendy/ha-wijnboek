@@ -134,7 +134,7 @@ function overzicht() {
 const postTabs = () => `<div class="seg f">${[['inkomsten', 'Inkomsten'], ['kosten', 'Kosten']].map(([v, n]) => `<button data-a="kant" data-v="${v}" ${kant === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
 const FREQ = { maand: 'per maand', kwartaal: 'per kwartaal', jaar: 'per jaar' };
 function onder(p) {
-  if (p.pot) return `Naar ${esc((potRekening(potje(p.pot)) || { naam: 'spaarrekening' }).naam)}`;
+  if (p.pot) return `${potje(p.pot).posten.length ? 'Extra inleg, naar' : 'Naar'} ${esc((potRekening(potje(p.pot)) || { naam: 'spaarrekening' }).naam)}`;
   const pot = D.potjes.find(x => R.gekoppeld(x) && x.posten.includes(p.id));
   return [termijn(p), pot && `Via potje ${esc(pot.naam)}`].filter(Boolean).join('. ');
 }
@@ -162,9 +162,9 @@ function posten() {
     : `<h1>${esc(titel)}</h1>${D.eigen.includes(filter) ? `<button class="knopt" data-a="hernoem" data-v="${esc(filter)}">Wijzig</button>` : inkomsten || !alles.length ? '' : '<button class="knopt" data-a="kies">Selecteer</button>'}`}</div>
   ${filter && !kies ? '<button class="knopt" data-a="kant" data-v="kosten">‹ Alle kosten</button>' : ''}
   ${filter || kies ? '' : `<p class="uitleg">Samen ${euro(R.som(alles))} per maand</p>`}
-  ${!inkomsten && !filter && !kies && D.potjes.length ? potjesLijst() : ''}
   <input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoeken" aria-label="Zoeken" value="${esc(zoek)}">
-  <div id="lijst">${lijst()}</div>`;
+  <div id="lijst">${lijst()}</div>
+  ${!inkomsten && !filter && !kies && D.potjes.length ? potjesLijst() : ''}`;
 }
 
 function contractScherm() {
