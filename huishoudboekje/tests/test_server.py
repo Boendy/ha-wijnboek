@@ -20,10 +20,6 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(HIER, "..", "app", "server.py")
 BASE = "http://127.0.0.1:18199"
 IK = {"X-Remote-User-Id": "id-een", "X-Remote-User-Display-Name": "Een"}
-STATES = [{"entity_id": "input_text.hb_post_01", "state": "Loon|Inkomen|3000.0|maand"},
-          {"entity_id": "input_text.hb_post_02", "state": "Water|Wonen|45.55|kwartaal"},
-          {"entity_id": "input_text.hb_post_03", "state": ""}, {"entity_id": "sensor.x", "state": "a|b|c|d"},
-          {"entity_id": "sensor.aandelen_een", "state": "1", "attributes": {"naam": "Eerste", "aantal": "0.5", "kosten": "12.34"}}]
 DAG = 86400
 NU = int(time.time())
 
@@ -57,10 +53,13 @@ class NepBeurs(BaseHTTPRequestHandler):
 
 
 class NepHA(BaseHTTPRequestHandler):
-    def do_GET(self):
+    berichten = []
+
+    def do_POST(self):
+        self.berichten.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(json.dumps(STATES).encode())
+        self.wfile.write(b"[]")
 
     def log_message(self, *a):
         pass
@@ -88,7 +87,7 @@ class Test(unittest.TestCase):
         threading.Thread(target=ha.serve_forever, daemon=True).start()
         opt = os.path.join(cls.tmp, "opt.json")
         with open(opt, "w") as f:
-            json.dump({"toegestane_ha_gebruikers": ["id-een"], "aandelen_overnemen": ["een=EURO.AS@2026-12-01"], "telegram": ""}, f)
+            json.dump({"toegestane_ha_gebruikers": ["id-een"], "telegram": "notify.test"}, f)
         beurs = HTTPServer(("127.0.0.1", 0), NepBeurs)
         threading.Thread(target=beurs.serve_forever, daemon=True).start()
         cls.env = dict(os.environ, HB_PORT="18199", HB_OPTIONS=opt, HB_DB=os.path.join(cls.tmp, "db"), HB_INGRESS_IP="127.0.0.1",
@@ -114,14 +113,7 @@ class Test(unittest.TestCase):
         for h in ({}, {"X-Remote-User-Id": "kind"}, {"Cf-Access-Jwt-Assertion": "nep"}):
             self.assertEqual(call("alles", headers=h)[0], 403)
         self.assertEqual(call("alles")[0], 200)
-        self.assertEqual(call("overnemen", "POST", {}, {**IK, "Sec-Fetch-Site": "cross-site"})[0], 403)
-
-    def test_2_overnemen_kan_een_keer(self):
-        self.assertEqual(call("overnemen", "POST", {}), (200, {"aantal": 2}))
-        posten = {p["naam"]: p for p in call("alles")[1]["posten"]}
-        self.assertEqual((posten["Loon"]["bedrag"], posten["Water"]["bedrag"], posten["Water"]["freq"]), (300000, 4555, "kwartaal"))
-        self.assertEqual(call("overnemen", "POST", {})[0], 400)
-        self.assertEqual(len(call("alles")[1]["posten"]), 2)
+        self.assertEqual(call("feedback", "POST", {"tekst": "x"}, {**IK, "Sec-Fetch-Site": "cross-site"})[0], 403)
 
     def test_3_wijzigen_botsen_verwijderen_terugzetten(self):
         self.assertEqual(call("posten/internet1", "PUT", {"versie": None, "item": POST}), (200, {"versie": 1}))
@@ -156,11 +148,7 @@ class Test(unittest.TestCase):
                      {"mutaties": [{**koop, "aantal": float("nan")}]}, {"mutaties": [koop, {**koop, "aantal": -3}]}):
             self.assertEqual(call("aandelen/fonds1", "PUT", {"versie": None, "item": {**goed, **fout}})[0], 400, fout)
         self.assertEqual(call("rekeningen/spaar2", "PUT", {"versie": None, "item": {**rek, "standen": []}})[0], 400)
-        self.assertTrue(call("alles")[1]["overAandelen"])
-        self.assertEqual(call("overnemen/aandelen", "POST", {}), (200, {"aantal": 1}))
-        a, = call("alles")[1]["aandelen"]
-        self.assertEqual((a["naam"], a["code"], a["mutaties"]), ("Eerste", "EURO.AS", [{"op": "2026-12-01", "aantal": 0.5, "bedrag": 1234}]))
-        self.assertEqual((call("overnemen/aandelen", "POST", {})[0], call("alles")[1]["overAandelen"]), (400, False))
+        self.assertEqual(call("aandelen/fonds1", "PUT", {"versie": None, "item": goed})[0], 200)
 
     def test_5b_koersen(self):
         st, uit = call("koersen", "POST", {"codes": ["EURO.AS", "DOLLAR", "PENCE.L", "BESTAATNIET"]})
@@ -177,11 +165,55 @@ class Test(unittest.TestCase):
         with urllib.request.urlopen(BASE + "/", timeout=10) as r:
             html, cache = r.read().decode(), r.headers["Cache-Control"]
         links = re.findall(r'(?:src|href)="([\w-]+\.(?:js|css)[^"]*)"', html)
-        self.assertEqual((len(links), cache), (7, "no-store"))
+        self.assertEqual((len(links), cache), (8, "no-store"))
         for link in links:
             self.assertRegex(link, r"\?v=[0-9a-f]{10}$")
             with urllib.request.urlopen(f"{BASE}/{link}", timeout=10) as r:
                 self.assertEqual(r.status, 200)
+
+    def inhoud(self):
+        d = call("alles")[1]
+        return {s: {i["id"]: {k: v for k, v in i.items() if k not in ("id", "versie")} for i in d[s]} for s in ("posten", "potjes", "rekeningen", "aandelen")}
+
+    def test_5d_herstelpunt(self):
+        voor = self.inhoud()
+        self.assertEqual(call("posten/krant1", "PUT", {"versie": None, "item": {**POST, "naam": "Krant"}})[0], 200)
+        eerste = call("log")[1][0]["id"]
+        for v in (1, 2):
+            self.assertEqual(call("posten/krant1", "PUT", {"versie": v, "item": {**POST, "bedrag": v}})[0], 200)
+        p = next(p for p in call("alles")[1]["posten"] if p["id"] == "internet1")
+        self.assertEqual(call("posten/internet1", "DELETE", {"versie": p["versie"]})[0], 200)
+        na = self.inhoud()
+        self.assertNotEqual(voor, na)
+        self.assertEqual(call("herstel", "POST", {"log": eerste}), (200, {"aantal": 2}))
+        self.assertEqual(self.inhoud(), voor)
+        punt = min(r["id"] for r in call("log")[1] if r["actie"] == "hersteld")
+        self.assertEqual(call("herstel", "POST", {"log": punt}), (200, {"aantal": 2}))  # herstel is zelf ook terug te draaien
+        self.assertEqual(self.inhoud(), na)
+        self.assertEqual(call("herstel", "POST", {"log": eerste})[0], 200)
+        self.assertEqual(call("herstel", "POST", {"log": 99999})[0], 400)
+
+    def test_5e_backup_terugzetten_is_alles_of_niets(self):
+        voor = self.inhoud()
+        goed = {"soort": "posten", "id": "uitback1", "item": {**POST, "naam": "Oud"}}
+        for fout in ({**goed, "soort": "kluizen"}, {**goed, "id": "../x"}, {**goed, "item": {**POST, "bedrag": -1}}):
+            self.assertEqual(call("terugzetten", "POST", {"zet": [goed, fout], "weg": []})[0], 400)
+        self.assertEqual(call("terugzetten", "POST", {"zet": [goed], "weg": [{"soort": "posten", "id": "bestaatniet"}]})[0], 409)
+        self.assertEqual(self.inhoud(), voor)
+        self.assertEqual(call("terugzetten", "POST", {"zet": [goed], "weg": [{"soort": "posten", "id": "internet1"}]}), (200, {"aantal": 2}))
+        self.assertEqual(set(self.inhoud()["posten"]), {"uitback1"})
+        self.assertEqual(call("herstel", "POST", {"log": min(r["id"] for r in call("log")[1] if r["actie"] == "uit back-up")})[0], 200)
+        self.assertEqual(self.inhoud(), voor)
+
+    def test_5f_feedback(self):
+        self.assertEqual(call("feedback", "POST", {"tekst": "  "})[0], 400)
+        self.assertEqual(call("feedback", "POST", {"tekst": "Mooi"})[0], 200)
+        f, = call("feedback")[1]
+        self.assertEqual((f["wie"], f["tekst"], f["klaar"]), ("Een", "Mooi", 0))
+        self.assertEqual(call(f"feedback/{f['id']}/klaar", "POST", {})[0], 200)
+        self.assertEqual(call("feedback")[1][0]["klaar"], 1)
+        time.sleep(0.3)
+        self.assertIn("Mooi", NepHA.berichten[-1][1]["message"])
 
     def test_6_backup_en_herstel(self):
         voor = call("alles")[1]
