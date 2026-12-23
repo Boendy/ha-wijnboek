@@ -81,6 +81,7 @@ function rekeningScherm(r) {
   ${potjes.length ? `<div class="kaart">${potjes.map(p => `<button class="rij" data-a="pot" data-v="${p.id}"><span class="n">${esc(p.naam)}<small>${exact(p.inleg)} per maand</small></span><span class="bed">${euro(R.potStand(p, D.vandaag))}</span><span class="pijl">›</span></button>`).join('')}
   ${vrij >= 100 ? `<div class="rij"><span class="n">Niet in een potje</span><span class="bed">${euro(vrij)}</span></div>` : ''}</div>` : ''}
   <button class="knop" data-a="potbij" data-v="${r.id}">Potje toevoegen</button>
+  ${losSparen().length ? `<button class="knop stil" style="margin-top:12px" data-a="omzet" data-v="${r.id}">Spaarposten omzetten in potjes</button>` : ''}
   <button class="knop stil" style="margin-top:12px" data-a="rekwijzig" data-v="${r.id}">Saldo bijwerken</button>`;
 }
 
@@ -216,6 +217,38 @@ function koppelBlad(pot) {
     toast('Er komt niets meer bij. Stop ook de overboeking in de app van je bank.');
   }); };
 }
+// Spaarposten die nog nergens bij horen, elk in één keer omzetten in een eigen potje. De post zelf blijft bij Kosten staan.
+const losSparen = () => { const inPot = new Set(D.potjes.flatMap(p => p.posten)); return D.posten.filter(p => p.categorie === 'Sparen' && !inPot.has(p.id) && Math.round(R.perMaand(p)) > 0); };
+const potNaam = naam => { const s = naam.replace(/^sparen\s+(voor\s+)?/i, '').trim() || naam; return s[0].toUpperCase() + s.slice(1); };
+function omzetBlad(r) {
+  const ps = losSparen().slice(0, 20), dag = (opRekening(r)[0] || {}).dag || 1;
+  const f = toon(`${kop('Sparen in potjes')}
+  <p class="uitleg">Elke post die aan staat wordt een potje op ${esc(r.naam)}. Hij blijft ook gewoon bij Kosten staan. Zet uit wat niet naar deze rekening gaat.</p>
+  <div class="kaart">${ps.map(p => `<div class="irij2"><label class="schak" style="margin:0"><span>${esc(potNaam(p.naam))}<small class="kl">${euro(R.perMaand(p), 2)} per maand</small></span><input type="checkbox" name="in" value="${p.id}" checked></label>
+  <label class="tss kl" style="align-items:center;margin:0"><span>Zit er nu al in</span><input class="in" style="width:112px;text-align:right" name="s-${p.id}" ${cijfers} ${GEENVUL} placeholder="0,00"></label></div>`).join('')}</div>
+  <div class="f"><label for="o-dag">Elke maand op</label><select class="in" id="o-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, i) => [i + 1, `dag ${i + 1}`]), [31, 'laatste dag']], dag)}</select></div>
+  <p class="uitleg" id="o-uit" aria-live="polite"></p><div class="fout" role="alert"></div><button class="knop">Maak potjes</button>`, async () => {
+    const aan = gekozen();
+    if (!aan.length) throw new Error('Zet minstens één post aan.');
+    const potten = aan.map(p => {
+      const veld_ = f.elements[`s-${p.id}`].value.trim(), saldo = veld_ ? R.leesBedrag(veld_) : 0;
+      if (saldo === null || saldo > 1e8) throw new Error(`Vul een geldig bedrag in bij ${potNaam(p.naam)}.`);
+      const pot = { naam: potNaam(p.naam), posten: [p.id], saldo, saldoOp: D.vandaag, inleg: Math.round(R.perMaand(p)), maandelijks: 0, dag: Number(f.dag.value), rekening: r.id };
+      return { ...pot, betaald: R.metBetaald(pot, D.vandaag) };
+    });
+    if (potten.some(p => p.saldo) && potten.reduce((t, p) => t + p.saldo, 0) > vrijOp(r) + 99) throw new Error(`Samen is dit meer dan de ${euro(Math.max(0, vrijOp(r)))} die op ${r.naam} nog niet in een potje zit.`);
+    await samen(potten.map(item => ({ soort: 'potjes', id: nieuwId(), versie: null, item })));
+  });
+  const gekozen = () => ps.filter(p => f.querySelector(`[name=in][value="${p.id}"]`).checked);
+  const bij = () => {
+    ps.forEach(p => { f.elements[`s-${p.id}`].closest('label').hidden = !f.querySelector(`[name=in][value="${p.id}"]`).checked; });
+    const nu = opRekening(r).filter(p => p.dag === Number(f.dag.value)).reduce((t, p) => t + p.inleg, 0);
+    $('#o-uit').textContent = `Eén overboeking in de app van je bank is genoeg: elke maand ${exact(nu + gekozen().reduce((t, p) => t + Math.round(R.perMaand(p)), 0))} op ${dagNaam(Number(f.dag.value))}.`;
+    f.querySelector('.fout').textContent = '';
+  };
+  f.oninput = bij;
+  bij();
+}
 // Eenmalig geld in het potje, bijvoorbeeld omdat je halverwege het jaar begint
 function stortBlad(pot) {
   const r = potRekening(pot), vrij = r ? vrijOp(r) : 0, stand = R.potStand(pot, D.vandaag);
@@ -256,6 +289,7 @@ function betaalBlad(pot, p, maand) {
 const potje = id => D.potjes.find(p => p.id === id);
 Object.assign(TIK, {
   koppel: v => koppelBlad(potje(v)),
+  omzet: v => omzetBlad(D.rekeningen.find(r => r.id === v)),
   regel: v => postBlad(null, potje(v)),
   potbij: v => koppelBlad({ posten: [], saldo: null, saldoOp: null, rekening: v }),
   stort: v => stortBlad(potje(v)),

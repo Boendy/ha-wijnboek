@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.12.0
+
+- Spaarposten in één keer omzetten in potjes op een spaarrekening. De posten blijven bij Kosten staan.
+
 ## 0.11.1
 
 - Potjes staan bij Kosten helemaal onderaan, met erbij dat ze niet dubbel tellen.
