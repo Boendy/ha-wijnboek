@@ -13,7 +13,7 @@ const ICOON = {
   light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>'),
 };
 const KLEUR = { vast: 'var(--vast)', jaarlasten: 'var(--jaarlasten)', sparen: 'var(--sparen)', over: 'var(--over)' };
-let D = null, tab = 'overzicht', filter = '', zoek = '', kant = 'kosten', kies = null, potId = null, logboek = null;
+let D = null, tab = 'overzicht', filter = '', zoek = '', kant = 'kosten', kies = null, potId = null, potVan = 'vermogen', logboek = null;
 const SOORTEN = ['posten', 'potjes', 'rekeningen', 'aandelen'];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -163,8 +163,7 @@ function posten() {
   ${filter && !kies ? '<button class="knopt" data-a="kant" data-v="kosten">‹ Alle kosten</button>' : ''}
   ${filter || kies ? '' : `<p class="uitleg">Samen ${euro(R.som(alles))} per maand</p>`}
   <input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoeken" aria-label="Zoeken" value="${esc(zoek)}">
-  <div id="lijst">${lijst()}</div>
-  ${!inkomsten && !filter && !kies && D.potjes.length ? potjesLijst() : ''}`;
+  <div id="lijst">${lijst()}</div>`;
 }
 
 function contractScherm() {
@@ -193,13 +192,13 @@ function teken() {
   if (D.intro) { $('#balk').innerHTML = ''; introScherm(); return; }
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
-  if (tab === 'potje' && !pot) tab = rekId ? 'vermogen' : 'posten';
+  if (tab === 'potje' && !pot) tab = potVan;
   $('#scherm').className = kies ? 'kiezen' : '';
   $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'fblijst' ? feedbackScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'potje' ? potScherm(pot) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
-  const actief = tab === 'potje' ? (rekId ? 'vermogen' : 'posten') : tab;
+  const actief = tab === 'potje' ? potVan : tab;
   const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('vermogen', 'Vermogen')}${knop('contracten', 'Contracten')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
@@ -348,7 +347,7 @@ const TIK = {
   stopkies: () => { kies = null; teken(); },
   vink: v => { kies.has(v) ? kies.delete(v) : kies.add(v); teken(); },
   maakpot: () => potBlad(null, [...kies]),
-  pot: v => { if (tab !== 'vermogen') rekId = null; tab = 'potje'; potId = v; teken(); naarBoven(); },
+  pot: v => { potVan = tab === 'posten' ? 'posten' : 'vermogen'; if (tab !== 'vermogen') rekId = null; tab = 'potje'; potId = v; teken(); naarBoven(); },
   potwijzig: v => potBlad(D.potjes.find(p => p.id === v)),
 };
 document.addEventListener('click', e => {

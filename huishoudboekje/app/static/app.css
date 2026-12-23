@@ -77,6 +77,7 @@ dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}
 .seg span{display:grid;place-items:center;min-height:42px;font-size:15px;color:var(--zacht);border-radius:8px}
 .seg input:checked+span{background:var(--knop);color:#fff;font-weight:600}.seg input:focus-visible+span{outline:2px solid var(--accent)}
 .tss[hidden]{display:none}
+.rij.onder{padding-left:16px}.rij[aria-expanded] .pijl{transform:rotate(90deg)}.rij[aria-expanded=true] .pijl{transform:rotate(-90deg)}
 .nieuwrij{color:var(--link);font-weight:600}
 summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .schak{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:600;margin-bottom:6px;cursor:pointer}

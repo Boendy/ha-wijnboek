@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.13.0
+
+- Potjes staan niet meer bij Kosten. Je klapt ze open onder de spaarrekening bij Vermogen.
+
 ## 0.12.0
 
 - Spaarposten in één keer omzetten in potjes op een spaarrekening. De posten blijven bij Kosten staan.
