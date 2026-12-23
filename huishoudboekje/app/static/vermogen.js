@@ -133,7 +133,7 @@ function rekeningBlad(r) {
     if (potjes.length) { f.querySelector('.fout').textContent = `Op deze rekening staat potje ${potjes[0].naam}. Kies daar eerst een andere rekening.`; return; }
     blad.close(); doe(() => verwijder('rekeningen', r));
   };
-  else f.bedrag.focus();
+  else begin(f.bedrag);
 }
 
 function aandeelBlad() {
@@ -174,7 +174,7 @@ function aandeelBlad() {
     waard();
   };
   f.q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(wacht); zoek_(); } };
-  f.q.focus();
+  begin(f.q);
 }
 
 function mutatieBlad(a) {
@@ -184,7 +184,7 @@ function mutatieBlad(a) {
     m.aantal *= Number(f.kant.value);
     await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ ...a, mutaties: [...a.mutaties, m] }));
   });
-  f.aantal.focus();
+  begin(f.aantal);
 }
 function fondsBlad(a) {
   const een = a.mutaties.length === 1 && a.mutaties[0];

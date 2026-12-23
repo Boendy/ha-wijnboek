@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.10.1
+
+- Een formulier verdwijnt op de telefoon niet meer achter het toetsenbord, zoals bij “Maak een potje”.
+
 ## 0.10.0
 
 - Potjes met een spaarrekening: kies een bedrag per maand en een dag, dan loopt het saldo vanzelf op. Het overmaken zelf doe je in de app van je bank.

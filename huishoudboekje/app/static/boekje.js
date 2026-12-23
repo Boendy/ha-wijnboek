@@ -172,7 +172,7 @@ Object.assign(TIK, {
     const f = toon(`${kop('Partner toevoegen')}<p class="uitleg">Jullie gebruiken dan samen dit boekje. Vertel de geheime code zelf aan je partner. De beheerder moet dit e-mailadres ook toelaten.</p>
     <div class="f"><label for="l-mail">E-mailadres</label><input class="in" id="l-mail" name="mail" type="email" autocomplete="off"></div><div class="fout" role="alert"></div><button class="knop">Toevoegen</button>`,
     () => api('leden', 'POST', { email: f.mail.value }));
-    f.mail.focus();
+    begin(f.mail);
   },
   codewijzig: () => {
     const f = toon(`${kop('Code wijzigen')}${wieVeld()}<div class="f"><label for="c-oud">Huidige geheime code</label><input class="in" id="c-oud" name="oud" type="password" autocomplete="current-password"></div>

@@ -115,7 +115,7 @@ function feedbackBlad() {
     await api('feedback', 'POST', { tekst: f.tekst.value });
     toast('Bedankt voor je feedback!');
   });
-  f.tekst.focus();
+  begin(f.tekst);
 }
 function feedbackScherm() {
   return `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Ontvangen feedback</h1></div>

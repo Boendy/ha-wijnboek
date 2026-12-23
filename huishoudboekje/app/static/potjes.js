@@ -99,7 +99,7 @@ function potBlad(pot, ids) {
     if (r) { await samen([rekeningZet(r)]); await laad(); } // het geld blijft op de rekening staan
     await verwijder('potjes', pot);
   }); };
-  else if (!f.doel) f.pot.focus();
+  else if (!f.doel) begin(f.pot);
 }
 // Spaarrekening, inleg en dag kiezen, of later aanpassen
 function koppelBlad(pot) {
