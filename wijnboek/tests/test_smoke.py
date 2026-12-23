@@ -213,5 +213,69 @@ class Rook(unittest.TestCase):
         self.assertEqual(inhoud(db), voor, "alles is precies terug")
 
 
+class Startpagina(unittest.TestCase):
+    """Met Cloudflare Access aan: buiten /app/ alles openbaar, gegevens alleen onder /app/ met de header van Access."""
+
+    def test_open_en_dicht(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import jwt
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        sleutel = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+        class Certs(BaseHTTPRequestHandler):
+            def do_GET(self):
+                k = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(sleutel.public_key())) | {"kid": "k", "alg": "RS256", "use": "sig"}
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps({"keys": [k]}).encode())
+
+            def log_message(self, *a):
+                pass
+
+        certs = HTTPServer(("127.0.0.1", 0), Certs)
+        threading.Thread(target=certs.serve_forever, daemon=True).start()
+        tmp = tempfile.mkdtemp()
+        opt = os.path.join(tmp, "o")
+        with open(opt, "w") as f:
+            json.dump({"owner_email": "test@example.nl", "cf_team_domain": "team.test", "cf_aud": "app"}, f)
+        env = {k: v for k, v in os.environ.items() if k != "WIJN_DEV_USER"}
+        env |= dict(WIJN_PORT="18097", WIJN_OPTIONS=opt, WIJN_DB=os.path.join(tmp, "db"), WIJN_BACKUP_DIR=os.path.join(tmp, "bk"),
+                    WIJN_CERTS=f"http://127.0.0.1:{certs.server_port}")
+        p = subprocess.Popen([sys.executable, SERVER], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(p.terminate)
+
+        class Geen(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a):
+                return None
+
+        def kaal(pad, headers=None, methode="GET", body=None):
+            req = urllib.request.Request("http://127.0.0.1:18097" + pad, headers=headers or {}, method=methode, data=body)
+            try:
+                with urllib.request.build_opener(Geen).open(req, timeout=10) as r:
+                    return r.status, None, r.read().decode("utf-8", "replace")
+            except urllib.error.HTTPError as e:
+                return e.code, e.headers.get("Location"), ""
+
+        for _ in range(50):
+            try:
+                kaal("/")
+                break
+            except OSError:
+                time.sleep(0.2)
+        t = jwt.encode({"email": "vriend@example.nl", "aud": "app", "exp": int(time.time()) + 600}, sleutel, "RS256", headers={"kid": "k"})
+        header, koek = {"Cf-Access-Jwt-Assertion": t}, {"Cookie": "x=1; CF_Authorization=" + t}
+        self.assertIn('href="/app/">Inloggen', kaal("/")[2])
+        self.assertEqual(kaal("/", koek)[:2], (302, "/app/"))
+        self.assertEqual(kaal("/", {"Cookie": "CF_Authorization=onzin"})[0], 200)
+        self.assertEqual(kaal("/app")[:2], (302, "/app/"))
+        self.assertIn('href="/aanmelden/manifest.webmanifest"', kaal("/app/")[2])
+        self.assertEqual(kaal("/aanmelden")[0], 200)
+        self.assertEqual(kaal("/app/api/me", header)[0], 200)
+        self.assertEqual((kaal("/app/api/me")[0], kaal("/app/api/me", koek)[0]), (401, 401))
+        self.assertEqual(kaal("/api/me", header)[:2], (307, "/app/api/me"))
+        self.assertEqual(kaal("/api/wines/a1", header, "PUT", b"{}")[:2], (307, "/app/api/wines/a1"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

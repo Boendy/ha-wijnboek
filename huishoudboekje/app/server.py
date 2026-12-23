@@ -30,6 +30,7 @@ DB_FILE = os.environ.get("HB_DB", "/data/huishoudboekje.db")
 BACKUP_DIR = os.environ.get("HB_BACKUP_DIR", "/data/backup")
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 PORT = int(os.environ.get("HB_PORT", "8099"))
+APPS_PORT = int(os.environ.get("HB_APPS_PORT", "8098"))  # apps.boendy.com: alleen een openbare pagina met links
 HA_API = os.environ.get("HB_HA_API", "http://supervisor/core/api")
 INGRESS_IP = os.environ.get("HB_INGRESS_IP", "172.30.32.2")
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -573,8 +574,13 @@ def met_versies(html):
     return re.sub(r'(src|href)="([\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={versiecode(m[2])}"', html)
 
 
-with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
-    INDEX = met_versies(f.read()).encode()
+def pagina(naam):
+    with open(os.path.join(STATIC, naam), encoding="utf-8") as f:
+        return met_versies(f.read()).encode()
+
+
+INDEX, START, APPS = pagina("index.html"), pagina("start.html"), pagina("apps.html")
+INDEX_APP = INDEX.replace(b'href="openbaar/', b'href="/openbaar/')  # onder /app/ zit alles achter de login, ook de iconen
 APP_VERSIE = hashlib.sha1(INDEX).hexdigest()[:10]  # verandert bij elke update van de schermen
 
 
@@ -609,19 +615,49 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("X-Remote-User-Id") in HA_IDS:
                 return self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or "Home Assistant", THUIS
             return None
-        token = self.headers.get("Cf-Access-Jwt-Assertion")
+        claims = self.claims(self.headers.get("Cf-Access-Jwt-Assertion"))
+        email = ((claims or {}).get("email") or "").lower()
+        if email in EMAILS:
+            return email, THUIS
+        return (email, huis_van(email)) if email and FAMILIE else None
+
+    def claims(self, token):
+        """Inhoud van een geldige Access-token, anders None."""
         if not (jwks and token):
             return None
         try:
-            claims = jwt.decode(token, jwks.get_signing_key_from_jwt(token).key, algorithms=["RS256"], audience=AUD,
+            return jwt.decode(token, jwks.get_signing_key_from_jwt(token).key, algorithms=["RS256"], audience=AUD,
                                 issuer=f"https://{TEAM}")
         except Exception as e:
             print("Ongeldige Access-token:", e, flush=True)
             return None
-        email = (claims.get("email") or "").lower()
-        if email in EMAILS:
-            return email, THUIS
-        return (email, huis_van(email)) if email and FAMILIE else None
+
+    def ingelogd(self):
+        """Alleen om vanaf de startpagina door te sturen. Gegevens geeft de app uitsluitend onder /app/, waar Cloudflare
+        zelf controleert en de header zet. Het cookie telt daar niet: dat blijft geldig nadat iemand is verwijderd."""
+        m = re.search(r"(?:^|;\s*)CF_Authorization=([^;]+)", self.headers.get("Cookie") or "")
+        return bool(self.claims(self.headers.get("Cf-Access-Jwt-Assertion") or (m and m[1])))
+
+    def naar(self, doel, code=302):
+        self.send_response(code)
+        for k, v in (("Location", doel), ("Cache-Control", "no-store"), ("Content-Length", "0")):
+            self.send_header(k, v)
+        self.end_headers()
+
+    def buiten(self, pad):
+        """Alles buiten /app/ is openbaar: de startpagina, iconen en stijl. True als het verzoek hier is afgehandeld."""
+        if pad == "/app":
+            self.naar("/app/")
+        elif "/api/" in pad:  # een scherm dat nog van voor de verhuizing openstaat
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= MAX_BODY:
+                self.rfile.read(n)
+            self.naar("/app/api/" + pad.split("/api/", 1)[1], 307)
+        elif self.command == "GET" and pad in ("/", "/index.html", "/start.html"):
+            self.naar("/app/") if self.ingelogd() else self.stuur(START, TYPES[".html"])
+        else:
+            return False
+        return True
 
     def zelfde_herkomst(self):
         site = (self.headers.get("Sec-Fetch-Site") or "").lower()
@@ -636,12 +672,14 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.isfile(vol):
             return self.stuur({"fout": "niet gevonden"}, code=404)
         if naam == "index.html":
-            return self.stuur(INDEX, TYPES[".html"])
+            return self.stuur(INDEX_APP if pad.startswith("/app/") else INDEX, TYPES[".html"])
         with open(vol, "rb") as f:
             self.stuur(f.read(), TYPES.get(os.path.splitext(vol)[1], "application/octet-stream"), cache="no-cache")
 
     def route(self, method):
         pad = urlparse(self.path).path
+        if self.client_address[0] != INGRESS_IP and not pad.startswith("/app/") and self.buiten(pad):
+            return
         if "/api/" not in pad:
             return self.bestand(pad) if method == "GET" else self.stuur({"fout": "niet gevonden"}, code=404)
         if method != "GET" and not self.zelfde_herkomst():
@@ -760,7 +798,21 @@ class Handler(BaseHTTPRequestHandler):
         self.route("DELETE")
 
 
+class AppsHandler(Handler):
+    """Eigen poort voor apps.boendy.com. Kent alleen deze bestanden, dus nooit de api."""
+    BESTANDEN = {"start.css", "source-sans-3.woff2", "boendy-apps.png", "icon-512.png", "kurk.png"}
+
+    def route(self, method):
+        naam = urlparse(self.path).path.lstrip("/")
+        if method == "GET" and naam in self.BESTANDEN:
+            return self.bestand(naam)
+        if method == "GET" and naam in ("", "index.html"):
+            return self.stuur(APPS, TYPES[".html"])
+        self.stuur({"fout": "niet gevonden"}, code=404)
+
+
 if __name__ == "__main__":
+    threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", APPS_PORT), AppsHandler).serve_forever, daemon=True).start()
     threading.Thread(target=achtergrond, daemon=True).start()
     print(f"Poen luistert op poort {PORT}. Cloudflare Access: {'aan' if jwks else 'uit'}.", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
