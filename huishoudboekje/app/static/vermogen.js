@@ -67,9 +67,8 @@ document.addEventListener('pointerdown', wijs);
 function vermogenScherm() {
   const fonds = fondsId && D.aandelen.find(a => a.id === fondsId);
   if (fonds) return fondsScherm(fonds);
-  const over = D.overAandelen ? '<button class="knop stil" style="margin-bottom:14px" data-a="overaandelen">Aandelen overnemen uit Home Assistant</button>' : '';
   if (!D.rekeningen.length && !D.aandelen.length) return `<div class="kop"><h1>Vermogen</h1></div><p class="leeg">Zet hier je spaargeld en aandelen bij elkaar. Je spaargeld vul je zelf in, de koersen van je aandelen haalt de app op.</p>
-  ${over}<button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
+  <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${plusmin(v.dag)}</div>`}
@@ -79,7 +78,7 @@ function vermogenScherm() {
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
     return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small>${getal(R.aantal(a))} stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${pct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
-  }).join('')}</div>` : ''}${over}
+  }).join('')}</div>` : ''}
   ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}`;
 }
 function fondsScherm(a) {
@@ -194,5 +193,4 @@ Object.assign(TIK, {
   fonds: v => { fondsId = v; teken(); naarBoven(); },
   fondswijzig: v => fondsBlad(fonds(v)),
   mutatie: v => mutatieBlad(fonds(v)),
-  overaandelen: () => doe(async () => { const { aantal } = await api('overnemen/aandelen', 'POST', {}); await laad(); toast(`${fondsen(aantal)} overgenomen.`); }),
 });

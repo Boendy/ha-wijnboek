@@ -3,8 +3,7 @@
 Draait als Home Assistant-app. Toegang alleen voor Home Assistant-gebruikers (via ingress) of
 e-mailadressen (via Cloudflare Access) die in de instellingen staan. Bedragen zijn hele centen.
 
-Er zijn twee soorten boekjes. THUIS is het boekje van de beheerder; de server kan dat lezen (nodig voor het overnemen uit
-Home Assistant en de Telegram-meldingen). Elk familieboekje is versleuteld in de browser (kluis.js): de server krijgt en
+Er zijn twee soorten boekjes. THUIS is het boekje van de beheerder; de server kan dat lezen (nodig voor de Telegram-meldingen). Elk familieboekje is versleuteld in de browser (kluis.js): de server krijgt en
 bewaart alleen onleesbare tekst en nooit de geheime code of de sleutel. Voor aandelen vraagt de browser alleen koersen op;
 de server ziet dan wel welke fondsen, maar niet hoeveel, en bewaart of logt niet wie iets vroeg.
 """
@@ -34,8 +33,8 @@ PORT = int(os.environ.get("HB_PORT", "8099"))
 HA_API = os.environ.get("HB_HA_API", "http://supervisor/core/api")
 INGRESS_IP = os.environ.get("HB_INGRESS_IP", "172.30.32.2")
 TZ = ZoneInfo("Europe/Amsterdam")
-MAX_BODY = 1024 * 1024
-MAX_ITEMS = 1000
+MAX_BODY = 4 * 1024 * 1024
+MAX_ITEMS = 5000
 THUIS = "thuis"
 SOORTEN = ("posten", "potjes", "rekeningen", "aandelen")
 KOERS_API = os.environ.get("HB_KOERS_API", "https://query1.finance.yahoo.com")
@@ -67,7 +66,6 @@ TEAM = (OPT.get("cf_team_domain") or "").strip().replace("https://", "").strip("
 AUD = (OPT.get("cf_aud") or "").strip()
 FAMILIE = bool(OPT.get("familie_toegang"))
 CERTS = os.environ.get("HB_CERTS", f"https://{TEAM}/cdn-cgi/access/certs")
-OVER_AANDELEN = OPT.get("aandelen_overnemen") or []  # regels "naam in sensor.aandelen_<naam>=beurscode@bezit sinds"
 TELEGRAM = (OPT.get("telegram") or "").strip()
 jwks = jwt.PyJWKClient(CERTS, cache_keys=True) if TEAM and AUD else None
 
@@ -160,6 +158,7 @@ con.executescript("""
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, wie TEXT, actie TEXT, naam TEXT,
   soort TEXT, item TEXT, ervoor TEXT, huis TEXT NOT NULL DEFAULT 'thuis');
 CREATE TABLE IF NOT EXISTS meldingen(sleutel TEXT PRIMARY KEY, t INTEGER);
+CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT, wie TEXT, t INTEGER, tekst TEXT, klaar INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS leden(email TEXT PRIMARY KEY, huis TEXT NOT NULL, door TEXT);
 CREATE TABLE IF NOT EXISTS kluizen(huis TEXT PRIMARY KEY, data TEXT NOT NULL, versie INTEGER NOT NULL);
 """)
@@ -196,6 +195,53 @@ def _schrijf(huis, soort, iid, data, wie, actie, versie=None, controleer=True):
     con.execute("INSERT OR REPLACE INTO items(huis,soort,id,data,versie,verwijderd) VALUES(?,?,?,?,?,?)",
                 (huis, soort, iid, tekst, nieuw, int(data is None)))
     return nieuw
+
+
+# ---------------------------------------------------------------- herstellen
+def herstel_tot(huis, log_id, wie):
+    """Zet het hele boekje terug naar het moment vlak voor deze logregel. Elke logregel bewaart wat er stond, dus de eerste
+    wijziging per item sindsdien zegt hoe het was. Werkt ook versleuteld en is zelf weer terug te draaien."""
+    with _lock, con:
+        if not con.execute("SELECT 1 FROM log WHERE id=? AND huis=?", (log_id, huis)).fetchone():
+            raise ValueError("Dit herstelpunt is er niet meer.")
+        toen = con.execute("""SELECT soort, item, ervoor FROM log WHERE id IN
+          (SELECT MIN(id) FROM log WHERE huis=? AND id>=? AND item IS NOT NULL GROUP BY soort, item)""", (huis, log_id)).fetchall()
+        n = 0
+        for r in toen:
+            nu = con.execute("SELECT data, verwijderd FROM items WHERE huis=? AND soort=? AND id=?", (huis, r["soort"], r["item"])).fetchone()
+            if (None if nu["verwijderd"] else nu["data"]) != r["ervoor"]:
+                _schrijf(huis, r["soort"], r["item"], json.loads(r["ervoor"]) if r["ervoor"] else None, wie, "hersteld", controleer=False)
+                n += 1
+        return n
+
+
+def zet_backup_terug(huis, zet, weg, wie):
+    """Back-upbestand: de browser vergelijkt en stuurt alleen wat anders is. Alles of niets."""
+    zet = [(x["soort"], str(x["id"]), schoon(huis, x["soort"], x["item"])) for x in zet]
+    weg = [(x["soort"], str(x["id"]), None) for x in weg]
+    if not 0 < len(zet) + len(weg) <= MAX_ITEMS or not all(s in SOORTEN and re.fullmatch(ITEM_ID, i) for s, i, _ in zet + weg):
+        raise ValueError("Deze back-up is niet te gebruiken.")
+    with _lock, con:
+        for soort, iid, item in zet + weg:
+            _schrijf(huis, soort, iid, item, wie, "uit back-up", controleer=False)
+    return len(zet) + len(weg)
+
+
+def bewaar_feedback(wie, tekst):
+    tekst = str(tekst or "").strip()[:4000]
+    if not tekst:
+        raise ValueError("Schrijf eerst je feedback.")
+    with _lock, con:
+        if con.execute("SELECT COUNT(*) FROM feedback WHERE wie=? AND t>?", (wie, int(time.time()) - 86400)).fetchone()[0] >= 20:
+            raise ValueError("Je hebt vandaag al veel feedback gestuurd. Probeer het morgen weer.")
+        con.execute("INSERT INTO feedback(wie,t,tekst) VALUES(?,?,?)", (wie, int(time.time()), tekst))
+
+    def meld():
+        try:
+            telegram(f"💶 Feedback Poen van {wie}:\n\n{tekst}")
+        except Exception as e:  # de feedback staat al in de app
+            print("Telegram mislukt:", type(e).__name__, flush=True)
+    threading.Thread(target=meld, daemon=True).start()
 
 
 # ---------------------------------------------------------------- familieboekjes
@@ -444,7 +490,7 @@ def zoek_fonds(q):
             for x in rijen if x.get("quoteType") in ("EQUITY", "ETF", "MUTUALFUND", "CRYPTOCURRENCY") and CODE.fullmatch(x.get("symbol") or "")][:8]
 
 
-# ---------------------------------------------------------------- overnemen uit Home Assistant
+# ---------------------------------------------------------------- Home Assistant (Telegram)
 def ha(pad, body=None):
     req = urllib.request.Request(HA_API + pad, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {os.environ.get('SUPERVISOR_TOKEN', '')}",
@@ -453,56 +499,12 @@ def ha(pad, body=None):
         return json.loads(r.read() or b"null")
 
 
-def neem_over(wie):
-    """Eenmalig de posten uit input_text.hb_post_XX ("Naam|Categorie|bedrag|freq"). Alles of niets."""
-    nieuw = []
-    for s in sorted(ha("/states"), key=lambda s: s["entity_id"]):
-        if not s["entity_id"].startswith("input_text.hb_post_") or "|" not in s["state"]:
-            continue
-        try:
-            naam, cat, bedrag, freq = s["state"].split("|")
-            post = schone_post({"naam": naam, "categorie": cat, "freq": freq, "bedrag": round(float(bedrag) * 100)})
-        except ValueError as e:
-            raise ValueError(f"{s['entity_id']} is niet leesbaar ({e}). Er is niets overgenomen.") from None
-        nieuw.append((s["entity_id"].split(".")[1], post))
-    if not nieuw:
-        raise ValueError("Geen posten gevonden in Home Assistant.")
-    with _lock, con:
-        if con.execute("SELECT 1 FROM items WHERE huis=? AND soort='posten'", (THUIS,)).fetchone():
-            raise ValueError("Er staan al posten in de app. Overnemen kan maar één keer.")
-        for iid, post in nieuw:
-            con.execute("INSERT INTO items(huis,soort,id,data,versie) VALUES(?,'posten',?,?,1)", (THUIS, iid, json.dumps(post, ensure_ascii=False)))
-        con.execute("INSERT INTO log(t,wie,actie,naam) VALUES(?,?,?,?)",
-                    (int(time.time()), wie, "overgenomen", f"{len(nieuw)} posten uit Home Assistant"))
-    return len(nieuw)
-
-
-def mag_aandelen_overnemen():
-    with _lock:
-        return bool(OVER_AANDELEN) and not con.execute("SELECT 1 FROM items WHERE huis=? AND soort='aandelen'", (THUIS,)).fetchone()
-
-
-def neem_aandelen_over(wie):
-    """Eenmalig aantal en inleg uit sensor.aandelen_<naam>, volgens de regels in de instellingen. Alles of niets."""
-    if not mag_aandelen_overnemen():
-        raise ValueError("Er staan al aandelen in de app. Overnemen kan maar één keer.")
-    staten = {s["entity_id"]: s for s in ha("/states")}
-    nieuw = []
-    for regel in OVER_AANDELEN:
-        m = re.fullmatch(r"([a-z0-9_]+)=([^@]+)@(\d{4}-\d\d-\d\d)", regel.strip())
-        a = staten.get(f"sensor.aandelen_{m[1]}", {}).get("attributes") if m else None
-        try:
-            nieuw.append((f"aandeel_{m[1]}", schoon_aandeel({"naam": a["naam"], "code": m[2], "mutaties": [
-                {"op": m[3], "aantal": float(a["aantal"]), "bedrag": round(float(a["kosten"]) * 100)}]})))
-        except (ValueError, KeyError, TypeError):
-            raise ValueError(f"De regel '{regel}' is niet over te nemen. Er is niets overgenomen.") from None
-    with _lock, con:
-        for iid, item in nieuw:
-            _schrijf(THUIS, "aandelen", iid, item, wie, "overgenomen")
-    return len(nieuw)
-
-
 # ---------------------------------------------------------------- contractmeldingen
+def telegram(tekst):
+    if TELEGRAM:
+        ha("/services/telegram_bot/send_message", {"entity_id": TELEGRAM, "message": tekst, "parse_mode": "plain_text"})
+
+
 def opzeg_voor(contract):
     """Laatste dag om op te zeggen. Zelfde regel als opzegVoor() in reken.js."""
     if not contract or not contract["eind"]:
@@ -540,7 +542,7 @@ def meld_contracten():
     with _lock:
         gedaan = {r[0] for r in con.execute("SELECT sleutel FROM meldingen")}
     for sleutels, tekst in te_melden(lees(THUIS, "posten"), vandaag(), gedaan):
-        ha("/services/telegram_bot/send_message", {"entity_id": TELEGRAM, "message": tekst, "parse_mode": "plain_text"})
+        telegram(tekst)
         with _lock, con:  # pas afvinken als het versturen lukte
             con.executemany("INSERT OR IGNORE INTO meldingen VALUES(?,?)", [(s, int(time.time())) for s in sleutels])
 
@@ -667,17 +669,30 @@ class Handler(BaseHTTPRequestHandler):
                     leden = con.execute("SELECT email, door FROM leden WHERE huis=? ORDER BY rowid", (huis,)).fetchall()
                 uit |= {"huis": huis, "kluis": lees_kluis(huis), "leden": [r["email"] for r in leden],
                         "door": next((r["door"] for r in leden if r["email"] == wie), None)}
-            else:
-                uit["overAandelen"] = mag_aandelen_overnemen()
             return self.stuur(uit)
         if method == "POST" and p == "koersen":  # POST, zodat de fondsen niet in een adres of logboek belanden
             return self.stuur(koersen(self.body().get("codes")))
         if method == "POST" and p == "zoekfonds":
             return self.stuur(zoek_fonds(self.body().get("q")))
-        if method == "POST" and p == "overnemen/aandelen" and not eigen:
-            return self.stuur({"aantal": neem_aandelen_over(wie)})
-        if method == "POST" and p == "overnemen" and not eigen:
-            return self.stuur({"aantal": neem_over(wie)})
+        if method == "POST" and p == "herstel":
+            controleer_kluis(huis, kluis)
+            return self.stuur({"aantal": herstel_tot(huis, int(self.body()["log"]), wie)})
+        if method == "POST" and p == "terugzetten":
+            b = self.body()
+            controleer_kluis(huis, kluis)
+            return self.stuur({"aantal": zet_backup_terug(huis, b["zet"], b["weg"], wie)})
+        if method == "POST" and p == "feedback":
+            bewaar_feedback(wie, self.body().get("tekst"))
+            return self.stuur({"ok": True})
+        if method == "GET" and p == "feedback" and not eigen:
+            with _lock:
+                rijen = con.execute("SELECT id, wie, t, tekst, klaar FROM feedback ORDER BY id DESC LIMIT 200").fetchall()
+            return self.stuur([dict(r) for r in rijen])
+        m = re.fullmatch(r"feedback/(\d+)/(klaar|open)", p)
+        if m and method == "POST" and not eigen:
+            with _lock, con:
+                con.execute("UPDATE feedback SET klaar=? WHERE id=?", (int(m[2] == "klaar"), int(m[1])))
+            return self.stuur({"ok": True})
         if method == "POST" and p == "import":
             b = self.body()
             items = [(str(i["id"]), schoon(huis, "posten", i["item"])) for i in b["posten"]]
@@ -690,7 +705,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.stuur({"aantal": len(items)})
         if method == "GET" and p == "log":
             with _lock:
-                rijen = con.execute("SELECT * FROM log WHERE huis=? ORDER BY id DESC LIMIT 200", (huis,)).fetchall()
+                rijen = con.execute("SELECT * FROM log WHERE huis=? ORDER BY id DESC LIMIT 500", (huis,)).fetchall()
             return self.stuur([{"id": r["id"], "t": r["t"], "wie": r["wie"], "actie": r["actie"], "naam": r["naam"], "soort": r["soort"],
                                 "item": r["item"], "terug": r["ervoor"] is not None,
                                 "geheim": json.loads(r["ervoor"])["geheim"] if eigen and r["ervoor"] else None} for r in rijen])

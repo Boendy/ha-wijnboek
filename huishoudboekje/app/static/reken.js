@@ -135,6 +135,31 @@
     return { ...p, naam: p.naam.trim().slice(0, 80), maand: p.freq === 'maand' ? null : p.maand };
   }
 
+  // Controleert een item uit een back-upbestand en laat onbekende velden weg. Zelfde regels als SCHOON in server.py.
+  function schoonItem(soort, i, categorieen) {
+    const mis = () => { throw new Error('Dit back-upbestand is beschadigd.'); };
+    const dag = d => (/^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) ? d : mis());
+    const centen = b => (Number.isInteger(b) && b >= 0 && b <= 1e8 ? b : mis());
+    if (!i || typeof i.naam !== 'string' || !i.naam.trim()) mis();
+    const naam = i.naam.trim().slice(0, 80);
+    if (soort === 'posten') {
+      const c = i.contract;
+      if (!PER[i.freq] || !(i.maand == null || (Number.isInteger(i.maand) && i.maand >= 1 && i.maand <= 12)) || (c && ![0, 1, 2, 3].includes(c.opzeg))) mis();
+      return controleer({ naam, bedrag: i.bedrag, freq: i.freq, categorie: i.categorie, maand: i.maand ?? null,
+        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg } : null }, categorieen);
+    }
+    if (soort === 'potjes') {
+      if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
+      return { naam, posten: [...new Set(i.posten)].slice(0, 200), saldo: i.saldo == null ? null : centen(i.saldo), saldoOp: i.saldoOp ? dag(i.saldoOp) : null };
+    }
+    if (soort === 'rekeningen') {
+      if (!Array.isArray(i.standen) || !i.standen.length) mis();
+      return { naam, standen: i.standen.map(s => ({ op: dag(s.op), bedrag: centen(s.bedrag) })) };
+    }
+    if (!/^[A-Z0-9^][A-Z0-9.^=-]{0,19}$/.test(i.code) || !Array.isArray(i.mutaties)) mis();
+    return controleerAandeel({ naam, code: i.code, mutaties: i.mutaties.map(m => ({ op: dag(m.op), aantal: Number(m.aantal), bedrag: centen(m.bedrag) })) });
+  }
+
   // Leest een lijst die uit Excel is geplakt of uit een CSV komt. Per regel een naam en een bedrag, en als het erbij staat
   // ook maand/kwartaal/jaar en een categorie. Een regel met alleen een categorienaam geldt als kopje voor wat volgt.
   function leesLijst(tekst, categorieen) {
@@ -175,6 +200,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

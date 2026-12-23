@@ -149,11 +149,12 @@ document.addEventListener('change', async e => {
 });
 
 // ---------------------------------------------------------------- meer
-const leeg = () => `<h1>Welkom</h1><p class="leeg">${D.versleuteld ? 'Begin met je inkomen en vaste uitgaven. Contracten en potjes kun je daarna zelf toevoegen.' : 'Er staan nog geen posten in. Je kunt ze overnemen uit de oude tab in Home Assistant. Daar verandert niets.'}</p>
-  ${D.versleuteld ? '' : '<button class="knop" data-a="overnemen">Overnemen uit Home Assistant</button><br>'}<button class="knop ${D.versleuteld ? '' : 'stil'}" data-a="import">Lijst invullen of importeren</button>`;
+const leeg = () => `<h1>Welkom</h1><p class="leeg">Begin met je inkomen en vaste uitgaven. Contracten, potjes en je vermogen kun je daarna toevoegen.</p>
+  <button class="knop" data-a="import">Lijst invullen of importeren</button><button class="knop stil" style="margin-top:12px" data-a="beginscherm">Zet Poen op je beginscherm</button>`;
 function meerScherm() {
   const rij = (a, t, sub = '') => `<button class="rij" data-a="${a}"><span class="n">${t}${sub ? `<small>${sub}</small>` : ''}</span><span class="pijl">›</span></button>`;
-  return `<div class="kop"><h1>Meer</h1></div><div class="kaart">${rij('import', 'Importeren', 'Lijst invullen, plakken uit Excel of een bestand')}${rij('export', 'Bewaar mijn posten', 'Als bestand voor Excel, niet versleuteld')}${rij('log', 'Geschiedenis', 'Wijzigingen bekijken en terugzetten')}</div>
+  return `<div class="kop"><h1>Meer</h1></div><div class="kaart">${rij('import', 'Importeren', 'Lijst invullen, plakken uit Excel of een bestand')}${rij('beginscherm', 'Zet Poen op je beginscherm')}${rij('feedback', 'Feedback geven', 'Een idee, of iets dat niet goed werkt')}${D.versleuteld ? '' : rij('fblijst', 'Ontvangen feedback')}</div>
+  <div class="gkop"><span>Terugzetten en back-up</span></div><div class="kaart">${rij('log', 'Logboek', 'Elke wijziging is een herstelpunt')}${rij('backup', 'Back-up bewaren', D.versleuteld ? 'Alles in één bestand, versleuteld met je geheime code' : 'Alles in één bestand, niet versleuteld')}${rij('backupterug', 'Back-up terugzetten')}${rij('export', 'Posten voor Excel', 'Gewoon leesbaar bestand')}</div>
   ${D.versleuteld ? `<div class="gkop"><span>Samen gebruiken</span></div><div class="kaart">${D.leden.map(l => `<div class="rij"><span class="n">${esc(l)}${l === D.wie ? '<small>Dit ben jij</small>' : ''}</span></div>`).join('')}${rij('lid', 'Partner toevoegen')}</div>
   <div class="gkop"><span>Veiligheid</span></div><div class="kaart">${rij('codewijzig', 'Geheime code wijzigen')}${rij('vergeet', 'Uitloggen', 'Op al je apparaten. Hier heb je daarna je geheime code weer nodig')}${rij('wis', 'Boekje wissen')}</div>
   <p class="uitleg">Je posten, bedragen, potjes en vermogen zijn versleuteld met jouw code. De beheerder ziet wel je e-mailadres, hoeveel regels je hebt en wanneer je iets wijzigt. Voor actuele koersen vraagt de app aan de server welke fondsen je volgt, nooit hoeveel je hebt. Dat wordt niet bij je boekje bewaard.</p>` : location.pathname.includes('/hassio_ingress/') ? '' : `<div class="kaart">${rij('vergeet', 'Uitloggen', 'Op al je apparaten')}</div>`}`;
@@ -191,4 +192,3 @@ Object.assign(TIK, {
   },
 });
 
-start();

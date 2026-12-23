@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.5.0
+
+- Logboek: elke wijziging is een herstelpunt. Zet één onderdeel terug of je hele boekje.
+- Back-up van alles bewaren en terugzetten, bij een familieboekje versleuteld.
+- Feedback geven onder Meer. De beheerder krijgt een Telegram-bericht en ziet de lijst in de app.
+- Bij kosten per kwartaal of jaar zie je tijdens het invullen meteen wat het per maand is.
+- Uitleg om Poen op je beginscherm te zetten.
+- Overnemen uit Home Assistant is weg.
+
 ## 0.4.2
 
 - De pagina erachter schuift niet meer mee als je iets toevoegt of wijzigt.

@@ -187,11 +187,6 @@ function potScherm(pot) {
   }).join('') || '<p class="leeg">Dit potje is leeg.</p>'}</div>`;
 }
 
-function logScherm() {
-  const tijd = t => new Date(t * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Geschiedenis</h1></div>
-  <div class="kaart">${logboek.map(l => `<div class="rij"><span class="n">${esc(l.naam)}<small>${esc(l.actie)} door ${esc(l.wie)}, ${tijd(l.t)}</small></span>${l.terug ? `<button class="knopt" data-a="terug" data-v="${l.id}">Zet terug</button>` : ''}</div>`).join('') || '<p class="leeg">Nog niets gewijzigd.</p>'}</div>`;
-}
 function kopbalk() {
   const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
   $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && D.slot ? 'Alleen voor jou leesbaar' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
@@ -204,7 +199,7 @@ function teken() {
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
   $('#scherm').className = kies ? 'kiezen' : '';
-  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
+  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'fblijst' ? feedbackScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'potjes' ? (pot ? potScherm(pot) : potjesLijst()) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
@@ -252,8 +247,9 @@ const opties = (lijst_, nu) => lijst_.map(([v, n]) => `<option value="${esc(v)}"
 function postBlad(p) {
   const c = p && p.contract;
   const f = toon(`${p ? kop('Post wijzigen') : kopNieuw('post')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Bedrag dat je betaalt" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
+  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Bedrag op de rekening" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
   <div class="f seg" role="radiogroup" aria-label="Hoe vaak">${[['maand', 'Maand'], ['kwartaal', 'Kwartaal'], ['jaar', 'Jaar']].map(([v, n]) => `<label><input type="radio" name="freq" value="${v}" ${(p ? p.freq : 'maand') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+  <p class="uitleg" id="f-pm" aria-live="polite"></p>
   <div class="f"><label for="fwat">Omschrijving</label><input class="in" id="fwat" name="wat" ${GEENVUL} maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
   <div class="f"><label for="f-cat">Categorie</label><select class="in" id="f-cat" name="categorie">${opties([['', 'Kies een categorie'], ...D.categorieen.map(x => [x, x])], p ? p.categorie : '')}</select></div>
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
@@ -270,11 +266,13 @@ function postBlad(p) {
   });
   let zelfGekozen = !!p;
   const bij = () => {
-    $('#f-maandvak').hidden = f.freq.value === 'maand';
+    $('#f-maandvak').hidden = $('#f-pm').hidden = f.freq.value === 'maand';
+    const b = R.leesBedrag(f.bedrag.value);
+    $('#f-pm').textContent = b ? `Dat is ${euro(R.perMaand({ bedrag: b, freq: f.freq.value }), 2)} per maand. Zo telt het mee in je overzicht.` : 'Vul het bedrag van de rekening in. Poen rekent het om naar een bedrag per maand.';
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
     $('#f-contract').hidden = !f.contract.checked;
     const s = f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
-    f.querySelector('.uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : 'Zonder einddatum krijg je geen seintje.';
+    f.querySelector('#f-contract .uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : 'Zonder einddatum krijg je geen seintje.';
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
@@ -329,9 +327,6 @@ const TIK = {
   maakpot: () => potBlad(null, [...kies]),
   pot: v => { potId = v; teken(); naarBoven(); },
   potwijzig: v => potBlad(D.potjes.find(p => p.id === v)),
-  log: () => doe(async () => { logboek = await haalLog(); tab = 'log'; naarBoven(); }),
-  terug: v => doe(async () => { await api(`log/${v}/terug`, 'POST', {}); await laad(); logboek = await haalLog(); toast('Teruggezet.'); }),
-  overnemen: () => doe(async () => { const { aantal } = await api('overnemen', 'POST', {}); await laad(); toast(`${aantal} posten overgenomen.`); }),
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');

@@ -9,7 +9,7 @@
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--tekst);font:17px/1.35 "Source Sans 3","Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid #00aee6;outline-offset:2px}
 main{max-width:640px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom))}
@@ -74,7 +74,7 @@ dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}
 .schak input:checked{background:var(--sparen)}.schak input:checked:after{left:23px}
 .fout{color:var(--fout);min-height:22px;margin:4px 0 8px}.uitleg{color:var(--zacht);font-size:15px;margin-bottom:10px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0a3463;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:12px 16px;display:flex;gap:16px;width:max-content;max-width:calc(100% - 40px);visibility:hidden}
-#toast.aan{visibility:visible}#toast button{font-weight:700;color:#8fe4ff}
+#toast.aan{visibility:visible}#toast button{font-weight:700;white-space:nowrap;color:#8fe4ff}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .slot h1{margin:8px 0 12px}.slot .knopt{margin-top:8px}
