@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -171,6 +172,16 @@ class Test(unittest.TestCase):
         self.assertEqual(call("koersen", "POST", {"codes": ["a/b"]})[0], 400)
         self.assertEqual(call("koersen", "POST", {"codes": ["EURO.AS"]}, {})[0], 403)
         self.assertEqual(call("zoekfonds", "POST", {"q": "euro"}), (200, [{"code": "EURO.AS", "naam": "Euro NV", "beurs": "Amsterdam"}]))
+
+    def test_5c_versiecode(self):
+        with urllib.request.urlopen(BASE + "/", timeout=10) as r:
+            html, cache = r.read().decode(), r.headers["Cache-Control"]
+        links = re.findall(r'(?:src|href)="([\w-]+\.(?:js|css)[^"]*)"', html)
+        self.assertEqual((len(links), cache), (7, "no-store"))
+        for link in links:
+            self.assertRegex(link, r"\?v=[0-9a-f]{10}$")
+            with urllib.request.urlopen(f"{BASE}/{link}", timeout=10) as r:
+                self.assertEqual(r.status, 200)
 
     def test_6_backup_en_herstel(self):
         voor = call("alles")[1]

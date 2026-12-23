@@ -560,6 +560,22 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json"}
 
 
+def versiecode(naam):
+    with open(os.path.join(STATIC, naam), "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()[:10]
+
+
+def met_versies(html):
+    """Zet achter elk script en de stijl een code die met de inhoud meeverandert. Zo kan een browser of Cloudflare
+    nooit een oude kopie bij een nieuwe pagina gebruiken."""
+    return re.sub(r'(src|href)="([\w-]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={versiecode(m[2])}"', html)
+
+
+with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+    INDEX = met_versies(f.read()).encode()
+APP_VERSIE = hashlib.sha1(INDEX).hexdigest()[:10]  # verandert bij elke update van de schermen
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Poen"
 
@@ -617,6 +633,8 @@ class Handler(BaseHTTPRequestHandler):
         vol = os.path.join(STATIC, naam)
         if not os.path.isfile(vol):
             return self.stuur({"fout": "niet gevonden"}, code=404)
+        if naam == "index.html":
+            return self.stuur(INDEX, TYPES[".html"])
         with open(vol, "rb") as f:
             self.stuur(f.read(), TYPES.get(os.path.splitext(vol)[1], "application/octet-stream"), cache="no-cache")
 
@@ -642,7 +660,7 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, method, p, wie, huis):
         eigen, kluis = huis != THUIS, self.headers.get("X-Kluis")
         if method == "GET" and p == "alles":
-            uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "versleuteld": eigen,
+            uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "versleuteld": eigen, "app": APP_VERSIE,
                    **{s: lees(huis, s) for s in SOORTEN}}
             if eigen:
                 with _lock:
