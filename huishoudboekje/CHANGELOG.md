@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.3.0
+
+- De app heet voortaan Poen. Je gegevens en instellingen blijven staan.
+- Familie kan meedoen via een eigen adres met pincode per mail. Zet daarvoor `familie_toegang` aan; standaard staat het uit.
+- Ieder familielid krijgt een eigen boekje dat op het eigen apparaat wordt versleuteld met een geheime code. De beheerder kan de inhoud niet lezen.
+- Importeren: standaardlijst invullen, plakken uit Excel of een CSV-bestand kiezen.
+- Nieuw scherm Meer: importeren, posten bewaren als bestand, geschiedenis, partner toevoegen, code wijzigen en boekje wissen.
+- Het bestaande boekje blijft werken zoals het was.
+
 ## 0.2.0
 
 - Zelfde huisstijl als Kurk (Unite), met licht en donker via de knop rechtsboven.

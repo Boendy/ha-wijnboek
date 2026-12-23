@@ -64,11 +64,61 @@
 
   const HINTS = [
     ['Verzekeringen', /verzeker|dela|uitvaart|polis|interpolis|anwb/], ['Abonnementen', /netflix|spotify|disney|videoland|ziggo|kpn|odido|internet|icloud|claude|loterij|premium/],
+    ['Inkomen', /salaris|\bloon\b|\baow\b|pensioen|uitkering|toeslag|kinderbijslag|teruggaaf|kindgebonden/],
     ['Telefoon', /telefoon|mobiel|sim/], ['Wonen', /hypotheek|huur|energie|gas|water|stroom/], ['Auto', /auto|wegenbelasting|parkeer|tesla/],
-    ['Sport', /sport|gym|fitness/], ['Boodschappen', /boodschap/], ['Inkomen', /salaris|toeslag|kinderbijslag|teruggaaf|kindgebonden/], ['Sparen', /spaar|sparen/],
+    ['Sport', /sport|gym|fitness/], ['Boodschappen', /boodschap/], ['Sparen', /spaar|sparen/],
   ];
   const raadCategorie = naam => (HINTS.find(([, r]) => r.test(naam.toLowerCase())) || [null])[0];
 
-  const api = { perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  // Zelfde regels als schone_post() in server.py; een versleuteld boekje kan de server niet controleren
+  function controleer(p, categorieen) {
+    if (!p.naam.trim()) throw new Error('Vul een naam in.');
+    if (!Number.isInteger(p.bedrag) || p.bedrag < 0 || p.bedrag > 1e8) throw new Error('Vul een geldig bedrag in.');
+    if (!categorieen.includes(p.categorie)) throw new Error('Kies een categorie.');
+    const c = p.contract;
+    if (c && c.start && c.eind && c.eind <= c.start) throw new Error('De einddatum moet na de startdatum liggen.');
+    return { ...p, naam: p.naam.trim().slice(0, 80), maand: p.freq === 'maand' ? null : p.maand };
+  }
+
+  // Leest een lijst die uit Excel is geplakt of uit een CSV komt. Per regel een naam en een bedrag, en als het erbij staat
+  // ook maand/kwartaal/jaar en een categorie. Een regel met alleen een categorienaam geldt als kopje voor wat volgt.
+  function leesLijst(tekst, categorieen) {
+    const regels = tekst.replace(/^\uFEFF/, '').split(/\r?\n/).filter(r => r.trim());
+    const teken = ['\t', ';'].find(t => regels.some(r => r.includes(t))) || ',';
+    const cellen = r => {
+      const uit = ['']; let in_ = false;
+      for (let i = 0; i < r.length; i++) {
+        if (r[i] === '"') { if (in_ && r[i + 1] === '"') { uit[uit.length - 1] += '"'; i++; } else in_ = !in_; }
+        else if (r[i] === teken && !in_) uit.push(''); else uit[uit.length - 1] += r[i];
+      }
+      return uit.map(x => x.trim());
+    };
+    const bedrag = x => leesBedrag(x.replace(/^(€\s*)?[-−–]\s*/, '').replace(/^\+/, ''));
+    const categorie = x => categorieen.find(c => c.toLowerCase() === x.toLowerCase().replace(/:$/, ''));
+    const posten = [], over = [];
+    let kopje = null;
+    for (const r of regels) {
+      const cs = cellen(r).filter(Boolean);
+      if (!cs.length) continue;
+      const b = cs.findIndex(x => bedrag(x) !== null);
+      if (b < 0) { if (cs.length === 1 && categorie(cs[0])) kopje = categorie(cs[0]); else over.push(cs.join(' ')); continue; }
+      const f = cs.findIndex((x, i) => i !== b && /^(per |elke? )?(maand|kwartaal|jaar)(elijks)?$|^(maandelijks|jaarlijks)$/i.test(x));
+      const freq = f < 0 ? 'maand' : /kwartaal/i.test(cs[f]) ? 'kwartaal' : /jaar/i.test(cs[f]) ? 'jaar' : 'maand';
+      const n = cs.findIndex((x, i) => i !== b && i !== f && bedrag(x) === null);
+      if (n < 0) { over.push(cs.join(' ')); continue; }
+      const c = cs.findIndex((x, i) => ![b, f, n].includes(i) && categorie(x));
+      posten.push({ naam: cs[n].slice(0, 80), bedrag: bedrag(cs[b]), freq, maand: null, contract: null,
+        categorie: c >= 0 ? categorie(cs[c]) : kopje || raadCategorie(cs[n]) || (freq === 'jaar' ? 'Jaarlasten' : 'Overig') });
+    }
+    return { posten, over };
+  }
+
+  function alsCsv(posten) {
+    const cel = v => { const s = String(v ?? ''); return `"${(/^[=+\-@\t]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };
+    const rijen = posten.map(p => { const k = p.contract || {}; return [p.naam, (p.bedrag / 100).toFixed(2).replace('.', ','), p.freq, p.categorie, k.start, k.eind]; });
+    return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
+  }
+
+  const api = { controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

@@ -6,9 +6,9 @@ const lijn = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICOON = {
   overzicht: lijn('<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'), posten: lijn('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   contracten: lijn('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 13h7M8.5 17h4"/>'),
-  potjes: lijn('<path d="M8 3h8M7 6h10v2.500c2 1 2.5 2.5 2.5 4.500v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5c0-2 .5-3.5 2.5-4.500zM9 14h6"/>'),
-  plus: lijn('<path d="M12 5v14M5 12h14"/>'), dark: lijn('<path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/>'),
-  light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.400M17.6 17.6 19 19M19 5l-1.4 1.400M6.4 17.6 5 19"/>'),
+  potjes: lijn('<path d="M8 3h8M7 6h10v2.5c2 1 2.5 2.5 2.5 4.5v5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5c0-2 .5-3.5 2.5-4.5zM9 14h6"/>'),
+  meer: lijn('<path d="M4 7h16M4 12h16M4 17h16"/>'), plus: lijn('<path d="M12 5v14M5 12h14"/>'), dark: lijn('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'),
+  light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>'),
 };
 const KLEUR = { vast: 'var(--vast)', jaarlasten: 'var(--jaarlasten)', sparen: 'var(--sparen)', over: 'var(--over)' };
 let D = null, tab = 'overzicht', filter = '', zoek = '', kies = null, potId = null, logboek = null;
@@ -26,16 +26,39 @@ const dgn = n => n === 1 ? '1 dag' : `${n} dagen`;
 async function api(pad, methode = 'GET', body) {
   let r;
   try {
-    r = await fetch('api/' + pad, { method: methode, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+    r = await fetch('api/' + pad, { method: methode, headers: { 'Content-Type': 'application/json', ...sleutelVan && { 'X-Kluis': sleutelVan } }, body: body && JSON.stringify(body) });
   } catch { throw Object.assign(new Error('Geen verbinding. Er is niets opgeslagen.'), { code: 0 }); }
   const uit = await r.json().catch(() => ({ fout: 'De app gaf geen goed antwoord. Laad de pagina opnieuw.' }));
   if (!r.ok || uit.fout) throw Object.assign(new Error(uit.fout || 'Er ging iets mis.'), { code: r.status });
   return uit;
 }
+// Bij een versleuteld boekje zegt D.slot welk scherm eerst nodig is: 'maak' (nog geen code) of 'open' (code invullen)
+let sleutel = null, sleutelVan = null; // sleutelVan: bij welke kluis de sleutel hoort
+const ontcijfer = (soort, i) => Kluis.ontsleutel(sleutel, D.huis, soort, i.id, i.geheim).then(x => ({ ...x, id: i.id, versie: i.versie }));
 async function laad() {
-  D = await api('alles');
+  const nieuw = await api('alles');
+  D = nieuw;
+  if (D.versleuteld) {
+    const van = D.kluis && D.kluis.herstelZout; // verandert alleen als het boekje opnieuw is begonnen
+    if (sleutelVan !== van) { sleutel = van && await Kluis.haal(van); sleutelVan = van; }
+    D.slot = !D.kluis ? 'maak' : !sleutel ? 'open' : null;
+    try {
+      for (const soort of D.slot ? [] : ['posten', 'potjes']) D[soort] = await Promise.all(D[soort].map(i => ontcijfer(soort, i)));
+    } catch { sleutel = null; D.slot = 'open'; }
+    if (D.slot) { D.posten = []; D.potjes = []; }
+  }
   D.posten.sort((a, b) => R.perMaand(b) - R.perMaand(a) || a.naam.localeCompare(b.naam, 'nl'));
   D.potjes.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+}
+const inpakken = async (soort, id, item) => D.versleuteld ? { geheim: await Kluis.versleutel(sleutel, D.huis, soort, id, item) } : item;
+const bewaar = async (soort, id, versie, item) => api(`${soort}/${id}`, 'PUT', { versie, item: await inpakken(soort, id, item) });
+async function haalLog() {
+  const regels = await api('log');
+  if (D.versleuteld) for (const l of regels) {
+    const nu = (D[l.soort] || []).find(x => x.id === l.item);
+    l.naam = l.geheim ? (await ontcijfer(l.soort, { id: l.item, geheim: l.geheim })).naam : nu ? nu.naam : l.soort === 'potjes' ? 'Potje' : 'Post';
+  }
+  return regels;
 }
 let toastTijd;
 function toast(tekst, knop, actie) {
@@ -57,7 +80,7 @@ async function verwijder(soort, item) {
   await api(`${soort}/${item.id}`, 'DELETE', { versie: item.versie });
   await laad();
   toast(`${item.naam} is verwijderd.`, 'Terugzetten', () => doe(async () => {
-    const regel = (await api('log')).find(l => l.actie === 'verwijderd' && l.naam === item.naam && l.terug);
+    const regel = (await api('log')).find(l => l.actie === 'verwijderd' && l.item === item.id && l.terug);
     if (regel) await api(`log/${regel.id}/terug`, 'POST', {});
     await laad();
   }));
@@ -119,8 +142,7 @@ function posten() {
     : `<h1>${titel}</h1><button class="knopt" data-a="kies">Selecteer</button>`}</div>
   ${filter && !kies ? '<button class="knopt" data-a="cat" data-v="">‹ Alle posten</button>' : ''}
   <input class="in" id="zoek" type="search" placeholder="Zoek een post" aria-label="Zoek een post" value="${esc(zoek)}">
-  <div id="lijst">${lijst()}</div>
-  ${kies ? '' : '<button class="knopt" data-a="log">Geschiedenis ›</button>'}`;
+  <div id="lijst">${lijst()}</div>`;
 }
 
 function contractScherm() {
@@ -160,28 +182,26 @@ function potScherm(pot) {
 
 function logScherm() {
   const tijd = t => new Date(t * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return `<button class="knopt" data-a="tab" data-v="posten">‹ Posten</button><div class="kop"><h1>Geschiedenis</h1></div>
+  return `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Geschiedenis</h1></div>
   <div class="kaart">${logboek.map(l => `<div class="rij"><span class="n">${esc(l.naam)}<small>${esc(l.actie)} door ${esc(l.wie)}, ${tijd(l.t)}</small></span>${l.terug ? `<button class="knopt" data-a="terug" data-v="${l.id}">Zet terug</button>` : ''}</div>`).join('') || '<p class="leeg">Nog niets gewijzigd.</p>'}</div>`;
 }
-const leeg = () => `<h1>Welkom</h1><p class="leeg">Er staan nog geen posten in. Je kunt ze overnemen uit de huidige tab in Home Assistant. Daar verandert niets.</p>
-  <button class="knop" data-a="overnemen">Overnemen uit Home Assistant</button>`;
-
 function kopbalk() {
   const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
-  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png" alt=""><span class="n"><b>Huishoudboekje</b><small>${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}</small></span>
-  <button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
+  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png" alt=""><span class="n"><b>Poen</b><small>${D && D.slot ? 'Alleen voor jou leesbaar' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
+  ${D && !D.slot ? `<button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
 }
 function teken() {
   kopbalk();
   if (!D) return;
+  $('#nav').hidden = !!kies || !!D.slot;
+  if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
   $('#scherm').className = kies ? 'kiezen' : '';
-  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
+  $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'potjes' ? (pot ? potScherm(pot) : potjesLijst()) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
   const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${tab === t ? 'aan' : ''}" ${tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
-  $('#nav').hidden = !!kies;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Post toevoegen">${ICOON.plus}</button>${knop('contracten', 'Contracten')}${knop('potjes', 'Potjes')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
   $('#balk').innerHTML = kies ? `<div><div><div class="tss"><span>Samen per jaar</span><b>${euro(R.som(gekozen) * 12)}</b></div><div class="tss"><span>Samen per maand</span><b>${euro(R.som(gekozen), 2)}</b></div>
@@ -224,9 +244,9 @@ function postBlad(p) {
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${p ? '<button type="button" class="weg">Verwijderen</button>' : ''}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
-    await api('posten/' + (p ? p.id : nieuwId()), 'PUT', { versie: p ? p.versie : null, item: {
+    await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, R.controleer({
       naam: f.post.value, bedrag, freq: f.freq.value, categorie: f.categorie.value, maand: f.maand.value ? Number(f.maand.value) : null,
-      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null } });
+      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen));
   });
   let zelfGekozen = !!p;
   const bij = () => {
@@ -234,7 +254,7 @@ function postBlad(p) {
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
     $('#f-contract').hidden = !f.contract.checked;
     const s = f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
-    f.querySelector('.uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. Je krijgt 30 en 7 dagen van tevoren een seintje.` : 'Zonder einddatum krijg je geen seintje.';
+    f.querySelector('.uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : 'Zonder einddatum krijg je geen seintje.';
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
@@ -264,7 +284,9 @@ function potBlad(pot, ids) {
       if (f.saldo.value.trim() && s === null) throw new Error('Vul een geldig bedrag in, of laat het leeg.');
       if (s !== pot.saldo) Object.assign(item, { saldo: s, saldoOp: s === null ? null : D.vandaag });
     }
-    await api('potjes/' + id, 'PUT', { versie: doel ? doel.versie : null, item });
+    item.naam = item.naam.trim();
+    if (!item.naam) throw new Error('Vul een naam in.');
+    await bewaar('potjes', id, doel ? doel.versie : null, item);
     kies = null; tab = 'potjes'; potId = id; naarBoven();
   });
   if (f.doel) f.doel.onchange = () => { $('#p-naam').hidden = !!f.doel.value; };
@@ -287,8 +309,8 @@ const TIK = {
   maakpot: () => potBlad(null, [...kies]),
   pot: v => { potId = v; teken(); naarBoven(); },
   potwijzig: v => potBlad(D.potjes.find(p => p.id === v)),
-  log: () => doe(async () => { logboek = await api('log'); tab = 'log'; naarBoven(); }),
-  terug: v => doe(async () => { await api(`log/${v}/terug`, 'POST', {}); await laad(); logboek = await api('log'); toast('Teruggezet.'); }),
+  log: () => doe(async () => { logboek = await haalLog(); tab = 'log'; naarBoven(); }),
+  terug: v => doe(async () => { await api(`log/${v}/terug`, 'POST', {}); await laad(); logboek = await haalLog(); toast('Teruggezet.'); }),
   overnemen: () => doe(async () => { const { aantal } = await api('overnemen', 'POST', {}); await laad(); toast(`${aantal} posten overgenomen.`); }),
 };
 document.addEventListener('click', e => {
@@ -298,11 +320,10 @@ document.addEventListener('click', e => {
 async function start() {
   try { await laad(); teken(); } catch (e) {
     kopbalk();
-    $('#scherm').innerHTML = `<h1>Huishoudboekje</h1><p class="leeg">${esc(e.message)}</p>`;
+    $('#scherm').innerHTML = `<h1>Poen</h1><p class="leeg">${esc(e.message)}</p>`;
   }
 }
 // Terug in de app na een tijdje: verse gegevens, maar nooit onder een open formulier of selectie door
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && D && !blad.open && !kies) laad().then(teken).catch(() => {});
+  if (!document.hidden && D && !blad.open && !kies && !D.slot && tab !== 'import') laad().then(teken).catch(() => {});
 });
-start();

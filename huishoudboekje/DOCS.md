@@ -1,4 +1,4 @@
-# Huishoudboekje
+# Poen
 
 Inkomen, vaste lasten, jaarlasten en sparen in één overzicht, met contracten en spaarpotjes.
 De app bevat zelf geen gegevens: alles staat in `/data` op je eigen Home Assistant.
@@ -8,22 +8,45 @@ De app bevat zelf geen gegevens: alles staat in `/data` op je eigen Home Assista
 | Optie | Uitleg |
 |---|---|
 | `toegestane_ha_gebruikers` | Gebruikers-id's uit Home Assistant (Instellingen → Personen → Gebruikers) die de app via de zijbalk mogen openen. |
-| `toegestane_emails` | E-mailadressen die via Cloudflare Access naar binnen mogen. |
+| `toegestane_emails` | E-mailadressen die via Cloudflare Access bij het thuisboekje mogen. Zet hier nooit een familielid in dat een eigen boekje moet krijgen. |
 | `cf_team_domain` | Cloudflare Zero Trust-teamdomein, bijv. `naam.cloudflareaccess.com`. |
 | `cf_aud` | De *Application Audience (AUD) tag* van de Access-applicatie voor dit adres. |
+| `familie_toegang` | Aan: iedereen die Cloudflare Access doorlaat en niet in `toegestane_emails` staat, krijgt een eigen versleuteld boekje. Uit: die mensen worden geweigerd. |
 | `telegram` | Notify-entiteit voor contractmeldingen. Leeg = geen meldingen. |
 
-Wie niet in een van de lijsten staat, wordt geweigerd. Zijn beide lijsten leeg, dan komt niemand binnen.
+Wie niet in een van de lijsten staat, wordt geweigerd, tenzij `familie_toegang` aan staat en Cloudflare Access de persoon heeft toegelaten.
 
-## Eigen adres via Cloudflare (optioneel)
+## Twee soorten boekjes
 
-1. Voeg in de Cloudflared-app bij *additional_hosts* een hostnaam toe met service `http://<hostnaam-van-deze-app>:8099`.
-2. Maak in Zero Trust → Access een Self-hosted applicatie voor dat adres, met alleen de toegestane e-mailadressen.
-3. Vul `cf_team_domain`, `cf_aud` en `toegestane_emails` in en herstart de app.
+| | Thuisboekje | Familieboekje |
+|---|---|---|
+| Voor wie | `toegestane_ha_gebruikers` en `toegestane_emails` | Ieder ander die Access toelaat |
+| Opslag | Leesbaar voor de server | Versleuteld op het eigen apparaat (AES-256-GCM) |
+| Telegram-melding | Ja | Nee, een contract dat afloopt staat alleen in de app |
+
+Een familieboekje gaat open met een geheime code. Die code en de herstelcode verlaten het apparaat nooit.
+De server bewaart alleen onleesbare gegevens.
+
+**Wat de beheerder wel ziet:** e-mailadres, aantal posten en potjes, en wanneer iets is gewijzigd.
+
+**Wat je moet weten:**
+
+- Wie geheime code én herstelcode kwijt is, is de gegevens definitief kwijt. Niemand kan ze terughalen.
+- De app komt van de server van de beheerder. Wie de server beheert, zou in theorie een aangepaste versie kunnen plaatsen die de code onderschept. De broncode en alle wijzigingen staan daarom openbaar op GitHub.
+- "Bewaar mijn posten" maakt een gewoon, leesbaar bestand op het eigen apparaat.
+
+## Eigen adres via Cloudflare
+
+1. Maak in Zero Trust → Access → Applications een Self-hosted applicatie voor het adres. Voeg een policy *Allow* toe met alleen de e-mailadressen die mogen meedoen, en gebruik One-time PIN als inlogmethode.
+2. Vul `cf_team_domain`, `cf_aud` en `toegestane_emails` in, zet `familie_toegang` aan en herstart de app.
+3. Voeg daarna in de Cloudflared-app bij *additional_hosts* de hostnaam toe met service `http://<hostnaam-van-deze-app>:8099`.
 4. Zet `/openbaar/*` open als *public path*, anders vindt iOS het app-icoon niet. Daar staan alleen iconen.
+
+Iemand toevoegen is daarna alleen een e-mailadres in de Access-policy zetten.
 
 ## Back-up
 
 - `/data` gaat mee in elke Home Assistant-back-up.
 - Elke dag, en bij de eerste start na een update, maakt de app een gecontroleerde kopie in `/data/backup`.
 - Elke wijziging staat in Geschiedenis en is daar terug te zetten.
+- Kopieën van familieboekjes zijn net zo versleuteld als het origineel. Een gewist familieboekje kan nog in oudere kopieën staan, onleesbaar zonder de code.
