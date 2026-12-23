@@ -1,0 +1,198 @@
+'use strict';
+// Vermogen: spaarrekeningen en aandelen. De server geeft alleen koersen; aantallen en bedragen rekent de browser zelf uit.
+
+let K = null, fondsId = null, periode = '1 jaar', G = null, zoekNr = 0; // K: koersen per beurscode, G: punten van de grafiek in beeld
+const PERIODES = { '1 maand': 31, '3 maanden': 92, '1 jaar': 366 };
+const plusmin = c => (Math.round(c / 100) < 0 ? '' : '+ ') + euro(c);
+const pct = x => `${x <= -0.05 ? '−' : '+'} ${Math.abs(x).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+const koersTekst = k => '€ ' + k.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: k < 10 ? 3 : 2 });
+const getal = n => n.toLocaleString('nl-NL', { maximumFractionDigits: 8 });
+const invoer = n => String(Math.round(n * 1e8) / 1e8).replace('.', ',');
+
+async function haalKoersen() {
+  const codes = [...new Set(D.aandelen.map(a => a.code))];
+  if (!codes.length) { K = K || {}; return; }
+  try { K = { ...K, ...Object.fromEntries((await api('koersen', 'POST', { codes })).map(k => [k.code, k])) }; } catch { K = K || {}; }
+  if (['overzicht', 'vermogen'].includes(tab) && !kies && !D.slot) teken();
+}
+setInterval(() => { if (!document.hidden && D && !D.slot && D.aandelen.length && !blad.open) haalKoersen(); }, 300000);
+
+function vermogen() {
+  const spaar = D.rekeningen.reduce((t, r) => t + R.saldo(r), 0);
+  const met = D.aandelen.filter(a => K && K[a.code]).map(a => ({ a, s: R.stand(a, K[a.code].reeks, D.vandaag) }));
+  const dag = met.filter(x => x.s.dag !== null);
+  return { spaar, met, aandelen: met.reduce((t, x) => t + x.s.waarde, 0), dag: dag.length ? dag.reduce((t, x) => t + x.s.dag, 0) : null,
+    zonder: D.aandelen.filter(a => !K || !K[a.code]) };
+}
+const fondsen = n => `${n} ${n === 1 ? 'aandeel' : 'aandelen'}`;
+
+function vermogenKaart() {
+  if (!D.rekeningen.length && !D.aandelen.length) return '<div class="kaart"><button class="rij" data-a="tab" data-v="vermogen"><span class="n">Vermogen<small>Voeg je spaargeld en aandelen toe</small></span><span class="pijl">›</span></button></div>';
+  const v = vermogen(), rij = (n, sub, b, sub2) => `<button class="rij" data-a="tab" data-v="vermogen"><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="bed">${b}${sub2 ? `<small>${sub2}</small>` : ''}</span><span class="pijl">›</span></button>`;
+  const wacht = v.zonder.length ? (K ? 'niet alle koersen bekend' : 'koersen ophalen…') : '';
+  return `<div class="kaart">${rij('<b>Vermogen</b>', wacht, `<b>${euro(v.spaar + v.aandelen)}</b>`)}
+  ${D.rekeningen.length ? rij('Spaargeld', `${D.rekeningen.length} ${D.rekeningen.length === 1 ? 'rekening' : 'rekeningen'}`, euro(v.spaar)) : ''}
+  ${D.aandelen.length ? rij('Aandelen', fondsen(D.aandelen.length), euro(v.aandelen), v.dag === null ? '' : `vandaag ${plusmin(v.dag)}`) : ''}</div>`;
+}
+
+// ---------------------------------------------------------------- grafiek
+const kortDag = d => { const [j, m, g] = d.split('-').map(Number); return `${g} ${m === 3 ? 'mrt' : MND[m - 1].slice(0, 3)}${j === Number(D.vandaag.slice(0, 4)) ? '' : ' ' + j}`; };
+function grafiek(alle, toonWaarde) {
+  const vanaf = new Date(Date.parse(D.vandaag) - PERIODES[periode] * 864e5).toISOString().slice(0, 10);
+  const p = alle.filter(x => x[0] >= vanaf);
+  G = null;
+  if (p.length < 2) return '<p class="uitleg" style="margin:14px 0 18px">De grafiek begint vandaag en groeit elke dag mee.</p>';
+  const w = p.map(x => x[1]), laag = Math.min(...w), hoog = Math.max(...w), t0 = Date.parse(p[0][0]), t1 = Date.parse(p[p.length - 1][0]);
+  const xy = p.map(([d, v]) => [4 + (Date.parse(d) - t0) / (t1 - t0) * 344, hoog === laag ? 48 : 84 - (v - laag) / (hoog - laag) * 72]);
+  const [ex, ey] = xy[xy.length - 1];
+  G = { p, xy, toonWaarde };
+  return `<svg class="graf" viewBox="0 0 354 92" role="img" aria-label="Van ${toonWaarde(w[0])} op ${datum(p[0][0])} naar ${toonWaarde(w[w.length - 1])} nu"><path class="as" d="M4 88H350"/><path class="lijn" d="M${xy.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}"/><path class="wijzer" d=""/><circle cx="${ex}" cy="${ey}" r="4.5"/></svg>
+  <div class="tss kl graflab"><span>${kortDag(p[0][0])}, ${toonWaarde(w[0])}</span><span>nu, ${toonWaarde(w[w.length - 1])}</span></div>
+  <div class="seg f" style="margin-top:12px">${Object.keys(PERIODES).map(x => `<button data-a="periode" data-v="${x}" aria-pressed="${x === periode}">${x}</button>`).join('')}</div>`;
+}
+// Vinger of muis over de lijn: laat de waarde van die dag zien
+function wijs(e) {
+  const g = e.target.closest && e.target.closest('.graf');
+  if (!g || !G) return;
+  const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 354;
+  const i = G.xy.reduce((b, q, n) => (Math.abs(q[0] - x) < Math.abs(G.xy[b][0] - x) ? n : b), 0), [px, py] = G.xy[i];
+  g.querySelector('circle').setAttribute('cx', px); g.querySelector('circle').setAttribute('cy', py);
+  g.querySelector('.wijzer').setAttribute('d', `M${px} 6V88`);
+  $('.graflab').lastElementChild.textContent = `${i === G.p.length - 1 ? 'nu' : kortDag(G.p[i][0])}, ${G.toonWaarde(G.p[i][1])}`;
+}
+document.addEventListener('pointermove', wijs);
+document.addEventListener('pointerdown', wijs);
+
+// ---------------------------------------------------------------- schermen
+function vermogenScherm() {
+  const fonds = fondsId && D.aandelen.find(a => a.id === fondsId);
+  if (fonds) return fondsScherm(fonds);
+  const over = D.overAandelen ? '<button class="knop stil" style="margin-bottom:14px" data-a="overaandelen">Aandelen overnemen uit Home Assistant</button>' : '';
+  if (!D.rekeningen.length && !D.aandelen.length) return `<div class="kop"><h1>Vermogen</h1></div><p class="leeg">Zet hier je spaargeld en aandelen bij elkaar. Je spaargeld vul je zelf in, de koersen van je aandelen haalt de app op.</p>
+  ${over}<button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
+  const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
+  const stand = new Map(v.met.map(x => [x.a.id, x.s]));
+  return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${plusmin(v.dag)}</div>`}
+  ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
+    : grafiek(R.verloop(D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag), c => euro(c))}
+  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}</small></span><span class="bed">${euro(R.saldo(r))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
+  ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
+    const s = stand.get(a.id);
+    return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small>${getal(R.aantal(a))} stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${pct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
+  }).join('')}</div>` : ''}${over}
+  ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}`;
+}
+function fondsScherm(a) {
+  const k = K && K[a.code], s = k && R.stand(a, k.reeks, D.vandaag), n = R.aantal(a), inleg = R.kosten(a);
+  const rij = (x, y) => `<div class="rij"><span class="n">${x}</span><span class="bed">${y}</span></div>`;
+  return `<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button><div class="kop"><h1>${esc(a.naam)}</h1><button class="knopt" data-a="fondswijzig" data-v="${a.id}">Wijzig</button></div>
+  ${s ? `<div class="lab">Nu waard</div><div class="groot">${euro(s.waarde)}</div>${inleg ? `<div class="lab">${euro(Math.abs(s.winst))} ${s.winst < 0 ? 'verlies' : 'winst'}, dat is ${Math.abs(s.winst / inleg * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%</div>` : ''}${grafiek(k.reeks, koersTekst)}`
+    : `<p class="leeg">${K ? 'De koers is nu niet op te halen. De app probeert het vanzelf opnieuw.' : 'Koers ophalen…'}</p>`}
+  <div class="kaart">${rij('Aantal', getal(n))}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', `${plusmin(s.dag)} (${pct(s.dagPct)})`) : ''}</div>
+  <button class="knop stil" data-a="mutatie" data-v="${a.id}">Bijgekocht of verkocht</button>`;
+}
+
+// ---------------------------------------------------------------- formulieren
+const kopNieuw = nu => `${kop('Toevoegen')}<div class="seg f">${[['post', 'Post'], ['rekening', 'Spaarrekening'], ['aandeel', 'Aandeel']].map(([v, n]) => `<button type="button" data-a="nieuw" data-v="${v}" aria-pressed="${v === nu}">${n}</button>`).join('')}</div>`;
+const veld = (id, label, waarde = '', extra = '') => `<div class="f"><label for="v-${id}">${label}</label><input class="in" id="v-${id}" name="${id}" autocomplete="off" value="${esc(waarde)}" ${extra}></div>`;
+const cijfers = 'inputmode="decimal"';
+const dagVeld = (label, waarde) => veld('op', label, waarde, `type="date" max="${D.vandaag}"`);
+function leesDag(f) {
+  if (!f.op.value) throw new Error('Vul een datum in.');
+  if (f.op.value > D.vandaag) throw new Error('De datum mag niet in de toekomst liggen.');
+  return f.op.value;
+}
+function leesKoop(f) { // aantal en prijs per stuk naar een mutatie
+  const n = R.leesGetal(f.aantal.value), prijs = R.leesGetal(f.prijs.value);
+  if (!n) throw new Error('Vul een aantal in, bijvoorbeeld 10 of 0,5.');
+  if (prijs === null) throw new Error('Vul een prijs per stuk in, bijvoorbeeld 96 of 96,50.');
+  return { op: leesDag(f), aantal: n, bedrag: Math.round(n * prijs * 100) };
+}
+const slotKnoppen = weg => `<div class="fout" role="alert"></div><button class="knop">Opslaan</button>${weg ? `<button type="button" class="weg">${weg}</button>` : ''}`;
+
+function rekeningBlad(r) {
+  const f = toon(`${r ? kop('Spaarrekening') : kopNieuw('rekening')}
+  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? (R.saldo(r) / 100).toFixed(2).replace('.', ',') : ''}"></div>
+  ${veld('rnaam', 'Naam', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${slotKnoppen(r && 'Verwijderen')}`, async () => {
+    const bedrag = R.leesBedrag(f.bedrag.value), op = leesDag(f), naam = f.rnaam.value.trim();
+    if (bedrag === null || bedrag > 1e8) throw new Error('Vul een bedrag in, bijvoorbeeld 2500 of 2500,50.');
+    if (!naam) throw new Error('Vul een naam in.');
+    const standen = [...(r ? r.standen : []).filter(s => s.op !== op), { op, bedrag }].sort((a, b) => (a.op < b.op ? -1 : 1)).slice(-500);
+    await bewaar('rekeningen', r ? r.id : nieuwId(), r ? r.versie : null, { naam, standen });
+    if (!r) TIK.tab('vermogen');
+  });
+  if (r) f.querySelector('.weg').onclick = () => { blad.close(); doe(() => verwijder('rekeningen', r)); };
+  else f.bedrag.focus();
+}
+
+function aandeelBlad() {
+  let gekozen = null, wacht;
+  const f = toon(`${kopNieuw('aandeel')}${veld('q', 'Zoek op naam of code', '', 'maxlength="40" enterkeyhint="search"')}<div id="v-uit" aria-live="polite"></div>
+  <div class="twee">${veld('aantal', 'Aantal', '', cijfers)}${veld('prijs', 'Gemiddeld gekocht voor', '', `${cijfers} placeholder="€ per stuk"`)}</div>${dagVeld('In bezit sinds (ongeveer mag)', D.vandaag)}
+  <div class="tss" style="margin-bottom:4px"><span class="lab">Nu waard</span><b id="v-waard">–</b></div>${slotKnoppen()}`, async () => {
+    if (!gekozen) throw new Error('Zoek eerst een aandeel en tik het aan.');
+    await bewaar('aandelen', nieuwId(), null, R.controleerAandeel({ naam: gekozen.naam, code: gekozen.code, mutaties: [leesKoop(f)] }));
+    TIK.tab('vermogen');
+  });
+  const uit = $('#v-uit');
+  const waard = () => { const n = R.leesGetal(f.aantal.value), k = gekozen && K && K[gekozen.code]; $('#v-waard').textContent = n && k ? euro(n * k.reeks[k.reeks.length - 1][1] * 100) : '–'; };
+  const rij = (x, i, sub) => `<button type="button" class="rij" data-i="${i}" aria-pressed="${x === gekozen}"><span class="vink">${x === gekozen ? '✓' : ''}</span><span class="n">${esc(x.naam)}<small>${esc([x.code, x.beurs].filter(Boolean).join(', '))}</small></span>${sub}</button>`;
+  const zoek_ = async () => {
+    const nr = ++zoekNr, q = f.q.value.trim();
+    if (q.length < 2) { uit.innerHTML = ''; return; }
+    uit.innerHTML = '<p class="uitleg">Zoeken…</p>';
+    try {
+      const lijst_ = await api('zoekfonds', 'POST', { q });
+      if (nr !== zoekNr) return;
+      uit.innerHTML = lijst_.length ? `<div class="kaart">${lijst_.map((x, i) => rij(x, i, '')).join('')}</div>` : '<p class="uitleg">Niets gevonden. Probeer de beurscode of een ander deel van de naam.</p>';
+      uit.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => kiesFonds(lijst_[b.dataset.i]); });
+    } catch (e) { if (nr === zoekNr) uit.innerHTML = `<p class="uitleg">${esc(e.message)}</p>`; }
+  };
+  const kiesFonds = async x => {
+    gekozen = x;
+    const toonKeuze = sub => { uit.innerHTML = `<div class="kaart">${rij(x, 0, sub)}</div>`; };
+    toonKeuze('<span class="bed">…</span>');
+    const [k] = await api('koersen', 'POST', { codes: [x.code] }).catch(() => []);
+    if (gekozen !== x) return;
+    if (k) K = { ...K, [x.code]: k }; else gekozen = null;
+    toonKeuze(k ? `<span class="bed">${koersTekst(k.reeks[k.reeks.length - 1][1])}<small>koers nu</small></span>` : '<span class="bed"><small>geen koers</small></span>');
+    waard();
+  };
+  f.oninput = e => {
+    if (e.target === f.q) { gekozen = null; clearTimeout(wacht); wacht = setTimeout(zoek_, 500); }
+    waard();
+  };
+  f.q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(wacht); zoek_(); } };
+  f.q.focus();
+}
+
+function mutatieBlad(a) {
+  const f = toon(`${kop(esc(a.naam))}<div class="f seg" role="radiogroup" aria-label="Gekocht of verkocht">${[['1', 'Bijgekocht'], ['-1', 'Verkocht']].map(([v, n], i) => `<label><input type="radio" name="kant" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div>
+  <div class="twee">${veld('aantal', 'Aantal', '', cijfers)}${veld('prijs', 'Prijs per stuk', '', `${cijfers} placeholder="€"`)}</div>${dagVeld('Datum', D.vandaag)}${slotKnoppen()}`, async () => {
+    const m = leesKoop(f);
+    m.aantal *= Number(f.kant.value);
+    await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ ...a, mutaties: [...a.mutaties, m] }));
+  });
+  f.aantal.focus();
+}
+function fondsBlad(a) {
+  const een = a.mutaties.length === 1 && a.mutaties[0];
+  const f = toon(`${kop('Aandeel wijzigen')}${veld('fnaam', 'Naam', a.naam, 'maxlength="80"')}
+  ${een ? `<div class="twee">${veld('aantal', 'Aantal', invoer(een.aantal), cijfers)}${veld('prijs', 'Gemiddeld gekocht voor', invoer(een.bedrag / 100 / een.aantal), cijfers)}</div>${dagVeld('In bezit sinds', een.op)}`
+    : `<div class="f"><span class="l">Gekocht en verkocht. Zet uit wat niet klopt.</span><div class="kaart">${a.mutaties.map((m, i) => `<label class="schak" style="font-weight:400;margin:0"><span>${m.aantal > 0 ? 'Gekocht' : 'Verkocht'}: ${getal(Math.abs(m.aantal))}<small class="kl">${datum(m.op)}, ${euro(m.bedrag, 2)}</small></span><input type="checkbox" name="in" value="${i}" checked></label>`).join('')}</div></div>`}
+  ${slotKnoppen('Verwijderen')}`, async () => {
+    const mutaties = een ? [leesKoop(f)] : a.mutaties.filter((_, i) => f.querySelector(`[name=in][value="${i}"]`).checked);
+    await bewaar('aandelen', a.id, a.versie, R.controleerAandeel({ naam: f.fnaam.value, code: a.code, mutaties }));
+  });
+  f.querySelector('.weg').onclick = () => { blad.close(); fondsId = null; doe(() => verwijder('aandelen', a)); };
+}
+
+const fonds = id => D.aandelen.find(a => a.id === id);
+Object.assign(TIK, {
+  periode: v => { periode = v; teken(); },
+  rekening: v => rekeningBlad(D.rekeningen.find(r => r.id === v)),
+  fonds: v => { fondsId = v; teken(); naarBoven(); },
+  fondswijzig: v => fondsBlad(fonds(v)),
+  mutatie: v => mutatieBlad(fonds(v)),
+  overaandelen: () => doe(async () => { const { aantal } = await api('overnemen/aandelen', 'POST', {}); await laad(); toast(`${fondsen(aantal)} overgenomen.`); }),
+});

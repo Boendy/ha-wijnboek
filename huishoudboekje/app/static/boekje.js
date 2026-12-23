@@ -156,7 +156,7 @@ function meerScherm() {
   return `<div class="kop"><h1>Meer</h1></div><div class="kaart">${rij('import', 'Importeren', 'Lijst invullen, plakken uit Excel of een bestand')}${rij('export', 'Bewaar mijn posten', 'Als bestand voor Excel, niet versleuteld')}${rij('log', 'Geschiedenis', 'Wijzigingen bekijken en terugzetten')}</div>
   ${D.versleuteld ? `<div class="gkop"><span>Samen gebruiken</span></div><div class="kaart">${D.leden.map(l => `<div class="rij"><span class="n">${esc(l)}${l === D.wie ? '<small>Dit ben jij</small>' : ''}</span></div>`).join('')}${rij('lid', 'Partner toevoegen')}</div>
   <div class="gkop"><span>Veiligheid</span></div><div class="kaart">${rij('codewijzig', 'Geheime code wijzigen')}${rij('vergeet', 'Uitloggen', 'Op al je apparaten. Hier heb je daarna je geheime code weer nodig')}${rij('wis', 'Boekje wissen')}</div>
-  <p class="uitleg">Je posten, bedragen en potjes zijn versleuteld met jouw code. De beheerder ziet wel je e-mailadres, hoeveel regels je hebt en wanneer je iets wijzigt.</p>` : location.pathname.includes('/hassio_ingress/') ? '' : `<div class="kaart">${rij('vergeet', 'Uitloggen', 'Op al je apparaten')}</div>`}`;
+  <p class="uitleg">Je posten, bedragen, potjes en vermogen zijn versleuteld met jouw code. De beheerder ziet wel je e-mailadres, hoeveel regels je hebt en wanneer je iets wijzigt. Voor actuele koersen vraagt de app aan de server welke fondsen je volgt, nooit hoeveel je hebt. Dat wordt niet bij je boekje bewaard.</p>` : location.pathname.includes('/hassio_ingress/') ? '' : `<div class="kaart">${rij('vergeet', 'Uitloggen', 'Op al je apparaten')}</div>`}`;
 }
 Object.assign(TIK, {
   import: () => { imp = { stap: 'lijst' }; TIK.tab('import'); },

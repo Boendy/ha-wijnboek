@@ -124,6 +124,11 @@ class Test(unittest.TestCase):
             self.assertEqual(call(f"log/{regel['id']}/terug", "POST", {}, ander)[0], 400)
             self.assertEqual(call("posten/pensioen", "DELETE", {"versie": 2}, ander)[0], 409)
         self.assertEqual(call("overnemen", "POST", {}, PA)[0], 404)
+        self.assertEqual(call("overnemen/aandelen", "POST", {}, PA)[0], 404)
+        leesbaar = {"naam": "Fonds", "code": "X", "mutaties": [{"op": "2026-12-01", "aantal": 1, "bedrag": 1}]}
+        self.assertEqual(call("aandelen/fonds1", "PUT", {"versie": None, "item": leesbaar}, PA)[0], 400)
+        self.assertEqual(call("aandelen/fonds1", "PUT", {"versie": None, "item": {"geheim": "QUJD"}}, PA)[0], 200)
+        self.assertEqual(call("alles", wie=OOM)[1]["aandelen"], [])
 
     def test_4_import_is_alles_of_niets(self):
         goed = {"id": "import1", "item": {"geheim": "QUJD"}}

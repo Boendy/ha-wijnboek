@@ -62,6 +62,61 @@
     };
   }
 
+  // '1.490', '0,018054' of '0.018054' naar een getal; null als het geen aantal of prijs is
+  function leesGetal(s) {
+    s = String(s).replace(/[€\s]/g, '');
+    if (s.includes(',') || /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    return /^\d+(\.\d{0,8})?$/.test(s) ? parseFloat(s) : null;
+  }
+
+  // ---- vermogen. Een reeks is [[datum, koers in euro], ...], oplopend, met de koers van nu als laatste.
+  const rond8 = x => Math.round(x * 1e8) / 1e8;
+  const opDag = (rij, dag, d, v) => { let uit = null; for (const x of rij) { if (d(x) > dag) break; uit = v(x); } return uit; };
+  const saldo = (rekening, dag = '9999') => opDag(rekening.standen, dag, x => x.op, x => x.bedrag) || 0;
+  const aantal = (aandeel, dag = '9999') => rond8(aandeel.mutaties.reduce((t, m) => t + (m.op <= dag ? m.aantal : 0), 0));
+  // Wat het huidige bezit gekost heeft; bij verkoop gaat het gemiddelde aankoopbedrag eraf
+  function kosten(aandeel) {
+    let n = 0, k = 0;
+    for (const m of aandeel.mutaties) {
+      if (m.aantal > 0) k += m.bedrag; else k *= n ? Math.max(0, (n + m.aantal) / n) : 0;
+      n = rond8(n + m.aantal);
+    }
+    return k;
+  }
+  // Stand van één aandeel in centen. 'dag' is de winst van vandaag, of null als de beurs vandaag nog niet open was.
+  function stand(aandeel, reeks, vandaag) {
+    const n = aantal(aandeel), [d, k] = reeks[reeks.length - 1], vorige = reeks.length > 1 ? reeks[reeks.length - 2][1] : null;
+    const waarde = n * k * 100, inleg = kosten(aandeel), open = d === vandaag && vorige;
+    return { aantal: n, koers: k, waarde, inleg, winst: waarde - inleg, dag: open ? n * (k - vorige) * 100 : null, dagPct: open ? (k / vorige - 1) * 100 : null };
+  }
+  // Totaal per dag. Begint pas als het eerste spaarsaldo bekend is, anders lijkt invullen op winst.
+  function verloop(rekeningen, aandelen, koers, vandaag) {
+    const eerste = l => l.reduce((a, d) => (d < a ? d : a), '9999');
+    const begin = rekeningen.length ? eerste(rekeningen.map(r => r.standen[0].op)) : eerste(aandelen.map(a => a.mutaties[0].op));
+    const uit = [];
+    for (let t = Math.max(utc(vandaag) - 365 * 864e5, begin === '9999' ? Infinity : utc(begin)); t <= utc(vandaag); t += 864e5) {
+      const dag = new Date(t).toISOString().slice(0, 10);
+      uit.push([dag, rekeningen.reduce((s, r) => s + saldo(r, dag), 0)
+        + aandelen.reduce((s, a) => { const n = aantal(a, dag), r = koers(a); return s + (n ? n * 100 * (opDag(r, dag, x => x[0], x => x[1]) ?? r[0][1]) : 0); }, 0)]);
+    }
+    return uit;
+  }
+  // Zelfde regels als schoon_aandeel() in server.py
+  function controleerAandeel(a) {
+    const mutaties = a.mutaties.slice().sort((x, y) => (x.op < y.op ? -1 : x.op > y.op ? 1 : 0));
+    let n = 0;
+    if (!a.naam.trim()) throw new Error('Vul een naam in.');
+    if (!mutaties.length) throw new Error('Laat minstens één aankoop staan.');
+    for (const m of mutaties) {
+      if (!m.op) throw new Error('Vul een datum in.');
+      if (!m.aantal || Math.abs(m.aantal) > 1e9) throw new Error('Vul een geldig aantal in.');
+      if (!Number.isInteger(m.bedrag) || m.bedrag < 0 || m.bedrag > 1e8) throw new Error('Vul een geldig bedrag in.');
+      n = rond8(n + m.aantal);
+      if (n < 0) throw new Error('Je kunt niet meer verkopen dan je op die datum had.');
+    }
+    return { naam: a.naam.trim().slice(0, 80), code: a.code, mutaties };
+  }
+
   const HINTS = [
     ['Verzekeringen', /verzeker|dela|uitvaart|polis|interpolis|anwb/], ['Abonnementen', /netflix|spotify|disney|videoland|ziggo|kpn|odido|internet|icloud|claude|loterij|premium/],
     ['Inkomen', /salaris|\bloon\b|\baow\b|pensioen|uitkering|toeslag|kinderbijslag|teruggaaf|kindgebonden/],
@@ -120,6 +175,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
