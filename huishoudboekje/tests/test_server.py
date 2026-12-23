@@ -151,6 +151,12 @@ class Test(unittest.TestCase):
         self.assertEqual(call("samen", "POST", {"zet": [{"soort": "rekeningen", "id": "potrek1", "versie": 1, "item": None}]})[0], 200)
         self.assertNotIn("Potrekening", [r["naam"] for r in call("alles")[1]["rekeningen"]])
 
+    def test_5_zonder_potje(self):
+        for i, (extra, blijft) in enumerate((({"zelf": True}, True), ({}, False), ({"zelf": "ja"}, False), ({"zelf": True, "freq": "maand"}, False))):
+            self.assertEqual(call(f"posten/zelfpost{i}", "PUT", {"versie": None, "item": {**POST, "freq": "jaar", **extra}})[0], 200)
+            self.assertEqual(next(p for p in call("alles")[1]["posten"] if p["id"] == f"zelfpost{i}").get("zelf", False), blijft)
+            self.assertEqual(call("samen", "POST", {"zet": [{"soort": "posten", "id": f"zelfpost{i}", "versie": 1, "item": None}]})[0], 200)
+
     def test_5a_vermogen(self):
         rek = {"naam": "Spaar", "standen": [{"op": "2026-12-20", "bedrag": 5}, {"op": "2026-12-01", "bedrag": 3}]}
         self.assertEqual(call("rekeningen/spaar1", "PUT", {"versie": None, "item": rek})[0], 200)

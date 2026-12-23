@@ -81,12 +81,13 @@ function vermogenScherm() {
   const rek = rekId && D.rekeningen.find(r => r.id === rekId);
   if (rek) return rekeningScherm(rek);
   if (!D.rekeningen.length && !D.aandelen.length) return `<div class="kop"><h1>Vermogen</h1></div><p class="leeg">Zet hier je spaargeld en aandelen bij elkaar. Je spaargeld vul je zelf in, de koersen van je aandelen haalt de app op.</p>
-  <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>${lossePotjes()}`;
+  <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button><div style="margin-top:18px">${zonderMelding()}</div>${lossePotjes()}`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
     : verloopGrafiek()}
+  ${zonderMelding()}
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${lossePotjes()}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {

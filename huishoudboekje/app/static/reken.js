@@ -114,6 +114,11 @@
   const spaarInleg = (pot, posten) => { const b = potje(pot, posten, pot.saldoOp), c = pot.inleg - b.nodig - b.inleg; return c >= 100 ? Math.round(c) : 0; };
   const inlegRegels = (potjes, posten) => potjes.filter(p => gekoppeld(p) && spaarInleg(p, posten))
     .map(p => ({ id: `pot-${p.id}`, pot: p.id, naam: p.naam, categorie: 'Sparen', bedrag: spaarInleg(p, posten), freq: 'maand', maand: null, contract: null }));
+  // Kwartaal- en jaarkosten waar nog geen potje voor is, duurste eerst. 'zelf' betekent: bewust geen potje.
+  function zonderPotje(posten, potjes) {
+    const in_ = new Set(potjes.flatMap(p => p.posten));
+    return posten.filter(p => p.freq !== 'maand' && p.bedrag > 0 && !p.zelf && !in_.has(p.id) && !['inkomen', 'sparen'].includes(groep(p.categorie))).sort((a, b) => perMaand(b) - perMaand(a));
+  }
   const maandkosten = (pot, posten) => som(uitPot(pot, posten).filter(p => p.freq === 'maand'));
   const valtIn = (p, n) => p.freq !== 'maand' && p.maand && (n % 12 + 1 - p.maand + 12) % PER[p.freq] === 0;
   // Rekeningen die deze maand of eerder betaald moesten worden en nog niet zijn afgevinkt, oudste eerst
@@ -234,7 +239,7 @@
       const c = i.contract;
       if (!PER[i.freq] || !(i.maand == null || (Number.isInteger(i.maand) && i.maand >= 1 && i.maand <= 12)) || (c && ![0, 1, 2, 3].includes(c.opzeg))) mis();
       return controleer({ naam, bedrag: i.bedrag, freq: i.freq, categorie: i.categorie, maand: i.maand ?? null,
-        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg } : null }, categorieen);
+        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg } : null, ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}) }, categorieen);
     }
     if (soort === 'potjes') {
       if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
@@ -294,6 +299,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
