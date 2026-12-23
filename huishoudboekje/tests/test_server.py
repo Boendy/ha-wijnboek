@@ -165,7 +165,7 @@ class Test(unittest.TestCase):
         with urllib.request.urlopen(BASE + "/", timeout=10) as r:
             html, cache = r.read().decode(), r.headers["Cache-Control"]
         links = re.findall(r'(?:src|href)="([\w-]+\.(?:js|css)[^"]*)"', html)
-        self.assertEqual((len(links), cache), (8, "no-store"))
+        self.assertEqual((len(links), cache), (9, "no-store"))
         for link in links:
             self.assertRegex(link, r"\?v=[0-9a-f]{10}$")
             with urllib.request.urlopen(f"{BASE}/{link}", timeout=10) as r:
