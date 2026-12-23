@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.14.1
+
+- Elk potje heeft zijn eigen overboeking: de uitleg noemt alleen nog het bedrag van dat potje.
+- De datum staat op de iPhone links in het vak, net als de andere velden.
+
 ## 0.14.0
 
 - Spaardoelen: geef een potje een doelbedrag en een einddatum, en Poen rekent uit wat je per maand moet inleggen. Beide mogen leeg blijven.

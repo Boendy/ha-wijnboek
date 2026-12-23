@@ -132,7 +132,7 @@ function rekeningScherm(r) {
   const inleg = dagen.map(d => `${exact(potjes.filter(p => p.dag === d).reduce((t, p) => t + p.inleg, 0))} op ${dagNaam(d)}`);
   return `<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button><div class="kop"><h1>${esc(r.naam)}</h1><button class="knopt" data-a="rekwijzig" data-v="${r.id}">Wijzig</button></div>
   <div class="lab">Staat er nu op</div><div class="groot">${euro(R.rekStand(r, D.potjes, D.vandaag))}</div>
-  <p class="lab" style="margin:4px 0 18px">${potjes.length ? `Elke maand leg je in: ${inleg.join(' en ')}.` : 'Verdeel dit geld in potjes, bijvoorbeeld voor je auto of vakantie.'}</p>
+  <p class="lab" style="margin:4px 0 18px">${potjes.length ? `Samen leg je elke maand in: ${inleg.join(' en ')}.` : 'Verdeel dit geld in potjes, bijvoorbeeld voor je auto of vakantie.'}</p>
   ${vrij <= -100 ? `<button class="let" data-a="rekwijzig" data-v="${r.id}"><span><b>Er staat te weinig op deze rekening</b><span class="kl">In je potjes zit samen ${euro(-vrij)} meer. Klopt het saldo nog?</span></span><span class="pijl">›</span></button>` : ''}
   ${potjes.length ? `<div class="kaart">${potRijen(potjes)}
   ${vrij >= 100 ? `<div class="rij"><span class="n">Niet in een potje</span><span class="bed">${euro(vrij)}</span></div>` : ''}</div>` : ''}
@@ -151,7 +151,7 @@ async function regelInPot(pot, item) {
   const inleg = pot.inleg + Math.round(R.perMaand(p));
   await samen([zet, ...zetSaldo(pot, R.potStand(pot, D.vandaag), 0,
     { posten: meer.posten, inleg, maandelijks: R.maandkosten(meer, [...D.posten, p]), betaald: R.metBetaald(meer, D.vandaag) })]);
-  toast(`Je inleg gaat ${exact(inleg - pot.inleg)} per maand omhoog. Verhoog ook de overboeking in de app van je bank.`);
+  toast(`Je inleg gaat ${exact(inleg - pot.inleg)} per maand omhoog. Verhoog ook de overboeking voor dit potje in de app van je bank.`);
 }
 function potBlad(pot, ids) {
   const f = toon(`${kop(pot ? 'Potje wijzigen' : 'Potje maken')}
@@ -214,7 +214,7 @@ function koppelBlad(pot) {
   const voorstel = () => { const c = Math.max(b.inleg, Math.ceil(b.nodig / 100) * 100); return c ? bedragTekst(c) : ''; }, NIEUWE = '+nieuw';
   const oud = was && potRekening(pot), vast_ = pot.rekening || (D.rekeningen.slice().sort((a, c) => opRekening(c).length - opRekening(a).length)[0] || {}).id;
   const anderen = id => D.potjes.filter(p => R.gekoppeld(p) && p.rekening === id && p.id !== pot.id);
-  const eersteDag = id => (anderen(id)[0] || {}).dag || 1; // zelfde dag als de andere potjes: dan is één overboeking genoeg
+  const eersteDag = id => (anderen(id)[0] || {}).dag || 1; // meestal dezelfde dag als de andere potjes
   const inPot = new Set(D.potjes.flatMap(p => p.posten));
   const kosten = nieuwPot ? D.posten.filter(p => p.categorie !== 'Inkomen' && !inPot.has(p.id)).sort((a, c) => (a.freq === 'maand') - (c.freq === 'maand') || a.naam.localeCompare(c.naam, 'nl')) : [];
   const f = toon(`${kop(nieuwPot ? 'Nieuw potje' : was ? (b.nodig ? 'Inleg en saldo' : 'Doel en inleg') : 'Geld opzij zetten')}
@@ -302,12 +302,10 @@ function koppelBlad(pot) {
     if (r && n) $('#k-altekst').textContent = `Zit deze ${euro(n.saldo)} al in het saldo van ${r.naam}?`;
     $('#k-straks').textContent = n && sparen() ? doelTekst({ ...pot, ...n }) : '';
     if (!n) { $('#k-uit').textContent = ''; return; }
-    const samen_ = anderen(naar).filter(p => p.dag === n.dag);
     const tekort = b.nodig - n.inleg >= 100 ? 0 : R.tekort({ ...pot, ...n }, alle(), D.vandaag);
     const spaar = enigeSpaarpost(b) ? 0 : R.spaarInleg({ ...pot, ...n }, alle()); // een eigen spaarpost gaat gewoon mee
     $('#k-uit').textContent = (b.nodig - n.inleg >= 100 ? `Let op: voor deze posten is ${euro(b.nodig, 2)} per maand nodig. ` : '')
-      + (samen_.length ? `Zet in de app van je bank één automatische overboeking klaar: elke maand ${exact(n.inleg + samen_.reduce((t, p) => t + p.inleg, 0))} op ${dagNaam(n.dag)}. Dat is samen met ${samen_.length > 3 ? `je ${samen_.length} andere potjes` : samen_.map(p => p.naam).join(', ')}.`
-        : `Zet in de app van je bank een automatische overboeking klaar: elke maand ${exact(n.inleg)} op ${dagNaam(n.dag)}.`)
+      + `Zet in de app van je bank een automatische overboeking klaar voor dit potje: elke maand ${exact(n.inleg)} op ${dagNaam(n.dag)}.`
       + (tekort ? ` Maak nu ook eenmalig ${euro(tekort)} extra over, dan heb je op tijd genoeg.` : '')
       + (oud && naar !== oud.id && alleenDit() ? ` Rekening ${oud.naam} verdwijnt uit Poen, want daar staat verder niets op.` : '')
       + (spaar ? ` Bij je kosten zie je ${exact(spaar)} per maand onder Sparen.${nieuwPot && kosten.some(p => p.categorie === 'Sparen' && !pot.posten.includes(p.id)) ? ' Staat dit sparen al bij je kosten? Zet die post dan hierboven aan, anders telt het dubbel.' : ''}` : '');
@@ -347,8 +345,7 @@ function omzetBlad(r) {
   const gekozen = () => ps.filter(p => f.querySelector(`[name=in][value="${p.id}"]`).checked);
   const bij = () => {
     ps.forEach(p => { f.elements[`s-${p.id}`].closest('label').hidden = !f.querySelector(`[name=in][value="${p.id}"]`).checked; });
-    const nu = opRekening(r).filter(p => p.dag === Number(f.dag.value)).reduce((t, p) => t + p.inleg, 0);
-    $('#o-uit').textContent = `Eén overboeking in de app van je bank is genoeg: elke maand ${exact(nu + gekozen().reduce((t, p) => t + Math.round(R.perMaand(p)), 0))} op ${dagNaam(Number(f.dag.value))}.`;
+    $('#o-uit').textContent = `Zet in de app van je bank voor elk potje een automatische overboeking klaar op ${dagNaam(Number(f.dag.value))}. Samen is dat ${exact(gekozen().reduce((t, p) => t + Math.round(R.perMaand(p)), 0))} per maand.`;
     f.querySelector('.fout').textContent = '';
   };
   f.oninput = bij;
