@@ -61,6 +61,11 @@ const pad=(s)=>{const n=Math.max(8,s.lijst.length);return`<div class="kpad" role
 const kaart=(kop,h)=>`<div class="card">${kop?`<h3 class="kk">${kop}</h3>`:''}${h}</div>`;
 const terug=(tekst,naar)=>`<button type="button" class="terug" data-ga="${naar}">← ${tekst}</button>`;
 const flesje=k=>`<svg viewBox="0 0 24 48" aria-hidden="true"><path d="M9 2h6v12c0 3 5 5 5 11v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V25c0-6 5-8 5-11z" fill="${k==='Rood'?'#8d3a4c':'#dfe3b8'}"/><path d="M4 28h16v10H4z" fill="#fff"/></svg>`;
+/* Wijnglas dat met elke geproefde wijn voller raakt. */
+const TINT={Wit:['#efe3a0','#d9c566'],Rood:['#9c3850','#6d1f33']};
+let glasNr=0;
+const glas=(k,deel)=>{const i='kg'+(++glasNr),y=48-(deel?8+Math.min(1,deel)*30:0),[a,b]=TINT[k]||TINT.Wit;
+  return`<svg class="kglas" viewBox="0 0 48 92" fill="none" aria-hidden="true"><defs><clipPath id="${i}c"><path d="M11 6h26c3 18 0 40-13 42C11 46 8 24 11 6z"/></clipPath><linearGradient id="${i}v" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${deel?`<rect x="0" y="${y}" width="48" height="50" fill="url(#${i}v)" clip-path="url(#${i}c)"/>`:''}<path d="M11 6h26c3 18 0 40-13 42C11 46 8 24 11 6zM24 48v34M13 84c3-2 19-2 22 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
 const foto=w=>w&&w.foto?`<img src="${esc(w.foto)}" alt="">`:flesje(w&&w.kleur);
 const rij=(w,rechts,attr)=>`<button type="button" class="krij" ${attr}><span class="kf">${foto(w)}</span><span><b>${esc(w.naam)}${w.jaargang&&!String(w.naam).includes(w.jaargang)?' '+esc(w.jaargang):''}</b><small>${esc(K.herkomst(w))}</small></span><em>${rechts}</em></button>`;
 
@@ -68,11 +73,11 @@ const rij=(w,rechts,attr)=>`<button type="button" class="krij" ${attr}><span cla
 const S={};
 S.lijst=()=>{
   const l=tochten.map(x=>({x,...stand(x)})),aan=l.filter(y=>!y.s.gestopt),uit=l.filter(y=>y.s.gestopt);
-  const kt=y=>{const n=Math.max(8,y.s.lijst.length),o=y.s.open[0];return`<button type="button" class="card ktocht" data-open="${esc(y.x.id)}"><span class="kbol ${esc(y.x.kleur)}"></span><span><b>${esc(y.x.kleur)}</b><small>${y.s.verslag&&!o?'Klaar, bekijk je verslag':`${y.s.aantal} van ${n} geproefd`}</small><span class="kbalk"><i style="width:${Math.round(y.s.aantal/n*100)}%"></i></span></span><em aria-hidden="true">›</em></button>`};
+  const kt=y=>{const n=Math.max(8,y.s.lijst.length),o=y.s.open[0];return`<button type="button" class="card ktocht" data-open="${esc(y.x.id)}">${glas(y.x.kleur,y.s.aantal/n)}<span><b>${esc(y.x.kleur)}</b><small>${y.s.verslag&&!o?'Klaar, bekijk je verslag':`${y.s.aantal} van ${n} geproefd`}</small><span class="kstap ${esc(y.x.kleur)}">${Array.from({length:n},(_,i)=>`<i${i<y.s.aantal?' class="af"':''}></i>`).join('')}</span></span><em aria-hidden="true">›</em></button>`};
   const nieuw=Object.keys(KT.SETS).filter(k=>!aan.some(y=>y.x.kleur===k&&(!y.s.verslag||y.s.open.length)));
   return`<a class="terug" href="#smaak">← Smaak</a><h2>De Kurkentocht</h2><p class="ksub">Ontdek fles voor fles wat jij lekker vindt, zodat je straks zelf kiest van een wijnkaart.</p>
   ${aan.map(kt).join('')}
-  ${nieuw.length?`<h3 class="kk">Nieuwe tocht</h3>${nieuw.map(k=>`<button type="button" class="card ktocht" data-nieuw="${k}"><span class="kbol ${k}"></span><span><b>${k}</b><small>Ongeveer 8 wijnen, in je eigen tempo</small></span><em aria-hidden="true">›</em></button>`).join('')}`:''}
+  ${nieuw.length?`<h3 class="kk">Nieuwe tocht</h3>${nieuw.map(k=>`<button type="button" class="card ktocht" data-nieuw="${k}">${glas(k,0)}<span><b>${k}</b><small>Ongeveer 8 wijnen, in je eigen tempo</small></span><em aria-hidden="true">›</em></button>`).join('')}`:''}
   <p class="hint">Je kunt tochten naast elkaar doen. Testversie: alleen jij ziet dit. Rosé en Bubbels komen later.</p>
   ${uit.length?`<details><summary>Gestopte tochten</summary>${uit.map(y=>`<div class="kregel"><span>${esc(y.x.kleur)}, ${y.s.aantal} wijnen</span><button type="button" class="sec" data-hervat="${esc(y.x.id)}">Verder gaan</button></div>`).join('')}</details>`:''}`};
 

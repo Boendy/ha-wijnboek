@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.37.1
+- Kurkentocht (testversie): op de voorpagina een wijnglas dat voller raakt, in plaats van een bolletje.
+
 ## 1.37.0
 - Testversie van De Kurkentocht: ook Rood, naast Wit. Nog steeds alleen zichtbaar voor de eigenaar.
 
