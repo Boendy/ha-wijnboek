@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.14.0
+
+- Spaardoelen: geef een potje een doelbedrag en een einddatum, en Poen rekent uit wat je per maand moet inleggen. Beide mogen leeg blijven.
+- Een balk en een grafiek laten zien hoe ver je bent en of je op schema ligt. Zonder einddatum zie je wat het over 10 jaar is.
+- Bij een nieuw potje kies je tussen sparen voor iets (bij Sparen) en een vaste rekening (bij Jaarlasten).
+- Verander je het bedrag van een spaarpost, dan gaat de inleg van het potje mee.
+
 ## 0.13.2
 
 - Een spaarpost die eigenlijk voor een jaarrekening is, zet je om door een andere categorie te kiezen. Het potje spaart gewoon door.

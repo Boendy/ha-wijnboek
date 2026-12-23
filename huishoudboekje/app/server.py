@@ -384,6 +384,14 @@ def schoon_potje(b):
                 or not all(re.fullmatch(ITEM_ID, k) and isinstance(v, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v) for k, v in betaald.items())):
             raise ValueError("Kies een spaarrekening, een inleg en een dag.")
         p |= {"inleg": _centen(b["inleg"]), "maandelijks": _centen(b.get("maandelijks")), "dag": b["dag"], "rekening": b["rekening"], "betaald": betaald}
+        if b.get("doel"):  # spaardoel: bedrag en einddatum mogen los van elkaar leeg blijven
+            p["doel"] = _centen(b["doel"])
+        if b.get("eind"):
+            p["eind"] = _datum(b["eind"], "einddatum")
+        if isinstance(b.get("vanaf"), dict):  # waar de grafiek begint
+            p["vanaf"] = {"op": _datum(b["vanaf"].get("op"), "begindatum"), "bedrag": _centen(b["vanaf"].get("bedrag"))}
+            if not p["vanaf"]["op"]:
+                del p["vanaf"]
     return p
 
 

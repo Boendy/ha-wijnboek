@@ -47,6 +47,20 @@ assert.strictEqual(R.verloop([r], [], null, '2026-12-23')[0][0], '2026-12-09');
   assert.strictEqual(R.spaarInleg({ ...pot, inleg: 1050 }, ps), 0);
   assert.strictEqual(R.totalen([...ps, ...R.inlegRegels([pot], ps)]).over, -8000);
 }
+{ // spaardoel: inleg uitrekenen, op schema, zonder datum tot het doel, zonder doel 10 jaar vooruit
+  const v = '2026-12-23', pot = { inleg: 12900, maandelijks: 0, saldo: 60000, saldoOp: v, dag: 1 };
+  assert.strictEqual(R.doelInleg(150000, 60000, '2027-07-01', 1, v), 12900);
+  assert.strictEqual(R.doelInleg(150000, 60000, '2026-12-31', 1, v), null);
+  const s = R.spaardoel({ ...pot, doel: 150000, eind: '2027-07-01' }, v);
+  assert.deepStrictEqual([s.deel, s.keer, s.straks, s.teWeinig, s.klaar], [40, 7, 150300, 0, false]);
+  assert.strictEqual(R.spaardoel({ ...pot, inleg: 10000, doel: 150000, eind: '2027-07-01' }, v).teWeinig, 20000);
+  assert.strictEqual(R.spaardoel({ ...pot, doel: 150000 }, v).eind, '2027-07-01');
+  const t = R.spaardoel(pot, v);
+  assert.deepStrictEqual([t.eind, t.tien, t.keer, t.straks, t.deel], ['2036-12-23', true, 120, 60000 + 120 * 12900, null]);
+  assert.strictEqual(R.spaardoel({ ...pot, doel: 50000 }, v).klaar, true);
+  assert.strictEqual(R.spaardoel({ ...pot, doel: 150000, eind: v }, v).voorbij, true);
+  assert.strictEqual(R.spaardoel({ ...pot, saldo: 0, inleg: 100, doel: 1e8 }, v).tien, true); // haalbaar duurt langer dan 50 jaar
+}
 const tb = R.terugblik([r], [a], () => reeks, '2026-12-23', []);
 assert.deepStrictEqual([tb.length, tb[0], tb[365]], [366, ['2025-12-23', 5000 + 15 * 800], ['2026-12-23', 36500]]); // wat je nu hebt, koersen van toen
 assert.strictEqual(R.verloop([], [a], () => reeks, '2026-12-23')[0][0], '2026-12-01');

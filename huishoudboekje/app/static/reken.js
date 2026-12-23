@@ -78,6 +78,23 @@
   const gekoppeld = pot => pot.inleg != null;
   const groei = (pot, na, tot) => (pot.inleg - pot.maandelijks) * inlegDagen(na, tot, pot.dag).length;
   const potStand = (pot, dag) => Math.max(0, pot.saldo + groei(pot, pot.saldoOp, dag));
+  // Spaardoel: hoe ver je bent en waar je uitkomt. Zonder einddatum tot het doel gehaald is, en zonder doel 10 jaar vooruit.
+  function spaardoel(pot, vandaag) {
+    const stand = potStand(pot, vandaag), doel = pot.doel || 0, [j, m, d] = vandaag.split('-').map(Number);
+    const jaren = n => new Date(Date.UTC(j + n, m - 1, d)).toISOString().slice(0, 10);
+    const voorbij = !!pot.eind && pot.eind <= vandaag, klaar = doel > 0 && stand >= doel;
+    let eind = voorbij ? null : pot.eind, tien = false;
+    if (!eind && doel && !klaar) eind = inlegDagen(vandaag, jaren(50), pot.dag)[Math.ceil((doel - stand) / pot.inleg) - 1] || null;
+    if (!eind) { eind = jaren(10); tien = true; }
+    const keer = inlegDagen(vandaag, eind, pot.dag).length, straks = stand + pot.inleg * keer;
+    return { stand, doel, eind, tien, voorbij, klaar, keer, straks, deel: doel ? Math.min(100, Math.floor(stand / doel * 100)) : null,
+      teWeinig: pot.eind && !voorbij && doel - straks >= 100 ? doel - straks : 0, vanaf: pot.vanaf || { op: pot.saldoOp, bedrag: pot.saldo } };
+  }
+  // Inleg per keer om het doel op tijd te halen, naar boven op hele euro's; null als er geen inlegdag meer voor zit
+  function doelInleg(doel, saldo, eind, dag, vandaag) {
+    const keer = inlegDagen(vandaag, eind, dag).length;
+    return keer ? Math.max(0, Math.ceil((doel - saldo) / keer / 100) * 100) : null;
+  }
   // Saldo van een rekening: het laatst bekende bedrag plus wat de potjes erop sindsdien hebben ingelegd
   function rekStand(r, potjes, dag) {
     const s = r.standen.filter(x => x.op <= dag).pop();
@@ -226,7 +243,8 @@
       const id = x => typeof x === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(x), b = i.betaald;
       if (pot.saldo === null || !pot.saldoOp || !Number.isInteger(i.dag) || !((i.dag >= 1 && i.dag <= 28) || i.dag === 31) || !id(i.rekening)
         || !b || typeof b !== 'object' || !Object.entries(b).every(([k, v]) => id(k) && /^\d{4}-(0[1-9]|1[0-2])$/.test(v))) mis();
-      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b } };
+      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b }, ...(i.doel ? { doel: centen(i.doel) } : {}),
+        ...(i.eind ? { eind: dag(i.eind) } : {}), ...(i.vanaf ? { vanaf: { op: dag(i.vanaf.op), bedrag: centen(i.vanaf.bedrag) } } : {}) };
     }
     if (soort === 'rekeningen') {
       if (!Array.isArray(i.standen) || !i.standen.length) mis();
@@ -276,6 +294,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

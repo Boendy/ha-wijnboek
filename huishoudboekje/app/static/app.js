@@ -308,7 +308,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
       naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
       contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen);
     if (pot) await regelInPot(pot, item);
-    else await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
+    else if (!p || !await postMetPot(p, item)) await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
   });
   let zelfGekozen = !!f.categorie.value;
   // Spaarpost in een potje die eigenlijk voor een rekening is: per maand sparen wordt dan één rekening per jaar, en het potje spaart gewoon door
