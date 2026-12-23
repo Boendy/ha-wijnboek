@@ -366,6 +366,8 @@ def schone_post(b):
         if c.get("opzeg") not in (0, 1, 2, 3):
             raise ValueError("Kies een opzegtermijn.")
         p["contract"] = {"start": start, "eind": eind, "opzeg": c["opzeg"]}
+    if b.get("zelf") is True and p["freq"] != "maand":  # bewust geen potje: betaal ik gewoon zo
+        p["zelf"] = True
     return p
 
 

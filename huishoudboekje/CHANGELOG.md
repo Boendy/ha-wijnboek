@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.15.0
+
+- Bij Vermogen zie je hoeveel kosten per jaar nog geen potje hebben. Tik erop en maak er meteen potjes van, elk apart of samen in één.
+- Kies je bij een rekening "Betaal ik zo", dan telt die niet meer mee in de melding.
+
 ## 0.14.2
 
 - Bij Posten zie je onder elke spaarregel ook het potje en de dag waarop het geld erin gaat.

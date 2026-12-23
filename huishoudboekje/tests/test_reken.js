@@ -98,4 +98,11 @@ const { id: _, ...spKaal } = sp;
 assert.deepStrictEqual(R.schoonItem('potjes', spKaal, []), spKaal);
 assert.deepStrictEqual(Object.keys(R.schoonItem('potjes', { naam: 'x', posten: [], saldo: null, saldoOp: null }, [])), ['naam', 'posten', 'saldo', 'saldoOp']);
 for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inleg: 1.5 }, { saldo: null }]) assert.throws(() => R.schoonItem('potjes', { ...spKaal, ...fout }, []), /beschadigd/);
+// Kosten zonder potje: alleen kwartaal en jaar, niet wat al in een potje zit of bewust zonder potje is
+{ const p = (id, bedrag, freq, categorie = 'Jaarlasten', meer = {}) => ({ id, naam: id, bedrag, freq, categorie, maand: null, contract: null, ...meer });
+  const ps = [p('a', 12000, 'jaar'), p('b', 9000, 'kwartaal', 'Wonen'), p('c', 5000, 'maand', 'Wonen'), p('d', 6000, 'jaar', 'Sparen'), p('e', 6000, 'jaar', 'Inkomen'), p('f', 6000, 'jaar', 'Overig', { zelf: true }), p('g', 6000, 'jaar'), p('h', 0, 'jaar')];
+  assert.deepStrictEqual(R.zonderPotje(ps, [{ posten: ['g'] }]).map(x => x.id), ['b', 'a']);
+  const { id, ...f } = ps[5];
+  assert.deepStrictEqual(R.schoonItem('posten', f, ['Overig']), f);
+  assert(!('zelf' in R.schoonItem('posten', { ...f, freq: 'maand' }, ['Overig'])) && !('zelf' in R.schoonItem('posten', { ...f, zelf: 'ja' }, ['Overig']))); }
 console.log('reken.js: alles klopt');

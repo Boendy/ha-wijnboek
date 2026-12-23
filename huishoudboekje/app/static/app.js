@@ -297,6 +297,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   ${catVeld(p ? p.categorie : inkomst ? 'Inkomen' : D.eigen.includes(filter) ? filter : '')}
   <p class="uitleg" id="f-om" hidden>Je spaarde hier elke maand voor. Vul bovenaan in wat de rekening per jaar is, en hieronder wanneer je hem betaalt. Je potje spaart gewoon door.</p>
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
+  ${p && p.zelf ? '<label class="schak" id="f-zelfvak">Betaal ik zo, zonder potje<input type="checkbox" name="zelf" checked></label>' : ''}
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
   <div id="f-contract"><div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
   <div class="f"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
@@ -306,7 +307,8 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
     const item = R.controleer({
       naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
-      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen);
+      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null,
+      ...(f.zelf && f.zelf.checked && f.freq.value !== 'maand' ? { zelf: true } : {}) }, D.categorieen);
     if (pot) await regelInPot(pot, item);
     else if (!p || !await postMetPot(p, item)) await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
   });
@@ -323,6 +325,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   const bij = e => {
     toonEigen(f, e);
     $('#f-maandvak').hidden = $('#f-pm').hidden = f.freq.value === 'maand';
+    if (f.zelf) $('#f-zelfvak').hidden = f.freq.value === 'maand';
     const b = R.leesBedrag(f.bedrag.value);
     $('#f-pm').textContent = b ? `Dat is ${euro(R.perMaand({ bedrag: b, freq: f.freq.value }), 2)} per maand. Zo telt het mee in je overzicht.` : 'Vul het bedrag van de rekening in. Poen rekent het om naar een bedrag per maand.';
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
