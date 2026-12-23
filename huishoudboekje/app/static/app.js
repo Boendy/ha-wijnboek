@@ -7,6 +7,8 @@ const ICOON = {
   overzicht: lijn('<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>'), posten: lijn('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   contracten: lijn('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 13h7M8.5 17h4"/>'),
   vermogen: lijn('<path d="M4 19h16M5 15l4.5-5 3.5 3 6-7M15 6h4v4"/>'),
+  oog: lijn('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  oogdicht: lijn('<path d="M10 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.7 3.6M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.3-1.5M10 10a3 3 0 0 0 4.1 4.2M3 3l18 18"/>'),
   meer: lijn('<path d="M4 7h16M4 12h16M4 17h16"/>'), plus: lijn('<path d="M12 5v14M5 12h14"/>'), dark: lijn('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'),
   light: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>'),
 };
@@ -190,9 +192,9 @@ function potScherm(pot) {
 }
 
 function kopbalk() {
-  const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
-  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && (D.slot || D.intro) ? 'Alleen voor jou' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
-  ${D && !D.slot && !D.intro ? `<button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
+  const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0;
+  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && (D.slot || D.intro) ? 'Alleen voor jou' : `${n} ${n === 1 ? 'post' : 'posten'}`}</small></span>
+  ${D && !D.slot && !D.intro ? `<button data-a="prive" aria-label="Bedragen verbergen" aria-pressed="${Prive.aan()}">${ICOON[Prive.aan() ? 'oogdicht' : 'oog']}</button><button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
 }
 function teken() {
   kopbalk();
@@ -360,6 +362,7 @@ const TIK = {
   post: v => postBlad(post(v)),
   nieuw: v => ({ post: postBlad, rekening: rekeningBlad, aandeel: aandeelBlad })[v || (tab === 'vermogen' ? 'rekening' : 'post')](null),
   sluit: () => blad.close(),
+  prive: () => { Prive.zet(!Prive.aan()); kopbalk(); $('#top [data-a=prive]').focus(); },
   thema: v => { Thema.zet(v); kopbalk(); },
   kies: () => { if (tab !== 'posten') filter = ''; tab = 'posten'; kant = 'kosten'; zoek = ''; kies = new Set(); $('#toast').className = ''; teken(); naarBoven(); },
   stopkies: () => { kies = null; teken(); },

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.0
+
+- Oogje in de kop: vervaagt alle bedragen en aantallen, zodat iemand kan meekijken. Blijft aan tot je er weer op tikt.
+
 ## 0.8.0
 
 - Contracten heeft een eigen knop in het menu. Potjes staat niet meer in het menu: maak ze via Selecteer bij Kosten, bestaande potjes staan daar bovenaan.

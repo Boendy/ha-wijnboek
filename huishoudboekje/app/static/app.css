@@ -19,6 +19,9 @@ h1{font-size:25px;line-height:1.2;font-weight:800;color:var(--kopkleur)}
 #top>div{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto;padding:10px 16px}
 #top img{width:42px;height:42px;border-radius:9px}#top .n{flex:1;min-width:0}#top b{display:block;font-size:21px;font-weight:800;line-height:1.15}#top small{font-size:14px;color:#d5e0ee}
 #top button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.75);display:grid;place-items:center;color:#fff}svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#top svg{width:22px;height:22px}
+#top [aria-pressed=true]{background:#fff;color:#0a3463;border-color:#fff}
+.geheim{font-style:normal;filter:blur(.32em);user-select:none;-webkit-user-select:none}
+[data-prive] input[inputmode=decimal]:not(:focus):not(:placeholder-shown){filter:blur(.38em)}
 .kop{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:10px}
 .knopt{min-height:44px;padding:0 4px;color:var(--link);font-weight:600}
 .lab{color:var(--zacht);font-size:15px}
