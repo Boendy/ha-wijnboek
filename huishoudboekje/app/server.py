@@ -233,10 +233,10 @@ def schrijf_samen(huis, zet, wie):
     """Wijzigingen die bij elkaar horen, zoals een potje en zijn spaarrekening. Alles of niets."""
     if not isinstance(zet, list) or not 0 < len(zet) <= 20 or not all(x["soort"] in SOORTEN and re.fullmatch(ITEM_ID, str(x["id"])) for x in zet):
         raise ValueError("Deze wijziging klopt niet.")
-    zet = [(x["soort"], x["id"], schoon(huis, x["soort"], x["item"]), x.get("versie")) for x in zet]
+    zet = [(x["soort"], x["id"], None if x["item"] is None else schoon(huis, x["soort"], x["item"]), x.get("versie")) for x in zet]
     with _lock, con:
         for soort, iid, item, versie in zet:
-            _schrijf(huis, soort, iid, item, wie, "toegevoegd" if versie is None else "gewijzigd", versie)
+            _schrijf(huis, soort, iid, item, wie, "verwijderd" if item is None else "toegevoegd" if versie is None else "gewijzigd", versie)
     return len(zet)
 
 

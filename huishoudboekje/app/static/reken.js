@@ -93,6 +93,10 @@
     return { naam: r.naam, standen: [...r.standen.filter(s => s.op !== vandaag), ...erin, { op: vandaag, bedrag: Math.max(0, rekStand(r, potjes, vandaag) + erbij) }].slice(-500) };
   }
   const uitPot = (pot, posten) => pot.posten.map(id => posten.find(p => p.id === id)).filter(p => p && groep(p.categorie) !== 'sparen');
+  // Inleg die niet voor kosten in het potje is, gaat ook van je betaalrekening af: die telt mee als regel onder Sparen
+  const spaarInleg = (pot, posten) => { const b = potje(pot, posten, pot.saldoOp), c = pot.inleg - b.nodig - b.inleg; return c >= 100 ? Math.round(c) : 0; };
+  const inlegRegels = (potjes, posten) => potjes.filter(p => gekoppeld(p) && spaarInleg(p, posten))
+    .map(p => ({ id: `pot-${p.id}`, pot: p.id, naam: p.naam, categorie: 'Sparen', bedrag: spaarInleg(p, posten), freq: 'maand', maand: null, contract: null }));
   const maandkosten = (pot, posten) => som(uitPot(pot, posten).filter(p => p.freq === 'maand'));
   const valtIn = (p, n) => p.freq !== 'maand' && p.maand && (n % 12 + 1 - p.maand + 12) % PER[p.freq] === 0;
   // Rekeningen die deze maand of eerder betaald moesten worden en nog niet zijn afgevinkt, oudste eerst
@@ -142,17 +146,23 @@
     const waarde = n * k * 100, inleg = kosten(aandeel), open = d === vandaag && vorige;
     return { aantal: n, koers: k, waarde, inleg, winst: waarde - inleg, dag: open ? n * (k - vorige) * 100 : null, dagPct: open ? (k / vorige - 1) * 100 : null };
   }
-  // Totaal per dag. Begint pas als het eerste spaarsaldo bekend is, anders lijkt invullen op winst.
+  // Totaal per dag, vanaf het eerste aandeel. Van vóór het eerste spaarsaldo is niets bekend; daar telt dat eerste saldo, anders lijkt invullen op winst.
   function verloop(rekeningen, aandelen, koers, vandaag, potjes = []) {
     const eerste = l => l.reduce((a, d) => (d < a ? d : a), '9999');
-    const begin = rekeningen.length ? eerste(rekeningen.map(r => r.standen[0].op)) : eerste(aandelen.map(a => a.mutaties[0].op));
+    const begin = eerste(aandelen.length ? aandelen.map(a => a.mutaties[0].op) : rekeningen.map(r => r.standen[0].op));
     const uit = [];
     for (let t = Math.max(utc(vandaag) - 365 * 864e5, begin === '9999' ? Infinity : utc(begin)); t <= utc(vandaag); t += 864e5) {
       const dag = new Date(t).toISOString().slice(0, 10);
-      uit.push([dag, rekeningen.reduce((s, r) => s + rekStand(r, potjes, dag), 0)
+      uit.push([dag, rekeningen.reduce((s, r) => s + (dag < r.standen[0].op ? r.standen[0].bedrag : rekStand(r, potjes, dag)), 0)
         + aandelen.reduce((s, a) => { const n = aantal(a, dag), r = koers(a); return s + (n ? n * 100 * (opDag(r, dag, x => x[0], x => x[1]) ?? r[0][1]) : 0); }, 0)]);
     }
     return uit;
+  }
+  // Voor wie net begint: wat je nu hebt, met de koersen van het afgelopen jaar
+  function terugblik(rekeningen, aandelen, koers, vandaag, potjes) {
+    const op = new Date(utc(vandaag) - 365 * 864e5).toISOString().slice(0, 10);
+    return verloop(rekeningen.map(r => ({ ...r, standen: [{ op, bedrag: rekStand(r, potjes, vandaag) }] })),
+      aandelen.filter(a => aantal(a)).map(a => ({ ...a, mutaties: [{ op, aantal: aantal(a), bedrag: 0 }] })), koers, vandaag);
   }
   // Zelfde regels als schoon_aandeel() in server.py
   function controleerAandeel(a) {
@@ -266,6 +276,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

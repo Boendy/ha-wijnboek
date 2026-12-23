@@ -1,7 +1,7 @@
 'use strict';
 // Vermogen: spaarrekeningen en aandelen. De server geeft alleen koersen; aantallen en bedragen rekent de browser zelf uit.
 
-let K = null, fondsId = null, periode = '1 jaar', G = null, zoekNr = 0; // K: koersen per beurscode, G: punten van de grafiek in beeld
+let K = null, fondsId = null, rekId = null, periode = '1 jaar', G = null, zoekNr = 0; // K: koersen per beurscode, G: punten van de grafiek in beeld
 const PERIODES = { '1 maand': 31, '3 maanden': 92, '1 jaar': 366 };
 const plusmin = c => (Math.round(c / 100) < 0 ? '' : '+ ') + euro(c);
 const pct = x => `${x <= -0.05 ? '−' : '+'} ${Math.abs(x).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
@@ -69,17 +69,25 @@ document.addEventListener('pointermove', wijs);
 document.addEventListener('pointerdown', wijs);
 
 // ---------------------------------------------------------------- schermen
+// Wie nog geen maand aandelen in Poen heeft, ziet het afgelopen jaar van wat er nu in zit; anders zou de grafiek leeg blijven
+function verloopGrafiek() {
+  const begin = D.aandelen.map(a => a.mutaties[0].op).sort()[0], net = begin && R.dagen(begin, D.vandaag) < 31;
+  const lijn_ = grafiek(R[net ? 'terugblik' : 'verloop'](D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c));
+  return lijn_ + (net && G ? '<p class="uitleg" style="margin-top:10px">Dit is wat je nu hebt, met de koersen van toen. Je spaargeld blijft in de lijn gelijk. Over een maand zie je hier je echte verloop.</p>' : '');
+}
 function vermogenScherm() {
   const fonds = fondsId && D.aandelen.find(a => a.id === fondsId);
   if (fonds) return fondsScherm(fonds);
+  const rek = rekId && D.rekeningen.find(r => r.id === rekId);
+  if (rek) return rekeningScherm(rek);
   if (!D.rekeningen.length && !D.aandelen.length) return `<div class="kop"><h1>Vermogen</h1></div><p class="leeg">Zet hier je spaargeld en aandelen bij elkaar. Je spaargeld vul je zelf in, de koersen van je aandelen haalt de app op.</p>
   <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
-    : grafiek(R.verloop(D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c))}
-  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>${inPotjes(r) ? `waarvan ${euro(inPotjes(r))} in potjes` : `bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}`}</small></span><span class="bed">${euro(R.rekStand(r, D.potjes, D.vandaag))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
+    : verloopGrafiek()}
+  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>${opRekening(r).length ? `${aantalPotjes(r)}${vrijOp(r) >= 100 ? `, ${euro(vrijOp(r))} vrij` : ''}` : `bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}`}</small></span><span class="bed">${euro(R.rekStand(r, D.potjes, D.vandaag))}</span><span class="pijl">›</span></button>`).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
     return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${dagPct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
@@ -125,9 +133,10 @@ function rekeningBlad(r) {
     if (!naam) throw new Error('Vul een omschrijving in.');
     const nu = op === D.vandaag, was = !r ? [] : nu ? R.legVast(r, D.potjes, D.vandaag).standen : r.standen;
     const standen = [...was.filter(s => s.op !== op), { op, bedrag }].sort((a, b) => (a.op < b.op ? -1 : 1)).slice(-500);
-    await samen([{ soort: 'rekeningen', id: r ? r.id : nieuwId(), versie: r ? r.versie : null, item: { naam, standen } },
+    const id = r ? r.id : nieuwId();
+    await samen([{ soort: 'rekeningen', id, versie: r ? r.versie : null, item: { naam, standen } },
       ...(mee && nu && bedrag !== stand ? [potZet(mee, { saldo: bedrag, saldoOp: D.vandaag })] : [])]);
-    if (!r) TIK.tab('vermogen');
+    if (!r) { TIK.tab('vermogen'); rekId = id; } // meteen door naar de potjes
   });
   if (r) f.querySelector('.weg').onclick = () => {
     if (potjes.length) { f.querySelector('.fout').textContent = `Op deze rekening staat potje ${potjes[0].naam}. Kies daar eerst een andere rekening.`; return; }
@@ -201,7 +210,8 @@ function fondsBlad(a) {
 const fonds = id => D.aandelen.find(a => a.id === id);
 Object.assign(TIK, {
   periode: v => { periode = v; teken(); },
-  rekening: v => rekeningBlad(D.rekeningen.find(r => r.id === v)),
+  rekening: v => { tab = 'vermogen'; potId = null; rekId = v; teken(); naarBoven(); },
+  rekwijzig: v => rekeningBlad(D.rekeningen.find(r => r.id === v)),
   fonds: v => { fondsId = v; teken(); naarBoven(); },
   fondswijzig: v => fondsBlad(fonds(v)),
   mutatie: v => mutatieBlad(fonds(v)),

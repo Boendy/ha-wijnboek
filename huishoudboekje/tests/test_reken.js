@@ -37,7 +37,18 @@ assert.deepStrictEqual(R.stand(a, reeks, '2026-12-23'), { aantal: 15, koers: 21,
 assert.strictEqual(R.stand(a, reeks, '2026-12-24').dag, null); // beurs vandaag dicht
 const r = { naam: 'Spaar', standen: [{ op: '2026-12-09', bedrag: 1000 }, { op: '2026-12-22', bedrag: 5000 }] };
 const v = R.verloop([r], [a], () => reeks, '2026-12-23');
-assert.deepStrictEqual([v.length, v[0], v[1], v[v.length - 1]], [15, ['2026-12-09', 9000], ['2026-12-10', 25000], ['2026-12-23', 36500]]);
+assert.deepStrictEqual([v.length, v[0], v[1], v[v.length - 1]], [23, ['2026-12-01', 9000], ['2026-12-02', 9000], ['2026-12-23', 36500]]);
+assert.strictEqual(R.verloop([r], [], null, '2026-12-23')[0][0], '2026-12-09');
+{ // inleg boven de kosten telt als sparen, kosten in het potje tellen niet dubbel
+  const ps = [{ id: 'a', naam: 'A', categorie: 'Jaarlasten', bedrag: 12000, freq: 'jaar', maand: 3 }, { id: 'b', naam: 'B', categorie: 'Sparen', bedrag: 2000, freq: 'maand' }];
+  const pot = { id: 'p', naam: 'P', posten: ['a'], inleg: 6000, maandelijks: 0, saldo: 0, saldoOp: '2026-12-23', dag: 1 };
+  assert.deepStrictEqual(R.inlegRegels([pot, { ...pot, inleg: undefined }], ps).map(x => [x.pot, x.bedrag, x.categorie]), [['p', 5000, 'Sparen']]);
+  assert.strictEqual(R.spaarInleg({ ...pot, posten: ['a', 'b'] }, ps), 3000);
+  assert.strictEqual(R.spaarInleg({ ...pot, inleg: 1050 }, ps), 0);
+  assert.strictEqual(R.totalen([...ps, ...R.inlegRegels([pot], ps)]).over, -8000);
+}
+const tb = R.terugblik([r], [a], () => reeks, '2026-12-23', []);
+assert.deepStrictEqual([tb.length, tb[0], tb[365]], [366, ['2025-12-23', 5000 + 15 * 800], ['2026-12-23', 36500]]); // wat je nu hebt, koersen van toen
 assert.strictEqual(R.verloop([], [a], () => reeks, '2026-12-23')[0][0], '2026-12-01');
 assert.deepStrictEqual(R.verloop([], [], () => reeks, '2026-12-23'), []);
 assert.throws(() => R.controleerAandeel({ ...a, mutaties: [...a.mutaties, { op: '2026-12-02', aantal: -11, bedrag: 1 }] }), /niet meer verkopen/);

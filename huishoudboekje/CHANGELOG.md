@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.11.0
+
+- Eén spaarrekening met al je potjes: tik op de rekening onder Vermogen en je ziet elk potje, wat er vrij is en wat je samen per maand inlegt.
+- Nieuwe spaarrekening toevoegen onder Vermogen, en daar meteen potjes onder maken. Kosten koppelen mag, maar hoeft niet.
+- Regel toevoegen in een potje: de regel staat meteen ook bij Kosten en de inleg gaat mee omhoog. Wat je los spaart in een potje telt onder Sparen.
+- Een potje kan naar een andere spaarrekening verhuizen.
+- De grafiek van je vermogen is er meteen, ook als je net begint.
+- Geen blauw kader meer om Annuleer op de telefoon.
+
 ## 0.10.1
 
 - Een formulier verdwijnt op de telefoon niet meer achter het toetsenbord, zoals bij “Maak een potje”.
