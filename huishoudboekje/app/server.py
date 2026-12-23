@@ -339,8 +339,10 @@ def schone_post(b):
          "categorie": b.get("categorie"), "maand": None, "contract": None}
     if p["freq"] not in FREQS:
         raise ValueError("Kies per maand, kwartaal of jaar.")
-    if p["categorie"] not in CATEGORIEEN:
+    c = p["categorie"]  # een eigen categorie mag, zelfde regels als schoneCategorie() in reken.js
+    if not isinstance(c, str) or not c.strip() or len(c.strip()) > 30 or c.strip()[0] in "*+":
         raise ValueError("Kies een categorie.")
+    p["categorie"] = c.strip()
     if p["freq"] != "maand" and b.get("maand") is not None:
         if type(b["maand"]) is not int or not 1 <= b["maand"] <= 12:
             raise ValueError("Kies een geldige betaalmaand.")

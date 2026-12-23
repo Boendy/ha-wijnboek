@@ -125,14 +125,22 @@
   ];
   const raadCategorie = naam => (HINTS.find(([, r]) => r.test(naam.toLowerCase())) || [null])[0];
 
+  // Een eigen categorie mag. 'auto' en 'Auto' zijn dezelfde: dan geldt de schrijfwijze die er al is.
+  function schoneCategorie(c, categorieen) {
+    const s = typeof c === 'string' ? c.replace(/\s+/g, ' ').trim() : '';
+    if (!s) throw new Error('Kies een categorie.');
+    if (s.length > 30 || /^[*+]/.test(s)) throw new Error('Kies een categorie van hoogstens 30 tekens, die niet begint met * of +.');
+    return categorieen.find(x => x.toLowerCase() === s.toLowerCase()) || s;
+  }
+
   // Zelfde regels als schone_post() in server.py; een versleuteld boekje kan de server niet controleren
   function controleer(p, categorieen) {
     if (!p.naam.trim()) throw new Error('Vul een omschrijving in.');
     if (!Number.isInteger(p.bedrag) || p.bedrag < 0 || p.bedrag > 1e8) throw new Error('Vul een geldig bedrag in.');
-    if (!categorieen.includes(p.categorie)) throw new Error('Kies een categorie.');
+    const categorie = schoneCategorie(p.categorie, categorieen);
     const c = p.contract;
     if (c && c.start && c.eind && c.eind <= c.start) throw new Error('De einddatum moet na de startdatum liggen.');
-    return { ...p, naam: p.naam.trim().slice(0, 80), maand: p.freq === 'maand' ? null : p.maand };
+    return { ...p, categorie, naam: p.naam.trim().slice(0, 80), maand: p.freq === 'maand' ? null : p.maand };
   }
 
   // Controleert een item uit een back-upbestand en laat onbekende velden weg. Zelfde regels als SCHOON in server.py.
@@ -200,6 +208,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
