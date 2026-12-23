@@ -127,7 +127,7 @@ class Test(unittest.TestCase):
         self.assertEqual((p["bedrag"], p["contract"]), (5000, POST["contract"]))
 
     def test_4_foute_invoer(self):
-        for fout in ({"naam": " "}, {"bedrag": -1}, {"bedrag": 1.5}, {"bedrag": True}, {"freq": "week"}, {"categorie": "X"},
+        for fout in ({"naam": " "}, {"bedrag": -1}, {"bedrag": 1.5}, {"bedrag": True}, {"freq": "week"}, {"categorie": " "}, {"categorie": None}, {"categorie": "*vast"}, {"categorie": "x" * 31},
                      {"contract": {"start": "2027-01-01", "eind": "2026-01-01", "opzeg": 1}},
                      {"contract": {"start": None, "eind": "31-12-2026", "opzeg": 1}}):
             self.assertEqual(call("posten/fout12", "PUT", {"versie": None, "item": {**POST, **fout}})[0], 400, fout)

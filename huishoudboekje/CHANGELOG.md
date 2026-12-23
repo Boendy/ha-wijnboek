@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.8.0
+
+- Contracten heeft een eigen knop in het menu. Potjes staat niet meer in het menu: maak ze via Selecteer bij Kosten, bestaande potjes staan daar bovenaan.
+- Bij Posten wissel je tussen Inkomsten en Kosten.
+- Eigen categorieën: kies “Nieuwe categorie…” bij een post, of zet meer posten tegelijk over via Selecteer.
+- Op de iPhone geen doorzichtige statusbalk meer, die de kop wazig maakte en een strook onder het menu gaf.
+
 ## 0.7.1
 
 - De uitleg na het inloggen is in gewonere taal geschreven.
