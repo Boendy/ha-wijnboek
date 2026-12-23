@@ -109,7 +109,7 @@ const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D
 const contracten = () => D.posten.filter(p => p.contract)
   .sort((a, b) => (R.opzegVoor(a.contract) || '9').localeCompare(R.opzegVoor(b.contract) || '9'));
 
-const regels = () => [...D.posten, ...R.inlegRegels(D.potjes, D.posten)]; // alles wat er elke maand in of uit gaat
+const regels = () => [...D.posten, ...R.inlegRegels(D.potjes, D.posten)].sort((a, b) => R.perMaand(b) - R.perMaand(a) || a.naam.localeCompare(b.naam, 'nl')); // alles wat er elke maand in of uit gaat
 function overzicht() {
   const t = R.totalen(regels());
   const delen = [['vast', 'Vast'], ['jaarlasten', 'Jaarlasten'], ['sparen', 'Sparen'], ['over', t.over < 0 ? 'Tekort' : 'Over']];
@@ -134,9 +134,10 @@ function overzicht() {
 const postTabs = () => `<div class="seg f">${[['inkomsten', 'Inkomsten'], ['kosten', 'Kosten']].map(([v, n]) => `<button data-a="kant" data-v="${v}" ${kant === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
 const FREQ = { maand: 'per maand', kwartaal: 'per kwartaal', jaar: 'per jaar' };
 function onder(p) {
-  if (p.pot) return `${potje(p.pot).posten.length ? 'Extra inleg, naar' : 'Naar'} ${esc((potRekening(potje(p.pot)) || { naam: 'spaarrekening' }).naam)}`;
-  const pot = D.potjes.find(x => R.gekoppeld(x) && x.posten.includes(p.id));
-  return [termijn(p), pot && `Via potje ${esc(pot.naam)}`].filter(Boolean).join('. ');
+  const pot = p.pot ? potje(p.pot) : D.potjes.find(x => R.gekoppeld(x) && x.posten.includes(p.id));
+  // Sparen gaat naar een rekening, een rekening wordt uit een potje betaald
+  const waar = pot && (p.categorie === 'Sparen' ? `Naar ${esc((potRekening(pot) || { naam: 'spaarrekening' }).naam)}` : `Via potje ${esc(pot.naam)}`);
+  return [termijn(p), waar].filter(Boolean).join('. ');
 }
 function termijn(p) {
   if (p.freq === 'maand') return p.contract && p.contract.eind ? `Contract t/m ${datum(p.contract.eind)}` : '';
