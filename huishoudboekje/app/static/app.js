@@ -295,6 +295,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <p class="uitleg" id="f-pm" aria-live="polite"></p>
   <div class="f"><label for="fwat">Omschrijving</label><input class="in" id="fwat" name="wat" ${GEENVUL} maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
   ${catVeld(p ? p.categorie : inkomst ? 'Inkomen' : D.eigen.includes(filter) ? filter : '')}
+  <p class="uitleg" id="f-om" hidden>Je spaarde hier elke maand voor. Vul bovenaan in wat de rekening per jaar is, en hieronder wanneer je hem betaalt. Je potje spaart gewoon door.</p>
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
   <div id="f-contract"><div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
@@ -310,6 +311,15 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     else await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
   });
   let zelfGekozen = !!f.categorie.value;
+  // Spaarpost in een potje die eigenlijk voor een rekening is: per maand sparen wordt dan één rekening per jaar, en het potje spaart gewoon door
+  const spaarde = p && p.categorie === 'Sparen' && p.freq === 'maand' && D.potjes.some(x => R.gekoppeld(x) && x.posten.includes(p.id));
+  const naarRekening = () => {
+    if (f.freq.value !== 'maand' || R.leesBedrag(f.bedrag.value) !== p.bedrag) return;
+    f.freq.value = 'jaar';
+    f.bedrag.value = bedragTekst(p.bedrag * 12);
+    if (f.wat.value === p.naam) f.wat.value = potNaam(p.naam);
+    $('#f-om').hidden = false;
+  };
   const bij = e => {
     toonEigen(f, e);
     $('#f-maandvak').hidden = $('#f-pm').hidden = f.freq.value === 'maand';
@@ -322,6 +332,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
+    if (spaarde && e.target === f.categorie && !['', 'Sparen', 'Inkomen'].includes(f.categorie.value)) naarRekening();
     if (e.target === f.wat && !zelfGekozen) f.categorie.value = R.raadCategorie(f.wat.value) || '';
     bij(e);
   };

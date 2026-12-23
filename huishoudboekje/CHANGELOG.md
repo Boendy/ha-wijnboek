@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.13.2
+
+- Een spaarpost die eigenlijk voor een jaarrekening is, zet je om door een andere categorie te kiezen. Het potje spaart gewoon door.
+
 ## 0.13.1
 
 - Bij elke regel onder Sparen staat nu naar welke spaarrekening het geld gaat.
