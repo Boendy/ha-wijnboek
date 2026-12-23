@@ -5,6 +5,10 @@ let K = null, fondsId = null, periode = '1 jaar', G = null, zoekNr = 0; // K: ko
 const PERIODES = { '1 maand': 31, '3 maanden': 92, '1 jaar': 366 };
 const plusmin = c => (Math.round(c / 100) < 0 ? '' : '+ ') + euro(c);
 const pct = x => `${x <= -0.05 ? '−' : '+'} ${Math.abs(x).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+// Groen als de dag in de plus staat. Wat op 0 afgerond wordt blijft gewoon grijs.
+const groen = (plus, tekst) => plus ? `<span class="plus">${tekst}</span>` : tekst;
+const dagEuro = c => groen(Math.round(c / 100) > 0, plusmin(c));
+const dagPct = x => groen(x >= 0.05, pct(x));
 const koersTekst = k => '€ ' + k.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: k < 10 ? 3 : 2 });
 const getal = n => n.toLocaleString('nl-NL', { maximumFractionDigits: 8 });
 const invoer = n => String(Math.round(n * 1e8) / 1e8).replace('.', ',');
@@ -32,7 +36,7 @@ function vermogenKaart() {
   const wacht = v.zonder.length ? (K ? 'niet alle koersen bekend' : 'koersen ophalen…') : '';
   return `<div class="kaart">${rij('<b>Vermogen</b>', wacht, `<b>${euro(v.spaar + v.aandelen)}</b>`)}
   ${D.rekeningen.length ? rij('Spaargeld', `${D.rekeningen.length} ${D.rekeningen.length === 1 ? 'rekening' : 'rekeningen'}`, euro(v.spaar)) : ''}
-  ${D.aandelen.length ? rij('Aandelen', fondsen(D.aandelen.length), euro(v.aandelen), v.dag === null ? '' : `vandaag ${plusmin(v.dag)}`) : ''}</div>`;
+  ${D.aandelen.length ? rij('Aandelen', fondsen(D.aandelen.length), euro(v.aandelen), v.dag === null ? '' : `vandaag ${dagEuro(v.dag)}`) : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- grafiek
@@ -71,13 +75,13 @@ function vermogenScherm() {
   <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
-  return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${plusmin(v.dag)}</div>`}
+  return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
     : grafiek(R.verloop(D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag), c => euro(c))}
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}</small></span><span class="bed">${euro(R.saldo(r))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
-    return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${pct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
+    return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${dagPct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
   }).join('')}</div>` : ''}
   ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}`;
 }
@@ -87,7 +91,7 @@ function fondsScherm(a) {
   return `<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button><div class="kop"><h1>${esc(a.naam)}</h1><button class="knopt" data-a="fondswijzig" data-v="${a.id}">Wijzig</button></div>
   ${s ? `<div class="lab">Nu waard</div><div class="groot">${euro(s.waarde)}</div>${inleg ? `<div class="lab">${euro(Math.abs(s.winst))} ${s.winst < 0 ? 'verlies' : 'winst'}, dat is ${Math.abs(s.winst / inleg * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%</div>` : ''}${grafiek(k.reeks, koersTekst)}`
     : `<p class="leeg">${K ? 'De koers is nu niet op te halen. De app probeert het vanzelf opnieuw.' : 'Koers ophalen…'}</p>`}
-  <div class="kaart">${rij('Aantal', `<span class="aantal">${getal(n)}</span>`)}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', `${plusmin(s.dag)} (${pct(s.dagPct)})`) : ''}</div>
+  <div class="kaart">${rij('Aantal', `<span class="aantal">${getal(n)}</span>`)}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', groen(s.dagPct >= 0.05, `${plusmin(s.dag)} (${pct(s.dagPct)})`)) : ''}</div>
   <button class="knop stil" data-a="mutatie" data-v="${a.id}">Bijgekocht of verkocht</button>`;
 }
 
