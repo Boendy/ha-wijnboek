@@ -81,13 +81,14 @@ function vermogenScherm() {
   const rek = rekId && D.rekeningen.find(r => r.id === rekId);
   if (rek) return rekeningScherm(rek);
   if (!D.rekeningen.length && !D.aandelen.length) return `<div class="kop"><h1>Vermogen</h1></div><p class="leeg">Zet hier je spaargeld en aandelen bij elkaar. Je spaargeld vul je zelf in, de koersen van je aandelen haalt de app op.</p>
-  <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>`;
+  <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>${lossePotjes()}`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
     : verloopGrafiek()}
-  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>${opRekening(r).length ? `${aantalPotjes(r)}${vrijOp(r) >= 100 ? `, ${euro(vrijOp(r))} vrij` : ''}` : `bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}`}</small></span><span class="bed">${euro(R.rekStand(r, D.potjes, D.vandaag))}</span><span class="pijl">›</span></button>`).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
+  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
+  ${lossePotjes()}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
     return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${dagPct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;

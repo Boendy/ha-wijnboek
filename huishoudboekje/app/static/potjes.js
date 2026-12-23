@@ -25,12 +25,24 @@ const openRekeningen = () => D.potjes.flatMap(pot => R.teBetalen(pot, D.posten, 
 const betaalMelding = ({ p, maand, pot }) => `<button class="let" data-a="betaald" data-v="${pot.id}/${p.id}/${maand}"><span><b>${esc(p.naam)} betaald?</b><span class="kl">${exact(p.bedrag)} in ${maandNaam(maand)}, uit potje ${esc(pot.naam)}</span></span><span class="pijl">›</span></button>`;
 
 // ---------------------------------------------------------------- schermen
-const potjesLijst = () => `<div class="gkop"><span>Potjes</span></div><p class="uitleg" style="margin:0 4px 8px">Dit geld zit al in de kosten hierboven. Het telt niet nog een keer mee.</p><div class="kaart">${D.potjes.map(pot => {
-  const b = R.potje(pot, D.posten, D.vandaag);
-  const stand = R.gekoppeld(pot) ? R.potStand(pot, D.vandaag) : b.hoort;
-  return `<button class="rij" data-a="pot" data-v="${pot.id}"><span class="n">${esc(pot.naam)}<small>${b.posten.length} ${b.posten.length === 1 ? 'post' : 'posten'}, ${euro(R.gekoppeld(pot) ? pot.inleg : b.nodig || b.inleg)} per maand</small></span>${stand === null ? '' : `<span class="bed">${euro(stand)}<small>${R.gekoppeld(pot) ? 'zit erin' : 'hoort erin'}</small></span>`}<span class="pijl">›</span></button>`;
-}).join('')}</div>`;
-const potKop = pot => `${rekId && pot.rekening === rekId ? `<button class="knopt" data-a="rekening" data-v="${rekId}">‹ ${esc(potRekening(pot).naam)}</button>` : '<button class="knopt" data-a="kant" data-v="kosten">‹ Kosten</button>'}<div class="kop"><h1>${esc(pot.naam)}</h1><button class="knopt" data-a="potwijzig" data-v="${pot.id}">Wijzig</button></div>`;
+const potRij = (pot, bij = '') => {
+  const b = R.potje(pot, D.posten, D.vandaag), vast_ = R.gekoppeld(pot), stand = vast_ ? R.potStand(pot, D.vandaag) : b.hoort;
+  return `<button class="rij ${bij}" data-a="pot" data-v="${pot.id}"><span class="n">${esc(pot.naam)}<small>${vast_ ? exact(pot.inleg) : euro(b.nodig || b.inleg)} per maand</small></span>${stand === null ? '' : `<span class="bed">${euro(stand)}${vast_ ? '' : '<small>hoort erin</small>'}</span>`}<span class="pijl">›</span></button>`;
+};
+// Spaarrekening in Vermogen: met potjes klapt hij open, zonder potjes ga je er meteen heen
+const openRek = new Set();
+function rekeningRij(r) {
+  const potjes = opRekening(r), open = openRek.has(r.id), vrij = vrijOp(r);
+  const sub = potjes.length ? `${aantalPotjes(r)}${vrij >= 100 ? `, ${euro(vrij)} vrij` : ''}` : `bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}`;
+  return `<button class="rij" data-a="${potjes.length ? 'klap' : 'rekening'}" data-v="${r.id}" ${potjes.length ? `aria-expanded="${open}"` : ''}><span class="n">${esc(r.naam)}<small>${sub}</small></span><span class="bed">${euro(R.rekStand(r, D.potjes, D.vandaag))}</span><span class="pijl">›</span></button>`
+    + (potjes.length && open ? `${potjes.map(p => potRij(p, 'onder')).join('')}<button class="rij onder" data-a="rekening" data-v="${r.id}"><span class="n nieuwrij">Rekening openen</span></button>` : '');
+}
+// Potjes waar nog geen rekening bij gekozen is
+function lossePotjes() {
+  const los = D.potjes.filter(p => !R.gekoppeld(p) || !potRekening(p));
+  return los.length ? `<div class="gkop"><span>Potjes zonder spaarrekening</span></div><div class="kaart">${los.map(p => potRij(p)).join('')}</div>` : '';
+}
+const potKop = pot => `${rekId && pot.rekening === rekId ? `<button class="knopt" data-a="rekening" data-v="${rekId}">‹ ${esc(potRekening(pot).naam)}</button>` : potVan === 'posten' ? '<button class="knopt" data-a="kant" data-v="kosten">‹ Kosten</button>' : '<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button>'}<div class="kop"><h1>${esc(pot.naam)}</h1><button class="knopt" data-a="potwijzig" data-v="${pot.id}">Wijzig</button></div>`;
 const maandMelding = b => b.zonderMaand.length ? `<button class="let" data-a="post" data-v="${b.zonderMaand[0].id}"><span><b>Vul de betaalmaand in bij ${esc(b.zonderMaand[0].naam)}</b><span class="kl">${b.zonderMaand.length > 1 ? `Nog ${b.zonderMaand.length} posten tellen` : 'Deze post telt'} niet mee in wat er nu in hoort te zitten.</span></span><span class="pijl">›</span></button>` : '';
 function potScherm(pot) {
   if (R.gekoppeld(pot)) return spaarpotScherm(pot);
@@ -121,6 +133,7 @@ function potBlad(pot, ids) {
     if (!item.naam) throw new Error('Vul in waar het potje voor is.');
     if (R.gekoppeld(item)) item.betaald = R.metBetaald(item, D.vandaag);
     await bewaar('potjes', id, doel ? doel.versie : null, item);
+    if (kies) potVan = 'posten';
     kies = null; tab = 'potje'; potId = id; naarBoven();
   });
   if (f.doel) f.doel.onchange = () => { $('#p-naam').hidden = !!f.doel.value; };
@@ -290,6 +303,7 @@ const potje = id => D.potjes.find(p => p.id === id);
 Object.assign(TIK, {
   koppel: v => koppelBlad(potje(v)),
   omzet: v => omzetBlad(D.rekeningen.find(r => r.id === v)),
+  klap: v => { openRek.has(v) ? openRek.delete(v) : openRek.add(v); teken(); },
   regel: v => postBlad(null, potje(v)),
   potbij: v => koppelBlad({ posten: [], saldo: null, saldoOp: null, rekening: v }),
   stort: v => stortBlad(potje(v)),
