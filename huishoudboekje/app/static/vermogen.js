@@ -23,7 +23,7 @@ async function haalKoersen() {
 setInterval(() => { if (!document.hidden && D && !D.slot && D.aandelen.length && !blad.open) haalKoersen(); }, 300000);
 
 function vermogen() {
-  const spaar = D.rekeningen.reduce((t, r) => t + R.saldo(r), 0);
+  const spaar = D.rekeningen.reduce((t, r) => t + R.rekStand(r, D.potjes, D.vandaag), 0);
   const met = D.aandelen.filter(a => K && K[a.code]).map(a => ({ a, s: R.stand(a, K[a.code].reeks, D.vandaag) }));
   const dag = met.filter(x => x.s.dag !== null);
   return { spaar, met, aandelen: met.reduce((t, x) => t + x.s.waarde, 0), dag: dag.length ? dag.reduce((t, x) => t + x.s.dag, 0) : null,
@@ -78,8 +78,8 @@ function vermogenScherm() {
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
-    : grafiek(R.verloop(D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag), c => euro(c))}
-  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}</small></span><span class="bed">${euro(R.saldo(r))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
+    : grafiek(R.verloop(D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c))}
+  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(r => `<button class="rij" data-a="rekening" data-v="${r.id}"><span class="n">${esc(r.naam)}<small>${inPotjes(r) ? `waarvan ${euro(inPotjes(r))} in potjes` : `bijgewerkt ${kortDag(r.standen[r.standen.length - 1].op)}`}</small></span><span class="bed">${euro(R.rekStand(r, D.potjes, D.vandaag))}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
     return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${dagPct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
@@ -115,17 +115,24 @@ function leesKoop(f) { // aantal en prijs per stuk naar een mutatie
 const slotKnoppen = weg => `<div class="fout" role="alert"></div><button class="knop">Opslaan</button>${weg ? `<button type="button" class="weg">${weg}</button>` : ''}`;
 
 function rekeningBlad(r) {
+  const stand = r && R.rekStand(r, D.potjes, D.vandaag), potjes = r ? opRekening(r) : [];
+  const mee = potjes.length === 1 && alleenPotjes(r) && potjes[0]; // staat er één potje op en verder niets, dan is het saldo ook dat van het potje
   const f = toon(`${r ? kop('Spaarrekening') : kopNieuw('rekening')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? (R.saldo(r) / 100).toFixed(2).replace('.', ',') : ''}"></div>
-  ${veld('wat', 'Omschrijving', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${slotKnoppen(r && 'Verwijderen')}`, async () => {
+  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? bedragTekst(stand) : ''}"></div>
+  ${veld('wat', 'Omschrijving', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${mee ? `<p class="uitleg">Op deze rekening staat alleen potje ${esc(mee.naam)}. Pas je het saldo van vandaag aan, dan gaat het potje mee.</p>` : ''}${slotKnoppen(r && 'Verwijderen')}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value), op = leesDag(f), naam = f.wat.value.trim();
     if (bedrag === null || bedrag > 1e8) throw new Error('Vul een bedrag in, bijvoorbeeld 2500 of 2500,50.');
     if (!naam) throw new Error('Vul een omschrijving in.');
-    const standen = [...(r ? r.standen : []).filter(s => s.op !== op), { op, bedrag }].sort((a, b) => (a.op < b.op ? -1 : 1)).slice(-500);
-    await bewaar('rekeningen', r ? r.id : nieuwId(), r ? r.versie : null, { naam, standen });
+    const nu = op === D.vandaag, was = !r ? [] : nu ? R.legVast(r, D.potjes, D.vandaag).standen : r.standen;
+    const standen = [...was.filter(s => s.op !== op), { op, bedrag }].sort((a, b) => (a.op < b.op ? -1 : 1)).slice(-500);
+    await samen([{ soort: 'rekeningen', id: r ? r.id : nieuwId(), versie: r ? r.versie : null, item: { naam, standen } },
+      ...(mee && nu && bedrag !== stand ? [potZet(mee, { saldo: bedrag, saldoOp: D.vandaag })] : [])]);
     if (!r) TIK.tab('vermogen');
   });
-  if (r) f.querySelector('.weg').onclick = () => { blad.close(); doe(() => verwijder('rekeningen', r)); };
+  if (r) f.querySelector('.weg').onclick = () => {
+    if (potjes.length) { f.querySelector('.fout').textContent = `Op deze rekening staat potje ${potjes[0].naam}. Kies daar eerst een andere rekening.`; return; }
+    blad.close(); doe(() => verwijder('rekeningen', r));
+  };
   else f.bedrag.focus();
 }
 
