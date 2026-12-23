@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.3.1
+
+- Nieuw logo.
+- Importeren: de regel met kolomkoppen telt niet meer als overgeslagen.
+
 ## 0.3.0
 
 - De app heet voortaan Poen. Je gegevens en instellingen blijven staan.

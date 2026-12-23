@@ -25,4 +25,6 @@ assert.strictEqual(R.gespaard(posten[3], '2027-02-01').bedrag, 72000); // betaal
 assert.strictEqual(R.gespaard(posten[3], '2027-03-01').bedrag, 6000);
 assert.strictEqual(R.gespaard(posten[2], '2026-12-23').bedrag, 6000); // kwartaal: jan, apr, jul, okt
 assert.strictEqual(R.raadCategorie('Autoverzekering'), 'Verzekeringen');
+const csv = R.leesLijst(R.alsCsv([{ naam: 'Krant', bedrag: 1250, freq: 'maand', categorie: 'Abonnementen' }]), ['Abonnementen']);
+assert.deepStrictEqual([csv.posten.length, csv.posten[0].bedrag, csv.over], [1, 1250, []]); // eigen export, zonder kolomkoppen
 console.log('reken.js: alles klopt');

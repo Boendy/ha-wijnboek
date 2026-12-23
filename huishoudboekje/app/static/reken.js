@@ -97,6 +97,7 @@
     const categorie = x => categorieen.find(c => c.toLowerCase() === x.toLowerCase().replace(/:$/, ''));
     const posten = [], over = [];
     let kopje = null;
+    if (regels.length && cellen(regels[0])[0].toLowerCase() === 'naam') regels.shift(); // kolomkoppen, zoals in poen.csv
     for (const r of regels) {
       const cs = cellen(r).filter(Boolean);
       if (!cs.length) continue;
