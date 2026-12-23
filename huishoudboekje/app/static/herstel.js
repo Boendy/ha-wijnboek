@@ -160,13 +160,12 @@ const introStappen = () => [
     ['agenda', 'Contracten op tijd opzeggen', 'Je ziet wanneer je moet beslissen'],
     ['groei', 'Potjes en vermogen', 'Sparen voor grote rekeningen, met je spaargeld en aandelen erbij']]],
   D.versleuteld ? ['Alleen jij kunt dit lezen', 'Je gegevens worden versleuteld opgeslagen.', [
-    ['slot', 'Versleuteld op je eigen toestel', 'Pas daarna gaan je gegevens naar de server'],
-    ['dicht', 'Niet leesbaar voor anderen', 'Ook de beheerder kan je posten en bedragen niet lezen'],
-    ['sleutel', 'Jij hebt de sleutel', 'Bewaar je geheime code en je herstelcode goed. Zonder die twee kan niemand je gegevens openen, ook jij niet']]]
-    : ['Dit is jullie eigen boekje', 'Het staat op je eigen server.', [
-      ['slot', 'Achter je eigen login', 'Alleen wie jij toelaat, komt bij dit boekje'],
-      ['dicht', 'Familieboekjes zijn versleuteld', 'Die kan niemand anders lezen, ook jij als beheerder niet'],
-      ['sleutel', 'Dit boekje is niet versleuteld', 'Het is leesbaar voor wie bij je server kan']]],
+    ['slot', 'Alles gaat op slot', 'Je telefoon of computer maakt je gegevens onleesbaar voordat ze worden opgeslagen'],
+    ['dicht', 'Niemand kan meelezen', 'Ook de beheerder van Poen kan je posten en bedragen niet zien'],
+    ['sleutel', 'Jouw code is de sleutel', 'Je maakt zo een geheime code en krijgt een herstelcode. Bewaar ze goed. Ben je ze allebei kwijt, dan kan niemand je boekje nog openen']]]
+    : ['Wie kan wat zien?', 'Iedereen heeft een eigen boekje.', [
+      ['slot', 'Jouw boekje', 'Je opent het met je eigen login. Het staat op je eigen Home Assistant en is daar niet versleuteld'],
+      ['dicht', 'Boekjes van je familie', 'Die zijn versleuteld met hun eigen code. Jij kunt ze niet lezen, en zij kunnen jouw boekje niet zien']]],
   ['Je raakt niets kwijt', 'Daar hoef je zelf niets voor te doen.', [
     ['terug', 'Elke dag automatisch een back-up', D.versleuteld ? 'Ook die is versleuteld' : 'Op je eigen server'],
     ['bestand', 'Elke wijziging is terug te zetten', 'Via het logboek, onder Meer. Daar kun je ook zelf een back-up bewaren']]],
