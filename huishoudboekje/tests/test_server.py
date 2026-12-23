@@ -137,11 +137,12 @@ class Test(unittest.TestCase):
         pot = {"naam": "Huis", "posten": ["internet1", "internet1"], "saldo": 1000, "saldoOp": "2026-12-23"}
         self.assertEqual(call("potjes/potje1", "PUT", {"versie": None, "item": pot})[0], 200)
         self.assertEqual(call("alles")[1]["potjes"][0]["posten"], ["internet1"])
-        spaar = {**pot, "posten": ["internet1"], "inleg": 5000, "maandelijks": 0, "dag": 31, "rekening": "potrek1", "betaald": {"internet1": "2026-11"}}
+        spaar = {**pot, "posten": ["internet1"], "inleg": 5000, "maandelijks": 0, "dag": 31, "rekening": "potrek1", "betaald": {"internet1": "2026-11"},
+                 "doel": 150000, "eind": "2027-07-01", "vanaf": {"op": "2026-08-01", "bedrag": 0}}
         rek = {"naam": "Potrekening", "standen": [{"op": "2026-12-23", "bedrag": 1000}]}
         samen = lambda versie, item: call("samen", "POST", {"zet": [{"soort": "rekeningen", "id": "potrek1", "versie": None, "item": rek},
                                                                     {"soort": "potjes", "id": "potje1", "versie": versie, "item": item}]})[0]
-        for fout in ({"dag": 30}, {"dag": None}, {"rekening": None}, {"inleg": -1}, {"maandelijks": None}, {"saldo": None}, {"betaald": {"internet1": "2026-13"}}, {"betaald": []}):
+        for fout in ({"dag": 30}, {"dag": None}, {"rekening": None}, {"inleg": -1}, {"maandelijks": None}, {"saldo": None}, {"betaald": {"internet1": "2026-13"}}, {"betaald": []}, {"doel": -5}, {"eind": "straks"}, {"vanaf": {"op": "2026-08-01", "bedrag": -1}}):
             self.assertEqual(samen(1, {**spaar, **fout}), 400, fout)
         self.assertEqual(samen(7, spaar), 409)
         self.assertNotIn("Potrekening", [r["naam"] for r in call("alles")[1]["rekeningen"]])  # alles of niets
