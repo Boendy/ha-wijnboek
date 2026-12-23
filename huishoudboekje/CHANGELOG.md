@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.14.2
+
+- Bij Posten zie je onder elke spaarregel ook het potje en de dag waarop het geld erin gaat.
+
 ## 0.14.1
 
 - Elk potje heeft zijn eigen overboeking: de uitleg noemt alleen nog het bedrag van dat potje.

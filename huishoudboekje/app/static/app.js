@@ -136,7 +136,7 @@ const FREQ = { maand: 'per maand', kwartaal: 'per kwartaal', jaar: 'per jaar' };
 function onder(p) {
   const pot = p.pot ? potje(p.pot) : D.potjes.find(x => R.gekoppeld(x) && x.posten.includes(p.id));
   // Sparen gaat naar een rekening, een rekening wordt uit een potje betaald
-  const waar = pot && (p.categorie === 'Sparen' ? `Naar ${esc((potRekening(pot) || { naam: 'spaarrekening' }).naam)}` : `Via potje ${esc(pot.naam)}`);
+  const waar = pot && (p.categorie === 'Sparen' ? `Naar ${esc((potRekening(pot) || { naam: 'spaarrekening' }).naam)}<br>Potje ${esc(pot.naam)}${pot.inleg ? `, elke ${pot.dag === 31 ? 'laatste dag van de maand' : `maand op ${dagNaam(pot.dag)}`}` : ''}` : `Via potje ${esc(pot.naam)}`);
   return [termijn(p), waar].filter(Boolean).join('. ');
 }
 function termijn(p) {
