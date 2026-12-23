@@ -187,7 +187,7 @@ function logScherm() {
 }
 function kopbalk() {
   const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
-  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png" alt=""><span class="n"><b>Poen</b><small>${D && D.slot ? 'Alleen voor jou leesbaar' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
+  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && D.slot ? 'Alleen voor jou leesbaar' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
   ${D && !D.slot ? `<button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
 }
 function teken() {
