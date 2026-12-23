@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.4.1
+
+- Na een update zie je altijd meteen de nieuwe schermen, ook als je browser nog een oude kopie had.
+
 ## 0.4.0
 
 - Nieuw: Vermogen. Je spaarrekeningen en aandelen bij elkaar, met actuele koersen, winst en een grafiek.

@@ -331,5 +331,7 @@ async function start() {
 }
 // Terug in de app na een tijdje: verse gegevens, maar nooit onder een open formulier of selectie door
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && D && !blad.open && !kies && !D.slot && tab !== 'import') laad().then(teken).catch(() => {});
+  if (document.hidden || !D || blad.open || kies || D.slot || tab === 'import') return;
+  const versie = D.app; // na een update van de app hoort er ook een nieuwe pagina bij
+  laad().then(() => (D.app === versie ? teken() : location.reload())).catch(() => {});
 });
