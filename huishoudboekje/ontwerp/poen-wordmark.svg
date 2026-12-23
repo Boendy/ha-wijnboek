@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 150">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00C8EE"/><stop offset=".4" stop-color="#0872E8"/><stop offset="1" stop-color="#F00091"/></linearGradient></defs>
+<g transform="translate(0 10) scale(.125)">
+<rect x="72" y="72" width="880" height="880" rx="210" fill="url(#g)"/>
+<path d="M512 238 L276 440 Q257 457 270 480 Q282 501 309 501 H344 V720 Q344 782 406 782 H618 Q680 782 680 720 V501 H715 Q742 501 754 480 Q767 457 748 440 Z" fill="white"/>
+<text x="512" y="638" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="310" font-weight="700" fill="#1452B8">€</text>
+</g><text x="142" y="108" font-family="Arial,sans-serif" font-size="86" font-weight="700" fill="#102F55">Poen</text></svg>
