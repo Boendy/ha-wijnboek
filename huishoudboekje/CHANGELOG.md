@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.15.1
+
+- Bij Vermogen kun je de grafiek verbergen en weer tonen. Poen onthoudt je keuze op dit apparaat.
+
 ## 0.15.0
 
 - Bij Vermogen zie je hoeveel kosten per jaar nog geen potje hebben. Tik erop en maak er meteen potjes van, elk apart of samen in één.

@@ -70,7 +70,11 @@ document.addEventListener('pointerdown', wijs);
 
 // ---------------------------------------------------------------- schermen
 // Wie nog geen maand aandelen in Poen heeft, ziet het afgelopen jaar van wat er nu in zit; anders zou de grafiek leeg blijven
+// Grafiek verbergen geldt alleen op dit apparaat
+let grafDicht = false;
+try { grafDicht = localStorage.getItem('hb-grafiek') === 'dicht'; } catch { /* privévenster: geldt dan alleen nu */ }
 function verloopGrafiek() {
+  if (grafDicht) { G = null; return ''; }
   const begin = D.aandelen.map(a => a.mutaties[0].op).sort()[0], net = begin && R.dagen(begin, D.vandaag) < 31;
   const lijn_ = grafiek(R[net ? 'terugblik' : 'verloop'](D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c));
   return lijn_ + (net && G ? '<p class="uitleg" style="margin-top:10px">Dit is wat je nu hebt, met de koersen van toen. Je spaargeld blijft in de lijn gelijk. Over een maand zie je hier je echte verloop.</p>' : '');
@@ -84,10 +88,10 @@ function vermogenScherm() {
   <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button><div style="margin-top:18px">${zonderMelding()}</div>${lossePotjes()}`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
-  return `<div class="lab">Vermogen</div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
+  return `<div class="tss"><span class="lab">Vermogen</span><button class="knopt" style="margin:-10px 0" data-a="grafiek" aria-expanded="${!grafDicht}">${grafDicht ? 'Toon grafiek' : 'Verberg grafiek'}</button></div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
     : verloopGrafiek()}
-  ${zonderMelding()}
+  ${grafDicht ? '<div style="height:14px"></div>' : ''}${zonderMelding()}
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${lossePotjes()}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
@@ -211,6 +215,11 @@ function fondsBlad(a) {
 
 const fonds = id => D.aandelen.find(a => a.id === id);
 Object.assign(TIK, {
+  grafiek: () => {
+    grafDicht = !grafDicht;
+    try { localStorage.setItem('hb-grafiek', grafDicht ? 'dicht' : 'open'); } catch { /* geldt dan alleen nu */ }
+    teken();
+  },
   periode: v => { periode = v; teken(); },
   rekening: v => { tab = 'vermogen'; potId = null; rekId = v; teken(); naarBoven(); },
   rekwijzig: v => rekeningBlad(D.rekeningen.find(r => r.id === v)),
