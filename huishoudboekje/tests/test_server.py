@@ -147,7 +147,8 @@ class Test(unittest.TestCase):
         self.assertNotIn("Potrekening", [r["naam"] for r in call("alles")[1]["rekeningen"]])  # alles of niets
         self.assertEqual(samen(1, spaar), 200)
         self.assertEqual({k: v for k, v in call("alles")[1]["potjes"][0].items() if k not in ("id", "versie")}, spaar)
-        self.assertEqual(call("rekeningen/potrek1", "DELETE", {"versie": 1})[0], 200)
+        self.assertEqual(call("samen", "POST", {"zet": [{"soort": "rekeningen", "id": "potrek1", "versie": 1, "item": None}]})[0], 200)
+        self.assertNotIn("Potrekening", [r["naam"] for r in call("alles")[1]["rekeningen"]])
 
     def test_5a_vermogen(self):
         rek = {"naam": "Spaar", "standen": [{"op": "2026-12-20", "bedrag": 5}, {"op": "2026-12-01", "bedrag": 3}]}

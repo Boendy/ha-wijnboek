@@ -109,8 +109,9 @@ const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D
 const contracten = () => D.posten.filter(p => p.contract)
   .sort((a, b) => (R.opzegVoor(a.contract) || '9').localeCompare(R.opzegVoor(b.contract) || '9'));
 
+const regels = () => [...D.posten, ...R.inlegRegels(D.potjes, D.posten)]; // alles wat er elke maand in of uit gaat
 function overzicht() {
-  const t = R.totalen(D.posten);
+  const t = R.totalen(regels());
   const delen = [['vast', 'Vast'], ['jaarlasten', 'Jaarlasten'], ['sparen', 'Sparen'], ['over', t.over < 0 ? 'Tekort' : 'Over']];
   const cats = D.categorieen.filter(c => R.groep(c) === 'vast')
     .map(c => [c, R.som(D.posten.filter(p => p.categorie === c))]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
@@ -133,24 +134,29 @@ function overzicht() {
 const postTabs = () => `<div class="seg f">${[['inkomsten', 'Inkomsten'], ['kosten', 'Kosten']].map(([v, n]) => `<button data-a="kant" data-v="${v}" ${kant === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
 const FREQ = { maand: 'per maand', kwartaal: 'per kwartaal', jaar: 'per jaar' };
 function onder(p) {
+  if (p.pot) return `Naar ${esc((potRekening(potje(p.pot)) || { naam: 'spaarrekening' }).naam)}`;
+  const pot = D.potjes.find(x => R.gekoppeld(x) && x.posten.includes(p.id));
+  return [termijn(p), pot && `Via potje ${esc(pot.naam)}`].filter(Boolean).join('. ');
+}
+function termijn(p) {
   if (p.freq === 'maand') return p.contract && p.contract.eind ? `Contract t/m ${datum(p.contract.eind)}` : '';
   return `${exact(p.bedrag)} ${FREQ[p.freq]}${p.maand ? ', ' + (p.freq === 'jaar' ? 'in ' : 'vanaf ') + MND[p.maand - 1] : ''}`;
 }
 function postRij(p) {
   const sub = onder(p);
-  return `<button class="rij" data-a="${kies ? 'vink' : 'post'}" data-v="${p.id}" ${kies ? `aria-pressed="${kies.has(p.id)}"` : ''}>
+  return `<button class="rij" data-a="${kies ? 'vink' : p.pot ? 'pot' : 'post'}" data-v="${p.pot || p.id}" ${kies ? `aria-pressed="${kies.has(p.id)}"` : ''}>
   ${kies ? `<span class="vink">${kies.has(p.id) ? '✓' : ''}</span>` : ''}<span class="n">${esc(p.naam)}${sub ? `<small>${sub}</small>` : ''}</span><span class="bed">${euro(R.perMaand(p), 2)}</span></button>`;
 }
 function lijst() {
   const z = zoek.trim().toLowerCase();
-  const ps = D.posten.filter(p => (p.categorie === 'Inkomen') === (kant === 'inkomsten') && (!z || p.naam.toLowerCase().includes(z)) && (!filter || p.categorie === filter || (filter === '*vast' && R.groep(p.categorie) === 'vast')));
+  const ps = (kies ? D.posten : regels()).filter(p => (p.categorie === 'Inkomen') === (kant === 'inkomsten') && (!z || p.naam.toLowerCase().includes(z)) && (!filter || p.categorie === filter || (filter === '*vast' && R.groep(p.categorie) === 'vast')));
   return D.categorieen.map(c => {
     const g = ps.filter(p => p.categorie === c);
     return g.length ? `<div class="gkop"><span>${esc(c)}</span><span>${euro(R.som(g))} p/m</span></div><div class="kaart">${g.map(postRij).join('')}</div>` : '';
   }).join('') || `<p class="leeg">${z ? 'Niets gevonden.' : kant === 'inkomsten' ? 'Nog geen inkomsten. Tik op de plusknop om ze toe te voegen.' : 'Nog geen kosten. Tik op de plusknop om ze toe te voegen.'}</p>`;
 }
 function posten() {
-  const inkomsten = kant === 'inkomsten', alles = D.posten.filter(p => (p.categorie === 'Inkomen') === inkomsten);
+  const inkomsten = kant === 'inkomsten', alles = regels().filter(p => (p.categorie === 'Inkomen') === inkomsten);
   const titel = filter === '*vast' ? 'Vaste lasten' : filter || (inkomsten ? 'Inkomsten' : 'Kosten');
   return `${kies ? '' : postTabs()}<div class="kop">${kies ? `<button class="knopt" data-a="stopkies">Annuleer</button><b>${kies.size} gekozen</b><span></span>`
     : `<h1>${esc(titel)}</h1>${D.eigen.includes(filter) ? `<button class="knopt" data-a="hernoem" data-v="${esc(filter)}">Wijzig</button>` : inkomsten || !alles.length ? '' : '<button class="knopt" data-a="kies">Selecteer</button>'}`}</div>
@@ -187,13 +193,13 @@ function teken() {
   if (D.intro) { $('#balk').innerHTML = ''; introScherm(); return; }
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
-  if (tab === 'potje' && !pot) tab = 'posten';
+  if (tab === 'potje' && !pot) tab = rekId ? 'vermogen' : 'posten';
   $('#scherm').className = kies ? 'kiezen' : '';
   $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'fblijst' ? feedbackScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'potje' ? potScherm(pot) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
-  const actief = tab === 'potje' ? 'posten' : tab;
+  const actief = tab === 'potje' ? (rekId ? 'vermogen' : 'posten') : tab;
   const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('vermogen', 'Vermogen')}${knop('contracten', 'Contracten')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
@@ -203,6 +209,7 @@ function teken() {
 
 // ---------------------------------------------------------------- formulieren
 const blad = $('#blad');
+blad.tabIndex = -1;
 // Zolang het blad open is staat de pagina erachter stil. Vastzetten met 'fixed', want iOS negeert overflow:hidden soms.
 let vastOp = null;
 function zetVast() {
@@ -242,7 +249,7 @@ function toon(html, bewaar) {
     }
     k.disabled = false;
   };
-  if (!blad.open) { zetVast(); blad.showModal(); }
+  if (!blad.open) { zetVast(); blad.showModal(); blad.focus(); } // anders krijgt Annuleer een kader
   return f;
 }
 const kop = t => `<div class="kop"><button type="button" class="knopt" data-a="sluit">Annuleer</button><b>${t}</b><span></span></div>`;
@@ -279,10 +286,10 @@ function hernoemBlad(oud) {
   begin(f.eigencat);
 }
 
-function postBlad(p) {
+function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   const nieuwContract = !p && tab === 'contracten', c = p ? p.contract : nieuwContract ? { opzeg: 1 } : null;
   const inkomst = !p && tab === 'posten' && kant === 'inkomsten';
-  const f = toon(`${p ? kop('Post wijzigen') : kopNieuw('post')}
+  const f = toon(`${p ? kop('Post wijzigen') : pot ? kop('Regel toevoegen') : kopNieuw('post')}
   <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Bedrag op de rekening" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
   <div class="f seg" role="radiogroup" aria-label="Hoe vaak">${[['maand', 'Maand'], ['kwartaal', 'Kwartaal'], ['jaar', 'Jaar']].map(([v, n]) => `<label><input type="radio" name="freq" value="${v}" ${(p ? p.freq : 'maand') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
   <p class="uitleg" id="f-pm" aria-live="polite"></p>
@@ -296,9 +303,11 @@ function postBlad(p) {
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${p ? '<button type="button" class="weg">Verwijderen</button>' : ''}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
-    await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, R.controleer({
+    const item = R.controleer({
       naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
-      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen));
+      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value) } : null }, D.categorieen);
+    if (pot) await regelInPot(pot, item);
+    else await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
   });
   let zelfGekozen = !!f.categorie.value;
   const bij = e => {
@@ -325,7 +334,7 @@ function postBlad(p) {
 // ---------------------------------------------------------------- tikken
 const naarBoven = () => { if (vastOp !== null) vastOp = 0; scrollTo(0, 0); };
 const TIK = {
-  tab: v => { tab = v; filter = zoek = ''; potId = kies = fondsId = null; teken(); naarBoven(); },
+  tab: v => { tab = v; filter = zoek = ''; potId = kies = fondsId = rekId = null; teken(); naarBoven(); },
   kant: v => { kant = v; TIK.tab('posten'); },
   hernoem: hernoemBlad,
   zetcat: () => catBlad([...kies]),
@@ -339,7 +348,7 @@ const TIK = {
   stopkies: () => { kies = null; teken(); },
   vink: v => { kies.has(v) ? kies.delete(v) : kies.add(v); teken(); },
   maakpot: () => potBlad(null, [...kies]),
-  pot: v => { tab = 'potje'; potId = v; teken(); naarBoven(); },
+  pot: v => { if (tab !== 'vermogen') rekId = null; tab = 'potje'; potId = v; teken(); naarBoven(); },
   potwijzig: v => potBlad(D.potjes.find(p => p.id === v)),
 };
 document.addEventListener('click', e => {
