@@ -5,10 +5,11 @@ let K = null, fondsId = null, periode = '1 jaar', G = null, zoekNr = 0; // K: ko
 const PERIODES = { '1 maand': 31, '3 maanden': 92, '1 jaar': 366 };
 const plusmin = c => (Math.round(c / 100) < 0 ? '' : '+ ') + euro(c);
 const pct = x => `${x <= -0.05 ? '−' : '+'} ${Math.abs(x).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-// Groen als de dag in de plus staat. Wat op 0 afgerond wordt blijft gewoon grijs.
-const groen = (plus, tekst) => plus ? `<span class="plus">${tekst}</span>` : tekst;
-const dagEuro = c => groen(Math.round(c / 100) > 0, plusmin(c));
-const dagPct = x => groen(x >= 0.05, pct(x));
+// Groen als de dag in de plus staat, rood in de min. Wat op 0 afgerond wordt houdt de gewone kleur.
+const kleur = (n, tekst) => n ? `<span class="${n > 0 ? 'plus' : 'min'}">${tekst}</span>` : tekst;
+const pctKant = x => x >= 0.05 ? 1 : x <= -0.05 ? -1 : 0;
+const dagEuro = c => kleur(Math.round(c / 100), plusmin(c));
+const dagPct = x => kleur(pctKant(x), pct(x));
 const koersTekst = k => '€ ' + k.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: k < 10 ? 3 : 2 });
 const getal = n => n.toLocaleString('nl-NL', { maximumFractionDigits: 8 });
 const invoer = n => String(Math.round(n * 1e8) / 1e8).replace('.', ',');
@@ -91,7 +92,7 @@ function fondsScherm(a) {
   return `<button class="knopt" data-a="tab" data-v="vermogen">‹ Vermogen</button><div class="kop"><h1>${esc(a.naam)}</h1><button class="knopt" data-a="fondswijzig" data-v="${a.id}">Wijzig</button></div>
   ${s ? `<div class="lab">Nu waard</div><div class="groot">${euro(s.waarde)}</div>${inleg ? `<div class="lab">${euro(Math.abs(s.winst))} ${s.winst < 0 ? 'verlies' : 'winst'}, dat is ${Math.abs(s.winst / inleg * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 })}%</div>` : ''}${grafiek(k.reeks, koersTekst)}`
     : `<p class="leeg">${K ? 'De koers is nu niet op te halen. De app probeert het vanzelf opnieuw.' : 'Koers ophalen…'}</p>`}
-  <div class="kaart">${rij('Aantal', `<span class="aantal">${getal(n)}</span>`)}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', groen(s.dagPct >= 0.05, `${plusmin(s.dag)} (${pct(s.dagPct)})`)) : ''}</div>
+  <div class="kaart">${rij('Aantal', `<span class="aantal">${getal(n)}</span>`)}${s ? rij('Koers nu', koersTekst(s.koers)) : ''}${n ? rij('Gemiddeld gekocht voor', koersTekst(inleg / 100 / n)) : ''}${s && s.dag !== null ? rij('Vandaag', kleur(pctKant(s.dagPct), `${plusmin(s.dag)} (${pct(s.dagPct)})`)) : ''}</div>
   <button class="knop stil" data-a="mutatie" data-v="${a.id}">Bijgekocht of verkocht</button>`;
 }
 
