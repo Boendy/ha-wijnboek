@@ -45,10 +45,10 @@ De server bewaart alleen onleesbare gegevens.
 
 ## Eigen adres via Cloudflare
 
-1. Maak in Zero Trust → Access → Applications een Self-hosted applicatie voor het adres. Voeg een policy *Allow* toe met alleen de e-mailadressen die mogen meedoen, en gebruik One-time PIN als inlogmethode.
+1. Maak in Zero Trust → Access → Applications een Self-hosted applicatie voor het adres met pad `app` (dus `poen.voorbeeld.nl/app`). Alles buiten `/app/` is een openbare startpagina; de app geeft gegevens alleen onder `/app/`. Voeg een policy *Allow* toe met alleen de e-mailadressen die mogen meedoen, en gebruik One-time PIN als inlogmethode.
 2. Vul `cf_team_domain`, `cf_aud` en `toegestane_emails` in, zet `familie_toegang` aan en herstart de app.
 3. Voeg daarna in de Cloudflared-app bij *additional_hosts* de hostnaam toe met service `http://<hostnaam-van-deze-app>:8099`.
-4. Zet `/openbaar/*` open als *public path*, anders vindt iOS het app-icoon niet. Daar staan alleen iconen.
+4. Optioneel: een overzichtspagina met alle apps staat op poort 8098. Voeg daarvoor een tweede hostnaam toe met service `http://<hostnaam-van-deze-app>:8098`, zonder Access. Die poort kent alleen die pagina.
 
 Iemand toevoegen is daarna alleen een e-mailadres in de Access-policy zetten.
 

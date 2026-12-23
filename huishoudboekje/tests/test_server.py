@@ -90,7 +90,7 @@ class Test(unittest.TestCase):
             json.dump({"toegestane_ha_gebruikers": ["id-een"], "telegram": "notify.test"}, f)
         beurs = HTTPServer(("127.0.0.1", 0), NepBeurs)
         threading.Thread(target=beurs.serve_forever, daemon=True).start()
-        cls.env = dict(os.environ, HB_PORT="18199", HB_OPTIONS=opt, HB_DB=os.path.join(cls.tmp, "db"), HB_INGRESS_IP="127.0.0.1",
+        cls.env = dict(os.environ, HB_PORT="18199", HB_APPS_PORT="19199", HB_OPTIONS=opt, HB_DB=os.path.join(cls.tmp, "db"), HB_INGRESS_IP="127.0.0.1",
                        HB_BACKUP_DIR=os.path.join(cls.tmp, "bk"), HB_HA_API=f"http://127.0.0.1:{ha.server_port}",
                        HB_KOERS_API=f"http://127.0.0.1:{beurs.server_port}")
         cls.start()

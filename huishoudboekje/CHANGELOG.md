@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.6.0
+
+- Eigen startpagina met uitleg en een inlogknop. Ben je al ingelogd, dan ga je direct door naar je boekje.
+- Overzicht van alle apps op apps.boendy.com, ook te vinden onder Meer.
+- De app zelf staat voortaan onder /app/. Alleen dat deel hoort achter Cloudflare Access.
+
 ## 0.5.0
 
 - Logboek: elke wijziging is een herstelpunt. Zet één onderdeel terug of je hele boekje.

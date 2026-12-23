@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.38.0
+- Eigen startpagina met uitleg, een inlogknop en aanmelden. Ben je al ingelogd, dan ga je direct door naar je wijnen.
+- Alle apps bij elkaar op apps.boendy.com, ook te vinden bij Mijn profiel.
+- De app zelf staat voortaan onder /app/. Alleen dat deel hoort achter Cloudflare Access.
+
 ## 1.37.2
 - Na een update laadt de telefoon altijd meteen alle nieuwe onderdelen, ook als er nog een oude kopie is bewaard.
 

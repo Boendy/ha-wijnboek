@@ -47,7 +47,7 @@ def start(tmp, poort, familie=True):
     opt = os.path.join(tmp, "opt.json")
     with open(opt, "w") as f:
         json.dump({"toegestane_emails": ["ik@test.nl"], "cf_team_domain": "team.test", "cf_aud": "app", "familie_toegang": familie}, f)
-    env = dict(os.environ, HB_PORT=str(poort), HB_OPTIONS=opt, HB_DB=os.path.join(tmp, "db"), HB_BACKUP_DIR=os.path.join(tmp, "bk"), HB_CERTS=Test.certs)
+    env = dict(os.environ, HB_PORT=str(poort), HB_APPS_PORT=str(poort + 1000), HB_OPTIONS=opt, HB_DB=os.path.join(tmp, "db"), HB_BACKUP_DIR=os.path.join(tmp, "bk"), HB_CERTS=Test.certs)
     p = subprocess.Popen([sys.executable, SERVER], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(50):
         try:
@@ -59,12 +59,26 @@ def start(tmp, poort, familie=True):
 
 
 def call(pad, methode="GET", body=None, wie=None, poort=18299, kluis="QUJD"):
-    req = urllib.request.Request(f"http://127.0.0.1:{poort}/api/{pad}", method=methode, headers={"X-Kluis": kluis, **(wie or {})}, data=None if body is None else json.dumps(body).encode())
+    req = urllib.request.Request(f"http://127.0.0.1:{poort}/app/api/{pad}", method=methode, headers={"X-Kluis": kluis, **(wie or {})}, data=None if body is None else json.dumps(body).encode())
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
             return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read())
+
+
+class GeenOmleiding(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None
+
+
+def kaal(url, headers=None, methode="GET", body=None):
+    """(status, doel, tekst) zonder omleidingen te volgen."""
+    try:
+        with urllib.request.build_opener(GeenOmleiding).open(urllib.request.Request(url, headers=headers or {}, method=methode, data=body), timeout=10) as r:
+            return r.status, None, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Location"), e.read().decode("utf-8", "replace")
 
 
 PA, MA, OOM, IK = (als(f"{n}@test.nl") for n in ("pa", "ma", "oom", "ik"))
@@ -167,6 +181,31 @@ class Test(unittest.TestCase):
         pa = call("alles", wie=PA)[1]
         self.assertEqual((pa["posten"], pa["kluis"], call("log", wie=PA)[1]), ([], None, []))
         self.assertEqual((len(call("alles", wie=OOM)[1]["posten"]), len(call("alles", wie=IK)[1]["posten"])), (1, 1))
+
+    def test_7_startpagina_open_gegevens_dicht(self):
+        u = "http://127.0.0.1:18299"
+        koek = {"Cookie": "a=1; CF_Authorization=" + PA["Cf-Access-Jwt-Assertion"]}
+        st, _, html = kaal(u + "/")
+        self.assertEqual(st, 200)
+        self.assertIn('href="/app/">Inloggen', html)
+        self.assertEqual(kaal(u + "/", koek)[:2], (302, "/app/"))
+        for fout in (als("pa@test.nl", VREEMD), als("pa@test.nl", aud="ander"), als("pa@test.nl", exp=-9)):
+            self.assertEqual(kaal(u + "/", {"Cookie": "CF_Authorization=" + fout["Cf-Access-Jwt-Assertion"]})[0], 200)
+        self.assertEqual(kaal(u + "/app")[:2], (302, "/app/"))
+        self.assertIn('href="/openbaar/app.webmanifest', kaal(u + "/app/")[2])
+        self.assertEqual(kaal(u + "/app/api/alles")[0], 403)
+        self.assertEqual(kaal(u + "/app/api/alles", koek)[0], 403)  # een cookie alleen is niet genoeg voor gegevens
+        self.assertEqual(kaal(u + "/api/alles", PA)[:2], (307, "/app/api/alles"))
+        self.assertEqual(kaal(u + "/api/posten/x", PA, "PUT", b"{}")[:2], (307, "/app/api/posten/x"))
+        for pad in ("//evil.test", "/x/..//evil.test", "/start.html", "/db", "/../server.py"):
+            self.assertNotIn("evil", str(kaal(u + pad)[1]))
+
+    def test_8_appsadres_kent_geen_gegevens(self):
+        u = "http://127.0.0.1:19299"
+        self.assertIn("https://wijn.boendy.com/", kaal(u + "/")[2])
+        self.assertEqual(kaal(u + "/kurk.png")[0], 200)
+        for pad in ("/api/alles", "/app/api/alles", "/app/", "/index.html/../app.js", "/app.js"):
+            self.assertEqual(kaal(u + pad, IK)[0], 404)
 
 
 if __name__ == "__main__":

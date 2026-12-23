@@ -36,7 +36,7 @@ MAX_BODY = 12 * 1024 * 1024
 
 
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
 
 
 def load_options():
@@ -57,7 +57,8 @@ BEWAAR_DAGEN = 14  # volledige dagkopieën
 BEWAAR_UPDATES = 5  # volledige kopieën van vlak voor een update
 
 client = anthropic.Anthropic(api_key=API_KEY) if API_KEY else None
-jwks = jwt.PyJWKClient(f"https://{TEAM}/cdn-cgi/access/certs", cache_keys=True) if TEAM and AUD else None
+CERTS = os.environ.get("WIJN_CERTS", f"https://{TEAM}/cdn-cgi/access/certs")
+jwks = jwt.PyJWKClient(CERTS, cache_keys=True) if TEAM and AUD else None
 
 # ---------------------------------------------------------------- database
 _lock = threading.Lock()
@@ -112,6 +113,10 @@ def met_versies(html):
         with open(os.path.join(STATIC, m.group(1).decode()), "rb") as f:
             return b'<script src="' + m.group(1) + b"?v=" + hashlib.sha1(f.read()).hexdigest()[:10].encode() + b'">'
     return re.sub(rb'<script src="([\w-]+\.js)">', versie, html)
+
+
+with open(os.path.join(STATIC, "start.css"), "rb") as f:
+    START_CSS = hashlib.sha1(f.read()).hexdigest()[:10].encode()
 
 
 def backup_bij_update():
@@ -838,11 +843,11 @@ class Handler(BaseHTTPRequestHandler):
             return DEV_USER
         if self.client_address[0] == INGRESS_IP and OWNER:
             return OWNER  # via Home Assistant zelf: altijd de eigenaar
+        return self.access_email(self.headers.get("Cf-Access-Jwt-Assertion"))
+
+    def access_email(self, token):
+        """E-mail uit een geldige Access-token, anders None."""
         if jwks:
-            token = self.headers.get("Cf-Access-Jwt-Assertion")
-            if not token:
-                m = re.search(r"CF_Authorization=([^;]+)", self.headers.get("Cookie", ""))
-                token = m.group(1) if m else None
             if token:
                 try:
                     key = jwks.get_signing_key_from_jwt(token).key
@@ -854,6 +859,34 @@ class Handler(BaseHTTPRequestHandler):
                     print("Ongeldige Access-token:", e, flush=True)
         return None
 
+    def naar(self, doel, code=302):
+        self.send_response(code)
+        for k, v in (("Location", doel), ("Cache-Control", "no-store"), ("Content-Length", "0")):
+            self.send_header(k, v)
+        self.end_headers()
+
+    def buiten(self, path, method):
+        """Alles buiten /app/ is openbaar: startpagina, aanmelden, iconen. True als het verzoek hier is afgehandeld."""
+        if path == "/app":
+            self.naar("/app/")
+        elif "/api/" in path:  # een scherm dat nog van voor de verhuizing openstaat
+            n = int(self.headers.get("Content-Length") or 0)
+            if n <= MAX_BODY:
+                self.rfile.read(n)
+            qs = urlparse(self.path).query
+            self.naar("/app/api/" + path.split("/api/", 1)[1] + ("?" + qs if qs else ""), 307)
+        elif method == "GET" and path in ("/", "/index.html", "/start.html"):
+            # Het cookie is alleen goed genoeg om door te sturen. Gegevens geeft Kurk uitsluitend onder /app/, waar
+            # Cloudflare zelf controleert: het cookie blijft geldig nadat iemand uit de toegangslijst is gehaald.
+            m = re.search(r"(?:^|;\s*)CF_Authorization=([^;]+)", self.headers.get("Cookie") or "")
+            if self.access_email(self.headers.get("Cf-Access-Jwt-Assertion") or (m and m.group(1))):
+                self.naar("/app/")
+            else:
+                self.static("start.html")
+        else:
+            return False
+        return True
+
     def static(self, path):
         rel = path.lstrip("/") or "index.html"
         full = os.path.realpath(os.path.join(STATIC, rel))
@@ -862,11 +895,16 @@ class Handler(BaseHTTPRequestHandler):
         ctype = {
             ".html": "text/html; charset=utf-8", ".png": "image/png", ".json": "application/json",
             ".webmanifest": "application/manifest+json", ".js": "text/javascript", ".svg": "image/svg+xml",
+            ".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
         }.get(os.path.splitext(full)[1], "application/octet-stream")
         with open(full, "rb") as f:
             data = f.read()
         if full.endswith("index.html"):
             data = met_versies(data)
+            if self.path.startswith("/app/"):  # onder /app/ zit alles achter de login, ook de iconen
+                data = data.replace(b'href="aanmelden/', b'href="/aanmelden/')
+        elif full.endswith("start.html"):
+            data = data.replace(b"start.css", b"start.css?v=" + START_CSS)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-cache")
@@ -925,6 +963,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.aanmelden()
         if url.path.rstrip("/") == "/aanmelden" and method == "GET":
             return self.static("aanmelden.html")
+        if not DEV_USER and self.client_address[0] != INGRESS_IP and not url.path.startswith("/app/") and self.buiten(url.path, method):
+            return
         if not path.startswith("/api/"):
             if method != "GET":
                 return self.send_json({"fout": "niet gevonden"}, 404)

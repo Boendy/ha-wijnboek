@@ -24,7 +24,7 @@ privé wijnboek en kunnen topwijnen met elkaar delen.
    ```
    Beheer je de tunnel in het Cloudflare-dashboard, voeg daar dan een *Public hostname* toe met dezelfde service.
 3. **Cloudflare Zero Trust → Access → Applications → Add → Self-hosted**
-   - Domein: `wijn.boendy.com`
+   - Domein: `wijn.boendy.com`, pad: `app`
    - Policy: *Allow*, Include: *Emails* met jouw adres en die van je vrienden
    - Inlogmethode: *One-time PIN* (vrienden krijgen een code per mail, geen account nodig)
    - Kopieer de *Application Audience (AUD) tag* naar `cf_aud`, en je teamdomein naar `cf_team_domain`.
@@ -41,12 +41,8 @@ Zonder Access-instellingen weigert de app iedereen die niet via Home Assistant z
 - In de app kan iedereen zijn eigen backup downloaden en terugzetten.
 
 
-## Aanmeldpagina openzetten in Cloudflare
+## Openbare pagina's
 
-De pagina `https://wijn.boendy.com/aanmelden` moet zonder login bereikbaar zijn. De rest blijft achter de login.
-
-1. Zero Trust → Access controls → Applications → bij de wijnboek-applicatie: **Edit**.
-2. Tab **Destinations** → onder **Public path overrides**: **Manage public paths**.
-3. Voeg bij wijn.boendy.com deze drie patronen toe (elk met **Add path pattern**): `/aanmelden`, `/aanmelden/` en `/aanmelden/*`.
-4. **Apply** en daarna **Save**.
-5. Controleer in een privévenster: /aanmelden opent zonder login, de gewone site vraagt nog wel om in te loggen.
+De startpagina (`/`) en `/aanmelden` zijn zonder login te zien. De app en alle gegevens staan onder `/app/`. Beveilig in
+Cloudflare Access daarom het pad `app`. Controleer daarna in een privévenster dat `/` opent zonder login en dat `/app/` om
+inloggen vraagt.

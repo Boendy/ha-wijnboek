@@ -438,7 +438,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
   <div class="card"><label style="margin-top:0">Stijl van de app</label><div class="wkeuze twee" id="kStijl"><button type="button" data-v="unite">Unite (blauw)</button><button type="button" data-v="klassiek">Klassiek (rood)</button></div>
     <label>Licht of donker</label><div class="wkeuze" id="kThema"><button type="button" data-v="light">Licht</button><button type="button" data-v="dark">Donker</button><button type="button" data-v="auto">Zoals telefoon</button></div>
     <p class="hint" style="margin-bottom:0">Geldt voor dit apparaat.</p></div>
-  <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button></div>
+  <div class="row" style="margin:4px 0 16px"><button class="sec" id="btnWelcome">Uitleg en op beginscherm zetten</button><button class="sec" id="btnApps">Alle apps</button></div>
   <div id="logoutBox" style="display:none"><div class="row"><button class="warn" id="btnLogout">Uitloggen</button></div><p class="hint">Daarna log je weer in met je e-mailadres en een code per mail. Je wijnen blijven gewoon bewaard.</p></div>
   <p class="hint" style="margin-top:20px">Je wijnen worden elke dag automatisch bewaard. Iets per ongeluk aangepast of weggegooid? In het logboek onder <b>Meer</b> zet je het terug.</p>
 </section>
@@ -680,6 +680,7 @@ $('#btnDue').onclick=async()=>{const l=dueList();if(!l.length)return;
   if(id){const w=wines.find(x=>x.id===id);if(w){friendView=null;detailId=id;openLive(w)}}};
 /* ---------- Vraagteken: wat kan Kurk + wat is nieuw. Nieuw item = bovenaan toevoegen met hoger id ---------- */
 const NIEUWS=[
+ {id:6,d:'23 dec',i:'👋',t:'Nieuwe startpagina',x:'Wie nog niet is ingelogd, ziet eerst wat Kurk is en kan zich aanmelden. Bij Mijn profiel vind je nu ook alle apps.'},
  {id:5,d:'22 dec',i:'🍷',t:'Beter drinkadvies',x:'Zie per fles of hij nog beter wordt of nu op z\u2019n lekkerst is. Goud = laten liggen, groen = nu lekker, rood = snel drinken. Met het schuifje kies je zelf een jaar.'},
  {id:4,d:'22 dec',i:'💙',t:'Mijn smaakportret',x:'Onder Smaak. Kurk vertelt wat jij lekker vindt en wat je eens moet proberen.'},
  {id:3,d:'20 dec',i:'📋',t:'Wijnkaart scannen',x:'Via de middelste knop. Maak een foto van de wijnkaart in een restaurant, Kurk kiest 3 wijnen voor je.'},
@@ -1279,6 +1280,7 @@ function renderWelcome(){
 }
 function openWelcome(step=0){wStep=step;$('#welcome').classList.add('on');document.body.style.overflow='hidden';renderWelcome()}
 $('#btnLogout').onclick=async()=>{if(await ask('Wil je uitloggen?','Ja, uitloggen','Nee'))location.href='/cdn-cgi/access/logout'};
+$('#btnApps').onclick=()=>{location.href='https://apps.boendy.com/'};
 $('#btnWelcome').onclick=()=>openWelcome(profileName?1:0);
 function askName(){openWelcome(0)}
 $('#btnName').onclick=async()=>{const n=$('#myName').value.trim();if(!n)return;try{await api('me',{method:'POST',body:{naam:n}});profileName=n;render();toast('Naam opgeslagen')}catch{toast('Opslaan lukte niet')}};

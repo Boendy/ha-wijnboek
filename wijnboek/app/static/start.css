@@ -1,0 +1,25 @@
+/* Startpagina. Zelfstandig, want zonder login bereikbaar. In Poen en Kurk hetzelfde bestand. */
+@font-face{font-family:"Source Sans 3";src:url(source-sans-3.woff2) format("woff2");font-weight:200 900;font-display:swap}
+:root{color-scheme:light;--verloop:linear-gradient(90deg,#00aee6 0%,#0067b9 36%,#ad006e 70%,#5b49a8 100%);
+--bg:#f4f7fb;--vlak:#fff;--vlak2:#eaf0f7;--lijn:#e7edf4;--rand:#dbe3ed;--tekst:#132238;--zacht:#56667a;--kopkleur:#0a3463;--accent:#0067b9;--link:#0067b9;--knop:#0067b9;--veld:#fff;
+--vast:#0067b9;--jaarlasten:#d9581a;--sparen:#00937a;--over:#0a3463;--let-rand:#e2b866;--let-vlak:#fff8e9;--let:#c47f00;--fout:#c0262d;
+--schaduw:0 1px 2px rgba(15,32,51,.06),0 8px 24px rgba(15,32,51,.08)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#071a31;--vlak:#0c2442;--vlak2:#0f2c50;--lijn:#1a3a60;--rand:#21426b;--tekst:#edf2f8;--zacht:#aebdd0;--kopkleur:#fff;--accent:#2f8fe0;--link:#5cb8f0;--knop:#1f76c4;--veld:#0a2240;
+--vast:#2f8fe0;--jaarlasten:#e76624;--sparen:#00a888;--over:#d9e2ee;--let-rand:#6f5a2a;--let-vlak:#1d2a3a;--let:#d28e05;--fout:#ff9a9a;--schaduw:0 1px 2px rgba(0,0,0,.3)}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--tekst);font:17px/1.35 "Source Sans 3","Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid #00aee6;outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{line-height:1.2;font-weight:800}
+.kaart{background:var(--verloop) top/100% 3px no-repeat,var(--vlak);border:1px solid var(--rand);border-radius:14px;box-shadow:var(--schaduw);padding:6px 16px 4px;margin-bottom:14px}
+.pijl{color:var(--zacht)}
+.knop{width:100%;min-height:50px;border-radius:8px;background:var(--knop);color:#fff;font-weight:600;text-align:center}
+.held{position:relative;color:#fff;text-align:center;padding:calc(64px + env(safe-area-inset-top)) 24px 34px;background:radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1.3px) 0 0/22px 22px,linear-gradient(115deg,#061f3f 0%,#0a3463 100%);border-bottom:3px solid;border-image:var(--verloop) 1}
+.held img{width:104px;height:104px;border-radius:23px;display:block;margin:0 auto 18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.held h1{color:#fff;font-size:40px;letter-spacing:-.5px}.held p{font-size:19px;color:#d5e0ee;margin:6px auto 0;max-width:420px}
+.alle{position:absolute;top:calc(10px + env(safe-area-inset-top));left:16px;display:flex;align-items:center;gap:8px;min-height:44px;color:#fff;font-weight:600;font-size:15px;text-decoration:none}.alle svg{width:20px;height:20px}
+main{max-width:460px;margin:0 auto;padding:22px 16px 40px}
+.punt{display:flex;gap:14px;align-items:center;min-height:62px;padding:9px 0;border-top:1px solid var(--lijn)}.punt:first-child{border-top:0}.punt svg{width:25px;height:25px;color:var(--accent);flex:none}.punt small{display:block;color:var(--zacht);font-size:15px}.punt b{font-weight:600}
+a.knop{display:grid;place-items:center;text-decoration:none;margin-top:20px}.onder{text-align:center;color:var(--zacht);font-size:15px;margin-top:10px}.onder a{color:var(--link);font-weight:600;text-decoration:none;display:inline-block;padding:12px 6px}
+a.app{display:flex;gap:16px;align-items:center;padding:18px 16px;color:inherit;text-decoration:none}.app img{width:64px;height:64px;border-radius:14px}.app .n{flex:1}.app b{display:block;font-size:21px;font-weight:800;color:var(--kopkleur)}.app small{display:block;text-wrap:balance;color:var(--zacht);font-size:15px}

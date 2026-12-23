@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Openbaar: dit is wat iemand ziet die niet is ingelogd. De app zelf staat onder /app/, achter Cloudflare Access. -->
+<title>Kurk</title>
+<meta name="description" content="Onthoud elke wijn die je lekker vond">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#061f3f">
+<meta property="og:title" content="Kurk">
+<meta property="og:description" content="Onthoud elke wijn die je lekker vond">
+<meta property="og:image" content="https://wijn.boendy.com/aanmelden/icon-512-unite.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kurk">
+<link rel="apple-touch-icon" sizes="180x180" href="aanmelden/apple-touch-icon-unite.png">
+<link rel="icon" href="aanmelden/icon-192-unite.png">
+<link rel="manifest" href="aanmelden/manifest.webmanifest">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('kurk-thema')==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<header class="held">
+  <a class="alle" href="https://apps.boendy.com/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Alle apps</a>
+  <img src="aanmelden/icon-512-unite.png" alt="">
+  <h1>Kurk</h1>
+  <p>Onthoud elke wijn die je lekker vond</p>
+</header>
+<main>
+  <div class="kaart">
+    <div class="punt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg><span><b>Scan een etiket</b><small>Kurk vult de wijn voor je in</small></span></div>
+    <div class="punt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span><b>Weet wanneer je moet drinken</b><small>Overzicht van alles wat je in huis hebt</small></span></div>
+    <div class="punt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.700 3.5 5.5"/></svg><span><b>Deel met vrienden</b><small>Bekijk elkaars tips en favorieten</small></span></div>
+  </div>
+  <a class="knop" href="/app/">Inloggen</a>
+  <p class="onder">Met Google of met een code per mail.<br><a href="/aanmelden">Nog geen toegang? Meld je aan</a></p>
+</main>
+</body>
+</html>
