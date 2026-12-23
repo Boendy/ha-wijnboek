@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.10.0
+
+- Potjes met een spaarrekening: kies een bedrag per maand en een dag, dan loopt het saldo vanzelf op. Het overmaken zelf doe je in de app van je bank.
+- Begin je halverwege het jaar, dan zegt Poen hoeveel je eenmalig extra opzij moet zetten.
+- In de maand van een kwartaal- of jaarrekening vraagt Poen of die betaald is. Eén tik en het gaat van het potje af.
+- Onder Vermogen zie je hoeveel van een spaarrekening in potjes zit.
+
 ## 0.9.2
 
 - Aandelen die vandaag in de min staan, zijn rood. Ook het dagtotaal kleurt mee.

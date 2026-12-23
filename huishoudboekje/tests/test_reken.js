@@ -41,4 +41,36 @@ assert.deepStrictEqual([v.length, v[0], v[1], v[v.length - 1]], [15, ['2026-12-0
 assert.strictEqual(R.verloop([], [a], () => reeks, '2026-12-23')[0][0], '2026-12-01');
 assert.deepStrictEqual(R.verloop([], [], () => reeks, '2026-12-23'), []);
 assert.throws(() => R.controleerAandeel({ ...a, mutaties: [...a.mutaties, { op: '2026-12-02', aantal: -11, bedrag: 1 }] }), /niet meer verkopen/);
+
+// Potjes met inleg
+assert.deepStrictEqual(R.inlegDagen('2026-12-23', '2027-03-01', 31), ['2026-12-31', '2027-01-31', '2027-02-28']);
+assert.deepStrictEqual(R.inlegDagen('2026-12-01', '2027-02-01', 1), ['2027-01-01', '2027-02-01']); // de dag van vastleggen telt niet nog eens
+const weg = p('wegenb', 60000, 'jaar', 'Jaarlasten', 3), krant = p('krant1', 2000, 'maand', 'Overig'), waterq = p('waterq', 9000, 'kwartaal', 'Wonen', 1);
+const sp = { id: 'pot001', naam: 'Auto', posten: ['wegenb'], saldo: 0, saldoOp: '2026-12-23', inleg: 5000, maandelijks: 0, dag: 1, rekening: 'rek001', betaald: { wegenb: '2026-11' } };
+for (const [dag, eis] of [[1, 45000], [25, 45000], [31, 45000], [15, 50000]]) assert.strictEqual(R.tekort({ ...sp, dag }, [weg], '2026-12-23'), eis); // op de 15e is december al geweest
+assert.strictEqual(R.tekort({ ...sp, saldo: 45000 }, [weg], '2026-12-23'), 0);
+const vol = { ...sp, saldo: 45000 };
+assert.deepStrictEqual(['2026-12-31', '2027-01-01', '2027-03-01'].map(d => R.potStand(vol, d)), [45000, 50000, 60000]);
+assert.deepStrictEqual(['2027-02-28', '2027-03-01', '2027-05-02'].map(d => R.teBetalen(vol, [weg], d).map(x => x.maand)), [[], ['2027-03'], ['2027-03']]);
+assert.strictEqual(R.teBetalen({ ...vol, betaald: { wegenb: '2027-03' } }, [weg], '2028-02-28').length, 0);
+assert.strictEqual(R.teBetalen({ ...vol, betaald: { wegenb: '2027-03' } }, [weg], '2028-03-01').length, 1); // volgend jaar weer
+assert.deepStrictEqual(R.teBetalen({ ...vol, posten: ['waterq'], betaald: { waterq: '2026-12' } }, [waterq], '2027-07-01').map(x => x.maand), ['2027-01', '2027-04', '2027-07']);
+assert.strictEqual(R.potStand({ ...vol, inleg: 7000, maandelijks: 2000 }, '2027-03-01'), 60000); // posten per maand gaan er vanzelf weer af
+assert.strictEqual(R.maandkosten({ posten: ['wegenb', 'krant1'] }, [weg, krant]), 2000);
+const rek = { id: 'rek001', naam: 'Spaar', standen: [{ op: '2026-12-23', bedrag: 100000 }] };
+assert.deepStrictEqual([R.rekStand(rek, [vol], '2026-12-22'), R.rekStand(rek, [vol], '2027-02-10'), R.rekStand(rek, [], '2027-02-10')], [0, 110000, 100000]);
+const na = R.legVast(rek, [vol], '2027-03-15', -60000);
+assert.deepStrictEqual(na.standen.map(s => [s.op, s.bedrag]), [['2026-12-23', 100000], ['2027-01-01', 105000], ['2027-02-01', 110000], ['2027-03-01', 115000], ['2027-03-15', 55000]]);
+assert.strictEqual(R.rekStand({ ...rek, ...na }, [{ ...vol, saldo: 0, saldoOp: '2027-03-15' }], '2027-04-01'), 60000);
+assert.strictEqual(R.verloop([rek], [], null, '2027-01-02', [vol]).pop()[1], 105000);
+// Tien jaar lang elke rekening op de eerste van de maand betalen: het potje komt nooit tekort
+{ let nu = { ...sp, posten: ['wegenb', 'waterq'], inleg: 8000, betaald: { wegenb: '2026-12', waterq: '2026-12' } }, ps = [weg, waterq];
+  nu.saldo = R.tekort(nu, ps, '2026-12-23');
+  for (let m = 12; m < 132; m++) { const d = `${2026 + Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}-01`;
+    for (const x of R.teBetalen(nu, ps, d)) { const s = nu.saldo + (nu.inleg - nu.maandelijks) * R.inlegDagen(nu.saldoOp, d, nu.dag).length; assert(s >= x.p.bedrag, `${d} ${s}`); nu = { ...nu, saldo: s - x.p.bedrag, saldoOp: d, betaald: { ...nu.betaald, [x.p.id]: x.maand } }; }
+    assert.strictEqual(R.tekort(nu, ps, d), 0, d); } }
+const { id: _, ...spKaal } = sp;
+assert.deepStrictEqual(R.schoonItem('potjes', spKaal, []), spKaal);
+assert.deepStrictEqual(Object.keys(R.schoonItem('potjes', { naam: 'x', posten: [], saldo: null, saldoOp: null }, [])), ['naam', 'posten', 'saldo', 'saldoOp']);
+for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inleg: 1.5 }, { saldo: null }]) assert.throws(() => R.schoonItem('potjes', { ...spKaal, ...fout }, []), /beschadigd/);
 console.log('reken.js: alles klopt');

@@ -229,6 +229,17 @@ def zet_backup_terug(huis, zet, weg, wie):
     return len(zet) + len(weg)
 
 
+def schrijf_samen(huis, zet, wie):
+    """Wijzigingen die bij elkaar horen, zoals een potje en zijn spaarrekening. Alles of niets."""
+    if not isinstance(zet, list) or not 0 < len(zet) <= 20 or not all(x["soort"] in SOORTEN and re.fullmatch(ITEM_ID, str(x["id"])) for x in zet):
+        raise ValueError("Deze wijziging klopt niet.")
+    zet = [(x["soort"], x["id"], schoon(huis, x["soort"], x["item"]), x.get("versie")) for x in zet]
+    with _lock, con:
+        for soort, iid, item, versie in zet:
+            _schrijf(huis, soort, iid, item, wie, "toegevoegd" if versie is None else "gewijzigd", versie)
+    return len(zet)
+
+
 def bewaar_feedback(wie, tekst):
     tekst = str(tekst or "").strip()[:4000]
     if not tekst:
@@ -363,8 +374,17 @@ def schoon_potje(b):
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise ValueError("Kies welke posten in het potje horen.")
     saldo = b.get("saldo")
-    return {"naam": _naam(b.get("naam")), "posten": list(dict.fromkeys(ids))[:200],
-            "saldo": None if saldo is None else _centen(saldo), "saldoOp": _datum(b.get("saldoOp"), "saldodatum")}
+    p = {"naam": _naam(b.get("naam")), "posten": list(dict.fromkeys(ids))[:200],
+         "saldo": None if saldo is None else _centen(saldo), "saldoOp": _datum(b.get("saldoOp"), "saldodatum")}
+    if b.get("inleg") is not None:  # vast bedrag per maand naar een spaarrekening; zie 'potjes met inleg' in reken.js
+        betaald = b.get("betaald")
+        if (p["saldo"] is None or not p["saldoOp"] or type(b.get("dag")) is not int or b["dag"] not in (*range(1, 29), 31)
+                or not isinstance(b.get("rekening"), str) or not re.fullmatch(ITEM_ID, b["rekening"])
+                or not isinstance(betaald, dict) or len(betaald) > 200
+                or not all(re.fullmatch(ITEM_ID, k) and isinstance(v, str) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", v) for k, v in betaald.items())):
+            raise ValueError("Kies een spaarrekening, een inleg en een dag.")
+        p |= {"inleg": _centen(b["inleg"]), "maandelijks": _centen(b.get("maandelijks")), "dag": b["dag"], "rekening": b["rekening"], "betaald": betaald}
+    return p
 
 
 def _reeks(v, wat):
@@ -728,6 +748,11 @@ class Handler(BaseHTTPRequestHandler):
             b = self.body()
             controleer_kluis(huis, kluis)
             return self.stuur({"aantal": zet_backup_terug(huis, b["zet"], b["weg"], wie)})
+        if method == "POST" and p == "samen":
+            zet = self.body().get("zet")
+            with _lock:
+                controleer_kluis(huis, kluis)
+                return self.stuur({"aantal": schrijf_samen(huis, zet, wie)})
         if method == "POST" and p == "feedback":
             bewaar_feedback(wie, self.body().get("tekst"))
             return self.stuur({"ok": True})

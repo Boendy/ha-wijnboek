@@ -124,6 +124,7 @@ function overzicht() {
     return v ? `<button data-a="cat" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
   }).join('')}</div>
   ${vermogenKaart()}
+  ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
   ${let_.slice(0, 2).map(p => `<button class="let" data-a="post" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
@@ -173,23 +174,6 @@ function contractScherm() {
   ${zonder.length ? `<div class="gkop"><span>Zonder einddatum</span></div><div class="kaart">${zonder.map(p => `<button class="rij" data-a="post" data-v="${p.id}"><span class="n">${esc(p.naam)}<small>${contractTekst(p)}</small></span><span class="bed">${euro(R.perMaand(p), 2)}</span></button>`).join('')}</div>` : ''}`;
 }
 
-const potjesLijst = () => `<div class="gkop"><span>Potjes</span></div><div class="kaart">${D.potjes.map(pot => {
-  const b = R.potje(pot, D.posten, D.vandaag);
-  return `<button class="rij" data-a="pot" data-v="${pot.id}"><span class="n">${esc(pot.naam)}<small>${b.posten.length} ${b.posten.length === 1 ? 'post' : 'posten'}, ${euro(b.nodig || b.inleg)} per maand</small></span>${b.hoort === null ? '' : `<span class="bed">${euro(b.hoort)}<small>hoort erin</small></span>`}<span class="pijl">›</span></button>`;
-}).join('')}</div>`;
-function potScherm(pot) {
-  const b = R.potje(pot, D.posten, D.vandaag);
-  const verschil = pot.saldo !== null && b.hoort !== null && !b.zonderMaand.length ? pot.saldo - b.hoort : null;
-  return `<button class="knopt" data-a="kant" data-v="kosten">‹ Kosten</button><div class="kop"><h1>${esc(pot.naam)}</h1><button class="knopt" data-a="potwijzig" data-v="${pot.id}">Wijzig</button></div>
-  <div class="lab">${b.hoort === null ? 'Per maand' : 'Zou er nu in moeten zitten'}</div><div class="groot">${euro(b.hoort === null ? b.nodig || b.inleg : b.hoort)}</div>
-  <p class="lab" style="margin:4px 0 18px">${b.nodig ? `Nodig is ${euro(b.nodig, 2)} per maand.` : ''}${b.heeftInleg ? ` Je spaart ${euro(b.inleg, 2)} per maand.` : ''}
-  ${pot.saldo === null ? '' : `<br>Er zit ${euro(pot.saldo)} in${pot.saldoOp ? ` (${datum(pot.saldoOp)})` : ''}`}${verschil === null ? (pot.saldo === null ? '' : '.') : `, dat is ${Math.abs(verschil) < 100 ? 'precies genoeg' : euro(Math.abs(verschil)) + (verschil < 0 ? ' te weinig' : ' extra')}.`}</p>
-  ${b.zonderMaand.length ? `<button class="let" data-a="post" data-v="${b.zonderMaand[0].id}"><span><b>Vul de betaalmaand in bij ${esc(b.zonderMaand[0].naam)}</b><span class="kl">${b.zonderMaand.length > 1 ? `Nog ${b.zonderMaand.length} posten tellen` : 'Deze post telt'} niet mee in wat er nu in hoort te zitten.</span></span><span class="pijl">›</span></button>` : ''}
-  <div class="kaart">${b.posten.map(p => {
-    const g = R.groep(p.categorie) === 'sparen' ? null : R.gespaard(p, D.vandaag);
-    return `<button class="pp" data-a="post" data-v="${p.id}"><span class="tss"><span>${esc(p.naam)}</span><b class="bed">${euro(g ? g.bedrag : R.perMaand(p), g ? 0 : 2)}</b></span>${g ? `<span class="streep" style="display:block"><i style="background:var(--sparen);width:${g.bedrag / p.bedrag * 100}%"></i></span>` : ''}<span class="kl">${g ? `${exact(p.bedrag)} ${g.overMaanden ? 'in ' + MND[(Number(D.vandaag.slice(5, 7)) - 1 + g.overMaanden) % 12] : 'deze maand'}` : 'per maand'}</span></button>`;
-  }).join('') || '<p class="leeg">Dit potje is leeg.</p>'}</div>`;
-}
 
 function kopbalk() {
   const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0;
@@ -323,33 +307,6 @@ function postBlad(p) {
   else f.bedrag.focus();
 }
 
-function potBlad(pot, ids) {
-  const f = toon(`${kop(pot ? 'Potje wijzigen' : 'Potje maken')}
-  ${!pot && D.potjes.length ? `<div class="f"><label for="p-doel">Waar moeten deze posten in?</label><select class="in" id="p-doel" name="doel">${opties([['', 'Nieuw potje'], ...D.potjes.map(x => [x.id, x.naam])], '')}</select></div>` : ''}
-  <div class="f" id="p-naam"><label for="potwat">Waar is het potje voor?</label><input class="in" id="potwat" name="pot" ${GEENVUL} maxlength="80" placeholder="Bijvoorbeeld Huis en auto" value="${pot ? esc(pot.naam) : ''}"></div>
-  ${pot ? `<div class="f"><label for="potsaldo">Wat zit er nu echt in? (mag leeg blijven)</label><input class="in" id="potsaldo" name="saldo" inputmode="decimal" ${GEENVUL} value="${pot.saldo === null ? '' : (pot.saldo / 100).toFixed(2).replace('.', ',')}"></div>
-  <div class="f"><span class="l">Posten in dit potje</span><div class="kaart">${pot.posten.map(post).filter(Boolean).map(p => `<label class="schak" style="font-weight:400;margin:0">${esc(p.naam)}<input type="checkbox" name="in" value="${p.id}" checked></label>`).join('') || '<p class="leeg">Geen</p>'}</div></div>` : ''}
-  <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${pot ? '<button type="button" class="weg">Potje verwijderen</button>' : ''}`, async () => {
-    const doel = pot || (f.doel && D.potjes.find(x => x.id === f.doel.value));
-    const id = doel ? doel.id : nieuwId();
-    const item = doel ? { naam: doel.naam, posten: [...doel.posten, ...(ids || [])], saldo: doel.saldo, saldoOp: doel.saldoOp } : { naam: f.pot.value, posten: ids, saldo: null, saldoOp: null };
-    if (pot) {
-      item.naam = f.pot.value;
-      const uit = new Set([...f.querySelectorAll('[name=in]')].filter(i => !i.checked).map(i => i.value));
-      item.posten = pot.posten.filter(i => !uit.has(i));
-      const s = f.saldo.value.trim() ? R.leesBedrag(f.saldo.value) : null;
-      if (f.saldo.value.trim() && s === null) throw new Error('Vul een geldig bedrag in, of laat het leeg.');
-      if (s !== pot.saldo) Object.assign(item, { saldo: s, saldoOp: s === null ? null : D.vandaag });
-    }
-    item.naam = item.naam.trim();
-    if (!item.naam) throw new Error('Vul in waar het potje voor is.');
-    await bewaar('potjes', id, doel ? doel.versie : null, item);
-    kies = null; tab = 'potje'; potId = id; naarBoven();
-  });
-  if (f.doel) f.doel.onchange = () => { $('#p-naam').hidden = !!f.doel.value; };
-  if (pot) f.querySelector('.weg').onclick = () => { blad.close(); potId = null; doe(() => verwijder('potjes', pot)); };
-  else if (!f.doel) f.pot.focus();
-}
 
 // ---------------------------------------------------------------- tikken
 const naarBoven = () => { if (vastOp !== null) vastOp = 0; scrollTo(0, 0); };

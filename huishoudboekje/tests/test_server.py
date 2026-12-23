@@ -137,6 +137,17 @@ class Test(unittest.TestCase):
         pot = {"naam": "Huis", "posten": ["internet1", "internet1"], "saldo": 1000, "saldoOp": "2026-12-23"}
         self.assertEqual(call("potjes/potje1", "PUT", {"versie": None, "item": pot})[0], 200)
         self.assertEqual(call("alles")[1]["potjes"][0]["posten"], ["internet1"])
+        spaar = {**pot, "posten": ["internet1"], "inleg": 5000, "maandelijks": 0, "dag": 31, "rekening": "potrek1", "betaald": {"internet1": "2026-11"}}
+        rek = {"naam": "Potrekening", "standen": [{"op": "2026-12-23", "bedrag": 1000}]}
+        samen = lambda versie, item: call("samen", "POST", {"zet": [{"soort": "rekeningen", "id": "potrek1", "versie": None, "item": rek},
+                                                                    {"soort": "potjes", "id": "potje1", "versie": versie, "item": item}]})[0]
+        for fout in ({"dag": 30}, {"dag": None}, {"rekening": None}, {"inleg": -1}, {"maandelijks": None}, {"saldo": None}, {"betaald": {"internet1": "2026-13"}}, {"betaald": []}):
+            self.assertEqual(samen(1, {**spaar, **fout}), 400, fout)
+        self.assertEqual(samen(7, spaar), 409)
+        self.assertNotIn("Potrekening", [r["naam"] for r in call("alles")[1]["rekeningen"]])  # alles of niets
+        self.assertEqual(samen(1, spaar), 200)
+        self.assertEqual({k: v for k, v in call("alles")[1]["potjes"][0].items() if k not in ("id", "versie")}, spaar)
+        self.assertEqual(call("rekeningen/potrek1", "DELETE", {"versie": 1})[0], 200)
 
     def test_5a_vermogen(self):
         rek = {"naam": "Spaar", "standen": [{"op": "2026-12-20", "bedrag": 5}, {"op": "2026-12-01", "bedrag": 3}]}
@@ -165,7 +176,7 @@ class Test(unittest.TestCase):
         with urllib.request.urlopen(BASE + "/", timeout=10) as r:
             html, cache = r.read().decode(), r.headers["Cache-Control"]
         links = re.findall(r'(?:src|href)="([\w-]+\.(?:js|css)[^"]*)"', html)
-        self.assertEqual((len(links), cache), (9, "no-store"))
+        self.assertEqual((len(links), cache), (10, "no-store"))
         for link in links:
             self.assertRegex(link, r"\?v=[0-9a-f]{10}$")
             with urllib.request.urlopen(f"{BASE}/{link}", timeout=10) as r:

@@ -62,6 +62,59 @@
     };
   }
 
+  // ---- potjes met inleg. Een gekoppeld potje bewaart het saldo op één dag (saldoOp); daarna komt er elke maand 'inleg' bij.
+  // Posten per maand gaan er even hard weer af ('maandelijks'), zodat alleen het geld voor kwartaal- en jaarkosten blijft staan.
+  // Bij elke betaling of wijziging wordt het saldo van die dag opnieuw vastgelegd. 'betaald' zegt per post tot welke maand hij klaar is.
+  const mnr = d => { const [j, m] = d.split('-').map(Number); return j * 12 + m - 1; };
+  const mtekst = n => `${Math.floor(n / 12)}-${String(n % 12 + 1).padStart(2, '0')}`;
+  function inlegDagen(na, tot, dag) {
+    const uit = [];
+    for (let n = mnr(na); n <= mnr(tot); n++) {
+      const d = `${mtekst(n)}-${String(Math.min(dag, new Date(Date.UTC(Math.floor(n / 12), n % 12 + 1, 0)).getUTCDate())).padStart(2, '0')}`;
+      if (d > na && d <= tot) uit.push(d);
+    }
+    return uit;
+  }
+  const gekoppeld = pot => pot.inleg != null;
+  const groei = (pot, na, tot) => (pot.inleg - pot.maandelijks) * inlegDagen(na, tot, pot.dag).length;
+  const potStand = (pot, dag) => Math.max(0, pot.saldo + groei(pot, pot.saldoOp, dag));
+  // Saldo van een rekening: het laatst bekende bedrag plus wat de potjes erop sindsdien hebben ingelegd
+  function rekStand(r, potjes, dag) {
+    const s = r.standen.filter(x => x.op <= dag).pop();
+    if (!s) return 0;
+    return Math.max(0, potjes.reduce((t, pot) => t + (gekoppeld(pot) && pot.rekening === r.id && pot.saldoOp <= dag
+      ? groei(pot, pot.saldoOp > s.op ? pot.saldoOp : s.op, dag) : 0), s.bedrag));
+  }
+  // Legt de inleg tot nu toe vast in de rekening, en telt er 'erbij' bij op (of af)
+  function legVast(r, potjes, vandaag, erbij = 0) {
+    const laatst = r.standen[r.standen.length - 1].op;
+    const dagen_ = new Set(potjes.filter(p => gekoppeld(p) && p.rekening === r.id).flatMap(p => inlegDagen(laatst, vandaag, p.dag)));
+    const erin = [...dagen_].filter(d => d < vandaag).sort().map(op => ({ op, bedrag: rekStand(r, potjes, op) }));
+    return { naam: r.naam, standen: [...r.standen.filter(s => s.op !== vandaag), ...erin, { op: vandaag, bedrag: Math.max(0, rekStand(r, potjes, vandaag) + erbij) }].slice(-500) };
+  }
+  const uitPot = (pot, posten) => pot.posten.map(id => posten.find(p => p.id === id)).filter(p => p && groep(p.categorie) !== 'sparen');
+  const maandkosten = (pot, posten) => som(uitPot(pot, posten).filter(p => p.freq === 'maand'));
+  const valtIn = (p, n) => p.freq !== 'maand' && p.maand && (n % 12 + 1 - p.maand + 12) % PER[p.freq] === 0;
+  // Rekeningen die deze maand of eerder betaald moesten worden en nog niet zijn afgevinkt, oudste eerst
+  function teBetalen(pot, posten, vandaag) {
+    const uit = [], nu = mnr(vandaag);
+    if (gekoppeld(pot)) for (const p of uitPot(pot, posten))
+      for (let n = Math.max(nu - 24, (pot.betaald[p.id] ? mnr(pot.betaald[p.id]) : mnr(pot.saldoOp) - 1) + 1); n <= nu; n++) if (valtIn(p, n)) uit.push({ p, maand: mtekst(n) });
+    return uit.sort((a, b) => (a.maand < b.maand ? -1 : a.maand > b.maand ? 1 : 0));
+  }
+  // Wat er nu eenmalig bij moet om alle rekeningen vanaf volgende maand te halen, als elke rekening op de 1e komt
+  function tekort(pot, posten, vandaag) {
+    const nu = mnr(vandaag), ps = uitPot(pot, posten), saldo_ = potStand(pot, vandaag);
+    let laagst = 0, eraf = 0;
+    for (let n = nu + 1; n <= nu + 12; n++) {
+      eraf += som(ps.filter(p => valtIn(p, n)), p => p.bedrag);
+      laagst = Math.min(laagst, saldo_ + groei(pot, vandaag, `${mtekst(n)}-01`) - eraf);
+    }
+    return laagst > -100 ? 0 : Math.ceil(-laagst / 100) * 100;
+  }
+  // Voor posten die nog geen stand hebben telt de lopende maand als eerste
+  const metBetaald = (pot, vandaag) => Object.fromEntries(pot.posten.map(id => [id, (pot.betaald || {})[id] || mtekst(mnr(vandaag) - 1)]));
+
   // '1.490', '0,018054' of '0.018054' naar een getal; null als het geen aantal of prijs is
   function leesGetal(s) {
     s = String(s).replace(/[€\s]/g, '');
@@ -90,13 +143,13 @@
     return { aantal: n, koers: k, waarde, inleg, winst: waarde - inleg, dag: open ? n * (k - vorige) * 100 : null, dagPct: open ? (k / vorige - 1) * 100 : null };
   }
   // Totaal per dag. Begint pas als het eerste spaarsaldo bekend is, anders lijkt invullen op winst.
-  function verloop(rekeningen, aandelen, koers, vandaag) {
+  function verloop(rekeningen, aandelen, koers, vandaag, potjes = []) {
     const eerste = l => l.reduce((a, d) => (d < a ? d : a), '9999');
     const begin = rekeningen.length ? eerste(rekeningen.map(r => r.standen[0].op)) : eerste(aandelen.map(a => a.mutaties[0].op));
     const uit = [];
     for (let t = Math.max(utc(vandaag) - 365 * 864e5, begin === '9999' ? Infinity : utc(begin)); t <= utc(vandaag); t += 864e5) {
       const dag = new Date(t).toISOString().slice(0, 10);
-      uit.push([dag, rekeningen.reduce((s, r) => s + saldo(r, dag), 0)
+      uit.push([dag, rekeningen.reduce((s, r) => s + rekStand(r, potjes, dag), 0)
         + aandelen.reduce((s, a) => { const n = aantal(a, dag), r = koers(a); return s + (n ? n * 100 * (opDag(r, dag, x => x[0], x => x[1]) ?? r[0][1]) : 0); }, 0)]);
     }
     return uit;
@@ -158,7 +211,12 @@
     }
     if (soort === 'potjes') {
       if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
-      return { naam, posten: [...new Set(i.posten)].slice(0, 200), saldo: i.saldo == null ? null : centen(i.saldo), saldoOp: i.saldoOp ? dag(i.saldoOp) : null };
+      const pot = { naam, posten: [...new Set(i.posten)].slice(0, 200), saldo: i.saldo == null ? null : centen(i.saldo), saldoOp: i.saldoOp ? dag(i.saldoOp) : null };
+      if (i.inleg == null) return pot;
+      const id = x => typeof x === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(x), b = i.betaald;
+      if (pot.saldo === null || !pot.saldoOp || !Number.isInteger(i.dag) || !((i.dag >= 1 && i.dag <= 28) || i.dag === 31) || !id(i.rekening)
+        || !b || typeof b !== 'object' || !Object.entries(b).every(([k, v]) => id(k) && /^\d{4}-(0[1-9]|1[0-2])$/.test(v))) mis();
+      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b } };
     }
     if (soort === 'rekeningen') {
       if (!Array.isArray(i.standen) || !i.standen.length) mis();
@@ -208,6 +266,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
