@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.13.1
+
+- Bij elke regel onder Sparen staat nu naar welke spaarrekening het geld gaat.
+
 ## 0.13.0
 
 - Potjes staan niet meer bij Kosten. Je klapt ze open onder de spaarrekening bij Vermogen.
