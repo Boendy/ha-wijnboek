@@ -210,6 +210,13 @@
   ];
   const raadCategorie = naam => (HINTS.find(([, r]) => r.test(naam.toLowerCase())) || [null])[0];
 
+  // Omschrijvingen waar bijna altijd een contract of abonnement achter zit
+  const CONTRACT = new RegExp(['internet|glasvezel|televisie|telefoon|mobiel|sim[ -]?only|energie|stroom|verzeker|uitvaart|abonnement|lidmaatschap|hypotheek|wegenwacht|fitness|sportschool|kinderopvang|alarm|onderhoudscontract|cv[ -]?ketel|private lease|financiering',
+    '\\b(tv|gas|huur|lease|krant|lening|polis|gym|kpn|ziggo|odido|t-mobile|vodafone|tele2|simpel|youfone|hollandsnieuwe|delta|essent|eneco|vattenfall|greenchoice|engie|innova|oxxio|interpolis|dela|monuta|anwb|basic[ -]?fit|netflix|spotify|disney|videoland|hbo|viaplay|prime|storytel|youtube|icloud|google one|chatgpt|claude|office 365|microsoft 365|swapfiets|hellofresh)\\b'].join('|'), 'i');
+  // Posten zonder contract die er wel een lijken, en contracten waar de einddatum nog van ontbreekt
+  const lijktContract = posten => posten.filter(p => !p.contract && !p.geenContract && p.bedrag > 0 && !['inkomen', 'sparen'].includes(groep(p.categorie)) && CONTRACT.test(p.naam));
+  const zonderEind = posten => posten.filter(p => p.contract && !p.contract.eind && !p.contract.vrij);
+
   // Een eigen categorie mag. 'auto' en 'Auto' zijn dezelfde: dan geldt de schrijfwijze die er al is.
   function schoneCategorie(c, categorieen) {
     const s = typeof c === 'string' ? c.replace(/\s+/g, ' ').trim() : '';
@@ -239,7 +246,7 @@
       const c = i.contract;
       if (!PER[i.freq] || !(i.maand == null || (Number.isInteger(i.maand) && i.maand >= 1 && i.maand <= 12)) || (c && ![0, 1, 2, 3].includes(c.opzeg))) mis();
       return controleer({ naam, bedrag: i.bedrag, freq: i.freq, categorie: i.categorie, maand: i.maand ?? null,
-        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg } : null, ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}) }, categorieen);
+        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg, ...(c.vrij === true && !c.eind ? { vrij: true } : {}) } : null, ...(!c && i.geenContract === true ? { geenContract: true } : {}), ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}) }, categorieen);
     }
     if (soort === 'potjes') {
       if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
@@ -299,6 +306,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

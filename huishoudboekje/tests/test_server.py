@@ -157,6 +157,15 @@ class Test(unittest.TestCase):
             self.assertEqual(next(p for p in call("alles")[1]["posten"] if p["id"] == f"zelfpost{i}").get("zelf", False), blijft)
             self.assertEqual(call("samen", "POST", {"zet": [{"soort": "posten", "id": f"zelfpost{i}", "versie": 1, "item": None}]})[0], 200)
 
+    def test_5_contractvelden(self):
+        c = {"start": None, "eind": None, "opzeg": 1}
+        for i, (extra, contract, geen) in enumerate((({"contract": {**c, "vrij": True}}, {**c, "vrij": True}, False), ({"contract": {**c, "eind": "2027-01-01", "vrij": True}}, {**c, "eind": "2027-01-01"}, False),
+                                                     ({"contract": None, "geenContract": True}, None, True), ({"contract": c, "geenContract": True}, c, False))):
+            self.assertEqual(call(f"posten/contract{i}", "PUT", {"versie": None, "item": {**POST, **extra}})[0], 200)
+            p = next(p for p in call("alles")[1]["posten"] if p["id"] == f"contract{i}")
+            self.assertEqual((p["contract"], p.get("geenContract", False)), (contract, geen))
+            self.assertEqual(call("samen", "POST", {"zet": [{"soort": "posten", "id": f"contract{i}", "versie": 1, "item": None}]})[0], 200)
+
     def test_5a_vermogen(self):
         rek = {"naam": "Spaar", "standen": [{"op": "2026-12-20", "bedrag": 5}, {"op": "2026-12-01", "bedrag": 3}]}
         self.assertEqual(call("rekeningen/spaar1", "PUT", {"versie": None, "item": rek})[0], 200)
