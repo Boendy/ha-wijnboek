@@ -189,13 +189,14 @@ function potScherm(pot) {
 
 function kopbalk() {
   const ander = Thema.nu() === 'dark' ? 'light' : 'dark', n = D ? D.posten.length : 0, c = D ? contracten().length : 0;
-  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && D.slot ? 'Alleen voor jou leesbaar' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
-  ${D && !D.slot ? `<button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
+  $('#top').innerHTML = `<div><img src="openbaar/icon-192.png?v=2" alt=""><span class="n"><b>Poen</b><small>${D && (D.slot || D.intro) ? 'Alleen voor jou' : `${n} ${n === 1 ? 'post' : 'posten'} · ${c} ${c === 1 ? 'contract' : 'contracten'}`}</small></span>
+  ${D && !D.slot && !D.intro ? `<button data-a="tab" data-v="meer" aria-label="Meer">${ICOON.meer}</button>` : ''}<button data-a="thema" data-v="${ander}" aria-label="${ander === 'dark' ? 'Donkere' : 'Lichte'} weergave">${ICOON[ander]}</button></div>`;
 }
 function teken() {
   kopbalk();
   if (!D) return;
-  $('#nav').hidden = !!kies || !!D.slot;
+  $('#nav').hidden = !!kies || !!D.slot || !!D.intro;
+  if (D.intro) { $('#balk').innerHTML = ''; introScherm(); return; }
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
   $('#scherm').className = kies ? 'kiezen' : '';
@@ -340,7 +341,7 @@ async function start() {
 }
 // Terug in de app na een tijdje: verse gegevens, maar nooit onder een open formulier of selectie door
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !D || blad.open || kies || D.slot || tab === 'import') return;
+  if (document.hidden || !D || blad.open || kies || D.slot || D.intro || tab === 'import') return;
   const versie = D.app; // na een update van de app hoort er ook een nieuwe pagina bij
   laad().then(() => (D.app === versie ? teken() : location.reload())).catch(() => {});
 });

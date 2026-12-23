@@ -77,6 +77,8 @@ dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}
 #toast.aan{visibility:visible}#toast button{font-weight:700;white-space:nowrap;color:#8fe4ff}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.stap{display:flex;gap:6px;margin:4px 0 18px}.stap i{flex:1;height:4px;border-radius:2px;background:var(--vlak2)}.stap i.aan{background:var(--accent)}
+.punt{display:flex;gap:14px;align-items:center;min-height:62px;padding:9px 0;border-top:1px solid var(--lijn)}.punt:first-child{border-top:0}.punt svg{width:25px;height:25px;color:var(--accent);flex:none}.punt b{font-weight:600}.punt small{display:block;color:var(--zacht);font-size:15px}
 .slot h1{margin:8px 0 12px}.slot .knopt{margin-top:8px}
 .code{background:var(--vlak);border:1px solid var(--rand);border-radius:14px;padding:18px;margin:6px 0 14px;text-align:center;font-size:22px;font-weight:700;letter-spacing:.04em;color:var(--kopkleur);user-select:all;-webkit-user-select:all}
 .irij .in{height:44px}.irij input.in{width:88px;text-align:right}.irij select.in{width:112px;padding-left:10px;font-size:16px}
