@@ -1,5 +1,5 @@
 name: Huishoudboekje
-version: "0.2.0"
+version: "0.3.0"
 slug: huishoudboekje
 description: Vaste lasten, contracten en spaarpotjes op één plek, alleen voor wie je toelaat
 url: https://github.com/Boendy/ha-wijnboek
@@ -21,6 +21,7 @@ options:
   toegestane_ha_gebruikers: []
   cf_team_domain: ""
   cf_aud: ""
+  familie_toegang: false
   telegram: "notify.boendy"
 schema:
   toegestane_emails:
@@ -29,4 +30,5 @@ schema:
     - str
   cf_team_domain: str?
   cf_aud: str?
+  familie_toegang: bool
   telegram: str?

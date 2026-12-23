@@ -2,12 +2,17 @@
 
 Draait als Home Assistant-app. Toegang alleen voor Home Assistant-gebruikers (via ingress) of
 e-mailadressen (via Cloudflare Access) die in de instellingen staan. Bedragen zijn hele centen.
+
+Er zijn twee soorten boekjes. THUIS is het boekje van de beheerder; de server kan dat lezen (nodig voor het overnemen uit
+Home Assistant en de Telegram-meldingen). Elk familieboekje is versleuteld in de browser (kluis.js): de server krijgt en
+bewaart alleen onleesbare tekst en nooit de geheime code of de sleutel.
 """
 import calendar
 import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -27,7 +32,9 @@ PORT = int(os.environ.get("HB_PORT", "8099"))
 HA_API = os.environ.get("HB_HA_API", "http://supervisor/core/api")
 INGRESS_IP = os.environ.get("HB_INGRESS_IP", "172.30.32.2")
 TZ = ZoneInfo("Europe/Amsterdam")
-MAX_BODY = 256 * 1024
+MAX_BODY = 1024 * 1024
+MAX_ITEMS = 1000
+THUIS = "thuis"
 BEWAAR_DAGEN, BEWAAR_UPDATES = 14, 5
 MELD_DAGEN = (30, 7)
 
@@ -37,7 +44,7 @@ FREQS = ("maand", "kwartaal", "jaar")
 MAANDEN = "januari februari maart april mei juni juli augustus september oktober november december".split()
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-       "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+       "connect-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
 
 
 def load_options():
@@ -53,8 +60,10 @@ EMAILS = {e.strip().lower() for e in OPT.get("toegestane_emails") or [] if e.str
 HA_IDS = {u.strip() for u in OPT.get("toegestane_ha_gebruikers") or [] if u.strip()}
 TEAM = (OPT.get("cf_team_domain") or "").strip().replace("https://", "").strip("/")
 AUD = (OPT.get("cf_aud") or "").strip()
+FAMILIE = bool(OPT.get("familie_toegang"))
+CERTS = os.environ.get("HB_CERTS", f"https://{TEAM}/cdn-cgi/access/certs")
 TELEGRAM = (OPT.get("telegram") or "").strip()
-jwks = jwt.PyJWKClient(f"https://{TEAM}/cdn-cgi/access/certs", cache_keys=True) if TEAM and AUD else None
+jwks = jwt.PyJWKClient(CERTS, cache_keys=True) if TEAM and AUD else None
 
 _lock = threading.RLock()
 
@@ -129,39 +138,123 @@ except Exception as e:  # een volle schijf mag de app niet tegenhouden
 
 con = sqlite3.connect(DB_FILE, check_same_thread=False)
 con.row_factory = sqlite3.Row
+with con:
+    if "huis" not in [r["name"] for r in con.execute("PRAGMA table_info(items)")]:  # nieuw, of van vóór 0.3.0
+        con.execute("BEGIN")
+        oud = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='items'").fetchone()
+        if oud:
+            con.execute("ALTER TABLE items RENAME TO items_oud")
+            con.execute(f"ALTER TABLE log ADD COLUMN huis TEXT NOT NULL DEFAULT '{THUIS}'")
+        con.execute("""CREATE TABLE items(huis TEXT NOT NULL, soort TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,
+          versie INTEGER NOT NULL, verwijderd INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(huis, soort, id))""")
+        if oud:
+            con.execute(f"INSERT INTO items SELECT '{THUIS}', soort, id, data, versie, verwijderd FROM items_oud")
+            con.execute("DROP TABLE items_oud")
 con.executescript("""
-CREATE TABLE IF NOT EXISTS items(soort TEXT, id TEXT, data TEXT NOT NULL, versie INTEGER NOT NULL,
-  verwijderd INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(soort, id));
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, wie TEXT, actie TEXT, naam TEXT,
-  soort TEXT, item TEXT, ervoor TEXT);
+  soort TEXT, item TEXT, ervoor TEXT, huis TEXT NOT NULL DEFAULT 'thuis');
 CREATE TABLE IF NOT EXISTS meldingen(sleutel TEXT PRIMARY KEY, t INTEGER);
+CREATE TABLE IF NOT EXISTS leden(email TEXT PRIMARY KEY, huis TEXT NOT NULL, door TEXT);
+CREATE TABLE IF NOT EXISTS kluizen(huis TEXT PRIMARY KEY, data TEXT NOT NULL, versie INTEGER NOT NULL);
 """)
 con.commit()
 
 
-def lees(soort):
+def lees(huis, soort):
+    """Leesbare items zijn een dict met velden; versleutelde items hebben alleen 'geheim'."""
     with _lock:
-        rijen = con.execute("SELECT id, data, versie FROM items WHERE soort=? AND verwijderd=0", (soort,)).fetchall()
+        rijen = con.execute("SELECT id, data, versie FROM items WHERE huis=? AND soort=? AND verwijderd=0", (huis, soort)).fetchall()
     return [{**json.loads(r["data"]), "id": r["id"], "versie": r["versie"]} for r in rijen]
 
 
-def schrijf(soort, iid, data, wie, actie, versie=None, controleer=True):
-    """Bewaart (data) of verwijdert (data=None) een item en schrijft de oude stand in de geschiedenis."""
+def schrijf(huis, soort, iid, data, wie, actie, versie=None, controleer=True):
     with _lock, con:
-        oud = con.execute("SELECT * FROM items WHERE soort=? AND id=?", (soort, iid)).fetchone()
-        actief = oud is not None and not oud["verwijderd"]
-        if controleer and (oud["versie"] if actief else None) != versie:
-            raise Conflict
-        if data is None and not actief:
-            raise Conflict
-        naam = (data or json.loads(oud["data"]))["naam"]
-        con.execute("INSERT INTO log(t,wie,actie,naam,soort,item,ervoor) VALUES(?,?,?,?,?,?,?)",
-                    (int(time.time()), wie, actie, naam, soort, iid, oud["data"] if actief else None))
-        nieuw = (oud["versie"] if oud else 0) + 1
-        tekst = oud["data"] if data is None else json.dumps(data, ensure_ascii=False)
-        con.execute("INSERT OR REPLACE INTO items(soort,id,data,versie,verwijderd) VALUES(?,?,?,?,?)",
-                    (soort, iid, tekst, nieuw, int(data is None)))
+        return _schrijf(huis, soort, iid, data, wie, actie, versie, controleer)
+
+
+def _schrijf(huis, soort, iid, data, wie, actie, versie=None, controleer=True):
+    """Bewaart (data) of verwijdert (data=None) een item en zet de oude stand in de geschiedenis. Binnen een transactie."""
+    oud = con.execute("SELECT * FROM items WHERE huis=? AND soort=? AND id=?", (huis, soort, iid)).fetchone()
+    actief = oud is not None and not oud["verwijderd"]
+    if controleer and (oud["versie"] if actief else None) != versie:
+        raise Conflict
+    if data is None and not actief:
+        raise Conflict
+    if not oud and con.execute("SELECT COUNT(*) FROM items WHERE huis=?", (huis,)).fetchone()[0] >= MAX_ITEMS:
+        raise ValueError("Dit boekje is vol.")
+    naam = (data or json.loads(oud["data"])).get("naam")  # bij een versleuteld boekje onbekend
+    con.execute("INSERT INTO log(t,wie,actie,naam,soort,item,ervoor,huis) VALUES(?,?,?,?,?,?,?,?)",
+                (int(time.time()), wie, actie, naam, soort, iid, oud["data"] if actief else None, huis))
+    nieuw = (oud["versie"] if oud else 0) + 1
+    tekst = oud["data"] if data is None else json.dumps(data, ensure_ascii=False)
+    con.execute("INSERT OR REPLACE INTO items(huis,soort,id,data,versie,verwijderd) VALUES(?,?,?,?,?,?)",
+                (huis, soort, iid, tekst, nieuw, int(data is None)))
     return nieuw
+
+
+# ---------------------------------------------------------------- familieboekjes
+def huis_van(email):
+    """Boekje van dit e-mailadres; bij de eerste keer inloggen een nieuw, leeg boekje."""
+    with _lock, con:
+        r = con.execute("SELECT huis FROM leden WHERE email=?", (email,)).fetchone()
+        if r:
+            return r["huis"]
+        huis = secrets.token_hex(12)
+        con.execute("INSERT INTO leden(email,huis) VALUES(?,?)", (email, huis))
+        return huis
+
+
+def leeg(huis):
+    return not con.execute("SELECT 1 FROM kluizen WHERE huis=?", (huis,)).fetchone()
+
+
+def lees_kluis(huis):
+    with _lock:
+        r = con.execute("SELECT data, versie FROM kluizen WHERE huis=?", (huis,)).fetchone()
+    return {**json.loads(r["data"]), "versie": r["versie"]} if r else None
+
+
+ITEM_ID = r"[A-Za-z0-9_-]{6,60}"
+B64 = re.compile(r"[A-Za-z0-9+/]+={0,2}")
+KLUIS_VELDEN = ("codeZout", "codeSleutel", "herstelZout", "herstelSleutel")
+
+
+def bewaar_kluis(huis, b):
+    """De ingepakte sleutels. Alleen te openen met de geheime code of de herstelcode, en die komen hier nooit langs."""
+    k = b.get("kluis") or {}
+    if set(k) != set(KLUIS_VELDEN) or not all(isinstance(v, str) and len(v) <= 200 and B64.fullmatch(v) for v in k.values()):
+        raise ValueError("Ongeldige sleutelgegevens.")
+    with _lock, con:
+        r = con.execute("SELECT versie FROM kluizen WHERE huis=?", (huis,)).fetchone()
+        if (r["versie"] if r else None) != b.get("versie"):
+            raise Conflict
+        con.execute("INSERT OR REPLACE INTO kluizen(huis,data,versie) VALUES(?,?,?)", (huis, json.dumps(k), (r["versie"] if r else 0) + 1))
+
+
+def controleer_kluis(huis, van):
+    """Een scherm dat nog open staat van vóór het wissen mag niet met de oude sleutel verder schrijven."""
+    k = lees_kluis(huis)
+    if huis != THUIS and (not k or k["herstelZout"] != van):
+        raise Conflict
+
+
+def voeg_lid_toe(huis, email, door):
+    email = str(email or "").strip().lower()
+    if not re.fullmatch(r"[^\s@,]{1,64}@[^\s@,]+\.[^\s@,]{2,}", email):
+        raise ValueError("Vul een geldig e-mailadres in.")
+    with _lock, con:
+        r = con.execute("SELECT huis FROM leden WHERE email=?", (email,)).fetchone()
+        if email in EMAILS or (r and not leeg(r["huis"])):
+            raise ValueError("Dit e-mailadres heeft al een eigen boekje.")
+        if con.execute("SELECT COUNT(*) FROM leden WHERE huis=?", (huis,)).fetchone()[0] >= 6:
+            raise ValueError("Een boekje kan met hoogstens zes mensen gedeeld worden.")
+        con.execute("INSERT OR REPLACE INTO leden(email,huis,door) VALUES(?,?,?)", (email, huis, door))
+
+
+def wis_boekje(huis):
+    with _lock, con:
+        for tabel in ("items", "log", "kluizen"):
+            con.execute(f"DELETE FROM {tabel} WHERE huis=?", (huis,))
 
 
 # ---------------------------------------------------------------- controle van invoer
@@ -218,7 +311,18 @@ def schoon_potje(b):
             "saldo": None if saldo is None else _centen(saldo), "saldoOp": _datum(b.get("saldoOp"), "saldodatum")}
 
 
-SCHOON = {"posten": schone_post, "potjes": schoon_potje}
+def geheim(b):
+    """Versleuteld item: ondoorzichtige tekst. De browser controleert de inhoud, de server kan dat niet."""
+    g = b.get("geheim")
+    if set(b) != {"geheim"} or not isinstance(g, str) or len(g) > 40_000 or not B64.fullmatch(g):
+        raise ValueError("Dit boekje bewaart alleen versleutelde gegevens.")
+    return {"geheim": g}
+
+
+def schoon(huis, soort, b):
+    if huis != THUIS:
+        return geheim(b)
+    return schone_post(b) if soort == "posten" else schoon_potje(b)
 
 
 # ---------------------------------------------------------------- overnemen uit Home Assistant
@@ -245,10 +349,10 @@ def neem_over(wie):
     if not nieuw:
         raise ValueError("Geen posten gevonden in Home Assistant.")
     with _lock, con:
-        if con.execute("SELECT 1 FROM items WHERE soort='posten'").fetchone():
+        if con.execute("SELECT 1 FROM items WHERE huis=? AND soort='posten'", (THUIS,)).fetchone():
             raise ValueError("Er staan al posten in de app. Overnemen kan maar één keer.")
         for iid, post in nieuw:
-            con.execute("INSERT INTO items(soort,id,data,versie) VALUES('posten',?,?,1)", (iid, json.dumps(post, ensure_ascii=False)))
+            con.execute("INSERT INTO items(huis,soort,id,data,versie) VALUES(?,'posten',?,?,1)", (THUIS, iid, json.dumps(post, ensure_ascii=False)))
         con.execute("INSERT INTO log(t,wie,actie,naam) VALUES(?,?,?,?)",
                     (int(time.time()), wie, "overgenomen", f"{len(nieuw)} posten uit Home Assistant"))
     return len(nieuw)
@@ -291,7 +395,7 @@ def meld_contracten():
         return
     with _lock:
         gedaan = {r[0] for r in con.execute("SELECT sleutel FROM meldingen")}
-    for sleutels, tekst in te_melden(lees("posten"), vandaag(), gedaan):
+    for sleutels, tekst in te_melden(lees(THUIS, "posten"), vandaag(), gedaan):
         ha("/services/telegram_bot/send_message", {"entity_id": TELEGRAM, "message": tekst, "parse_mode": "plain_text"})
         with _lock, con:  # pas afvinken als het versturen lukte
             con.executemany("INSERT OR IGNORE INTO meldingen VALUES(?,?)", [(s, int(time.time())) for s in sleutels])
@@ -338,10 +442,10 @@ class Handler(BaseHTTPRequestHandler):
         return b
 
     def wie(self):
-        """Naam van de gebruiker, of None als die er niet in mag."""
+        """(naam, boekje) van de gebruiker, of None als die er niet in mag."""
         if self.client_address[0] == INGRESS_IP:  # de Supervisor zet deze headers zelf en wist wat de browser meestuurt
             if self.headers.get("X-Remote-User-Id") in HA_IDS:
-                return self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or "Home Assistant"
+                return self.headers.get("X-Remote-User-Display-Name") or self.headers.get("X-Remote-User-Name") or "Home Assistant", THUIS
             return None
         token = self.headers.get("Cf-Access-Jwt-Assertion")
         if not (jwks and token):
@@ -353,7 +457,9 @@ class Handler(BaseHTTPRequestHandler):
             print("Ongeldige Access-token:", e, flush=True)
             return None
         email = (claims.get("email") or "").lower()
-        return email if email in EMAILS else None
+        if email in EMAILS:
+            return email, THUIS
+        return (email, huis_van(email)) if email and FAMILIE else None
 
     def zelfde_herkomst(self):
         site = (self.headers.get("Sec-Fetch-Site") or "").lower()
@@ -380,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
         if not wie:
             return self.stuur({"fout": "Je hebt geen toegang tot het huishoudboekje."}, code=403)
         try:
-            self.api(method, pad.split("/api/", 1)[1], wie)
+            self.api(method, pad.split("/api/", 1)[1], *wie)
         except Conflict:
             self.stuur({"fout": "Dit is intussen door iemand anders aangepast. Je ziet nu de nieuwste versie."}, code=409)
         except OSError as e:
@@ -389,32 +495,71 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, AttributeError) as e:
             self.stuur({"fout": str(e) if type(e) is ValueError else "Ongeldig verzoek."}, code=400)
 
-    def api(self, method, p, wie):
+    def api(self, method, p, wie, huis):
+        eigen, kluis = huis != THUIS, self.headers.get("X-Kluis")
         if method == "GET" and p == "alles":
-            return self.stuur({"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN,
-                               "posten": lees("posten"), "potjes": lees("potjes")})
-        if method == "POST" and p == "overnemen":
+            uit = {"wie": wie, "vandaag": vandaag().isoformat(), "categorieen": CATEGORIEEN, "posten": lees(huis, "posten"),
+                   "potjes": lees(huis, "potjes"), "versleuteld": eigen}
+            if eigen:
+                with _lock:
+                    leden = con.execute("SELECT email, door FROM leden WHERE huis=? ORDER BY rowid", (huis,)).fetchall()
+                uit |= {"huis": huis, "kluis": lees_kluis(huis), "leden": [r["email"] for r in leden],
+                        "door": next((r["door"] for r in leden if r["email"] == wie), None)}
+            return self.stuur(uit)
+        if method == "POST" and p == "overnemen" and not eigen:
             return self.stuur({"aantal": neem_over(wie)})
+        if method == "POST" and p == "import":
+            b = self.body()
+            items = [(str(i["id"]), schoon(huis, "posten", i["item"])) for i in b["posten"]]
+            if not 0 < len(items) <= 300 or not all(re.fullmatch(ITEM_ID, i) for i, _ in items):
+                raise ValueError("Kies tussen 1 en 300 posten.")
+            with _lock, con:  # alles of niets
+                controleer_kluis(huis, kluis)
+                for iid, item in items:
+                    _schrijf(huis, "posten", iid, item, wie, "toegevoegd")
+            return self.stuur({"aantal": len(items)})
         if method == "GET" and p == "log":
             with _lock:
-                rijen = con.execute("SELECT * FROM log ORDER BY id DESC LIMIT 200").fetchall()
-            return self.stuur([{"id": r["id"], "t": r["t"], "wie": r["wie"], "actie": r["actie"], "naam": r["naam"],
-                                "terug": r["ervoor"] is not None} for r in rijen])
+                rijen = con.execute("SELECT * FROM log WHERE huis=? ORDER BY id DESC LIMIT 200", (huis,)).fetchall()
+            return self.stuur([{"id": r["id"], "t": r["t"], "wie": r["wie"], "actie": r["actie"], "naam": r["naam"], "soort": r["soort"],
+                                "item": r["item"], "terug": r["ervoor"] is not None,
+                                "geheim": json.loads(r["ervoor"])["geheim"] if eigen and r["ervoor"] else None} for r in rijen])
         m = re.fullmatch(r"log/(\d+)/terug", p)
         if m and method == "POST":
+            controleer_kluis(huis, kluis)
             with _lock:
-                r = con.execute("SELECT * FROM log WHERE id=? AND ervoor IS NOT NULL", (int(m[1]),)).fetchone()
+                r = con.execute("SELECT * FROM log WHERE id=? AND huis=? AND ervoor IS NOT NULL", (int(m[1]), huis)).fetchone()
             if not r:
                 raise ValueError("Deze versie is er niet meer.")
-            schrijf(r["soort"], r["item"], json.loads(r["ervoor"]), wie, "teruggezet", controleer=False)
+            schrijf(huis, r["soort"], r["item"], json.loads(r["ervoor"]), wie, "teruggezet", controleer=False)
             return self.stuur({"ok": True})
-        m = re.fullmatch(r"(posten|potjes)/([A-Za-z0-9_-]{6,60})", p)
+        m = re.fullmatch(rf"(posten|potjes)/({ITEM_ID})", p)
         if m and method in ("PUT", "DELETE"):
             b = self.body()
             versie = b.get("versie")
-            data = SCHOON[m[1]](b["item"]) if method == "PUT" else None
+            data = schoon(huis, m[1], b["item"]) if method == "PUT" else None
             actie = "verwijderd" if data is None else "toegevoegd" if versie is None else "gewijzigd"
-            return self.stuur({"versie": schrijf(m[1], m[2], data, wie, actie, versie)})
+            with _lock:
+                controleer_kluis(huis, kluis)
+                versie = schrijf(huis, m[1], m[2], data, wie, actie, versie)
+            return self.stuur({"versie": versie})
+        if eigen and p == "kluis" and method == "PUT":
+            bewaar_kluis(huis, self.body())
+            return self.stuur({"ok": True})
+        if eigen and p == "leden" and method == "POST":
+            voeg_lid_toe(huis, self.body().get("email"), wie)
+            return self.stuur({"ok": True})
+        if eigen and p == "leden/ik" and method == "DELETE":  # uitgenodigd, maar liever een eigen boekje
+            with _lock, con:
+                if con.execute("SELECT COUNT(*) FROM leden WHERE huis=?", (huis,)).fetchone()[0] < 2:
+                    raise ValueError("Dit is al je eigen boekje.")
+                con.execute("DELETE FROM leden WHERE email=?", (wie,))
+            return self.stuur({"ok": True})
+        if eigen and p == "boekje" and method == "DELETE":
+            if self.body().get("bevestig") != "WISSEN":
+                raise ValueError("Typ WISSEN om te bevestigen.")
+            wis_boekje(huis)
+            return self.stuur({"ok": True})
         self.stuur({"fout": "niet gevonden"}, code=404)
 
     def do_GET(self):
