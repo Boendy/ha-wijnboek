@@ -215,6 +215,20 @@ blad.addEventListener('close', () => {
   scrollTo(0, vastOp);
   vastOp = null;
 });
+// Het toetsenbord van een telefoon schuift over de pagina heen. Zolang het er is, staat het blad er precies boven.
+const zicht = window.visualViewport;
+function boven() {
+  const open = !!zicht && blad.open && document.documentElement.clientHeight - zicht.height * zicht.scale > 120;
+  blad.classList.toggle('boven', open);
+  if (!open) return;
+  blad.style.setProperty('--onder', `${zicht.offsetTop + zicht.height}px`);
+  blad.style.setProperty('--hoog', `${zicht.height}px`);
+  if (blad.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+}
+if (zicht) for (const e of ['resize', 'scroll']) zicht.addEventListener(e, boven);
+blad.addEventListener('focusin', () => setTimeout(boven, 350)); // na het uitschuiven van het toetsenbord
+// Op een telefoon eerst het formulier laten zien; het toetsenbord komt bij de eerste tik in een veld
+const begin = veld_ => { if (!matchMedia('(pointer:coarse)').matches) veld_.focus(); };
 function toon(html, bewaar) {
   blad.innerHTML = `<form novalidate>${html}</form>`;
   const f = blad.querySelector('form');
@@ -262,7 +276,7 @@ function hernoemBlad(oud) {
     filter = nieuw === 'Inkomen' ? '' : nieuw;
     if (nieuw === 'Inkomen') kant = 'inkomsten';
   });
-  f.eigencat.focus();
+  begin(f.eigencat);
 }
 
 function postBlad(p) {
