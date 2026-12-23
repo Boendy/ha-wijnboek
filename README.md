@@ -8,3 +8,7 @@ Installeren: Instellingen → Apps → App store → ⋮ → Repositories → vo
 ## Huis 3D sync
 
 Kleine app die de Huis 3D-dashboardkaart uit een privé-repo naar `/config/www/huis3d` haalt. Zie [huis3d/DOCS.md](huis3d/DOCS.md).
+
+## Huishoudboekje
+
+Vaste lasten, contracten en spaarpotjes op één plek, alleen voor wie je toelaat. Zie [huishoudboekje/DOCS.md](huishoudboekje/DOCS.md).
