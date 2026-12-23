@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.37.2
+- Na een update laadt de telefoon altijd meteen alle nieuwe onderdelen, ook als er nog een oude kopie is bewaard.
+
 ## 1.37.1
 - Kurkentocht (testversie): op de voorpagina een wijnglas dat voller raakt, in plaats van een bolletje.
 

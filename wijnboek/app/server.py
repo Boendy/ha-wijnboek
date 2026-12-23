@@ -105,6 +105,15 @@ def app_vingerafdruk():
     return h.hexdigest()[:10]
 
 
+def met_versies(html):
+    """Zet achter elk eigen script een code die met de inhoud meeverandert. Zo kan een telefoon of Cloudflare
+    nooit een oud script bij een nieuwe pagina gebruiken."""
+    def versie(m):
+        with open(os.path.join(STATIC, m.group(1).decode()), "rb") as f:
+            return b'<script src="' + m.group(1) + b"?v=" + hashlib.sha1(f.read()).hexdigest()[:10].encode() + b'">'
+    return re.sub(rb'<script src="([\w-]+\.js)">', versie, html)
+
+
 def backup_bij_update():
     """Eerste start met nieuwe code: eerst een kopie van de database zoals de vorige versie hem achterliet."""
     if not os.path.exists(DB_FILE) or not os.path.getsize(DB_FILE):
@@ -856,6 +865,8 @@ class Handler(BaseHTTPRequestHandler):
         }.get(os.path.splitext(full)[1], "application/octet-stream")
         with open(full, "rb") as f:
             data = f.read()
+        if full.endswith("index.html"):
+            data = met_versies(data)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Cache-Control", "no-cache")

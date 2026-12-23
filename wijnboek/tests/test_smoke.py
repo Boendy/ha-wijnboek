@@ -43,6 +43,16 @@ class Rook(unittest.TestCase):
         self.assertEqual(h.get("X-Content-Type-Options"), "nosniff")
         self.assertIn("default-src 'self'", h.get("Content-Security-Policy", ""))
 
+    def test_1b_scripts_altijd_van_deze_versie(self):
+        import hashlib, re
+        with urllib.request.urlopen(BASE + "/") as r:
+            html = r.read().decode()
+        links = re.findall(r'<script src="([^"]+)"', html)
+        self.assertEqual([x.split("?")[0] for x in links], ["tocht.js", "tocht-ui.js"])
+        for x in links:
+            with urllib.request.urlopen(BASE + "/" + x) as r:
+                self.assertEqual(x.split("?v=")[1], hashlib.sha1(r.read()).hexdigest()[:10])
+
     def test_2_wijn_bewaren_wijzigen_terugzetten(self):
         call("/api/me", "POST", {"naam": "Test"})
         wid = "testwijn1"
