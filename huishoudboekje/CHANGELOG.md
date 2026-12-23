@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.9.2
+
+- Aandelen die vandaag in de min staan, zijn rood. Ook het dagtotaal kleurt mee.
+
 ## 0.9.1
 
 - Aandelen die vandaag in de plus staan, zijn groen. Ook het dagtotaal kleurt mee.
