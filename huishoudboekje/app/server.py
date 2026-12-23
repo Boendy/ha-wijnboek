@@ -1,4 +1,4 @@
-"""Huishoudboekje: kleine webserver met SQLite voor vaste lasten, contracten en spaarpotjes.
+"""Poen (huishoudboekje): kleine webserver met SQLite voor vaste lasten, contracten en spaarpotjes.
 
 Draait als Home Assistant-app. Toegang alleen voor Home Assistant-gebruikers (via ingress) of
 e-mailadressen (via Cloudflare Access) die in de instellingen staan. Bedragen zijn hele centen.
@@ -417,7 +417,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Huishoudboekje"
+    server_version = "Poen"
 
     def log_message(self, fmt, *args):
         pass
@@ -484,7 +484,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.stuur({"fout": "Verzoek geweigerd (onbekende herkomst)."}, code=403)
         wie = self.wie()
         if not wie:
-            return self.stuur({"fout": "Je hebt geen toegang tot het huishoudboekje."}, code=403)
+            return self.stuur({"fout": "Je hebt geen toegang tot Poen."}, code=403)
         try:
             self.api(method, pad.split("/api/", 1)[1], *wie)
         except Conflict:
@@ -577,5 +577,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=achtergrond, daemon=True).start()
-    print(f"Huishoudboekje luistert op poort {PORT}. Cloudflare Access: {'aan' if jwks else 'uit'}.", flush=True)
+    print(f"Poen luistert op poort {PORT}. Cloudflare Access: {'aan' if jwks else 'uit'}.", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

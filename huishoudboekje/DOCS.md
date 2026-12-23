@@ -1,4 +1,4 @@
-# Huishoudboekje
+# Poen
 
 Inkomen, vaste lasten, jaarlasten en sparen in één overzicht, met contracten en spaarpotjes.
 De app bevat zelf geen gegevens: alles staat in `/data` op je eigen Home Assistant.

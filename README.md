@@ -9,6 +9,6 @@ Installeren: Instellingen → Apps → App store → ⋮ → Repositories → vo
 
 Kleine app die de Huis 3D-dashboardkaart uit een privé-repo naar `/config/www/huis3d` haalt. Zie [huis3d/DOCS.md](huis3d/DOCS.md).
 
-## Huishoudboekje
+## Poen
 
-Vaste lasten, contracten en spaarpotjes op één plek, alleen voor wie je toelaat. Zie [huishoudboekje/DOCS.md](huishoudboekje/DOCS.md).
+Huishoudboekje met vaste lasten, contracten en spaarpotjes op één plek, alleen voor wie je toelaat. Zie [huishoudboekje/DOCS.md](huishoudboekje/DOCS.md).

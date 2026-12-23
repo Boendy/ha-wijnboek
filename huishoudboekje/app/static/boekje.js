@@ -161,10 +161,10 @@ function meerScherm() {
 Object.assign(TIK, {
   import: () => { imp = { stap: 'lijst' }; TIK.tab('import'); },
   importterug: () => { imp.stap = 'plak'; teken(); },
-  export: () => download('huishoudboekje.csv', R.alsCsv(D.posten), 'text/csv'),
+  export: () => download('poen.csv', R.alsCsv(D.posten), 'text/csv'),
   herstel: () => { metHerstel = !metHerstel; teken(); },
   kopieer: () => navigator.clipboard.writeText(herstel.herstel).then(() => toast('Gekopieerd.'), () => toast('Kopiëren lukt hier niet. Schrijf de code over.')),
-  bewaarcode: () => download('herstelcode-huishoudboekje.txt', `Herstelcode huishoudboekje\n\n${herstel.herstel}\n\nBewaar dit op een veilige plek.\n`, 'text/plain'),
+  bewaarcode: () => download('herstelcode-poen.txt', `Herstelcode Poen\n\n${herstel.herstel}\n\nBewaar dit op een veilige plek.\n`, 'text/plain'),
   eigen: () => doe(async () => { await api('leden/ik', 'DELETE', {}); await laad(); }),
   vergeet: async () => { await Kluis.vergeet(); sleutel = null; location.href = '/cdn-cgi/access/logout'; },
   lid: () => {
