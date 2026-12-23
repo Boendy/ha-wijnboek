@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.7.1
+
+- De uitleg na het inloggen is in gewonere taal geschreven.
+
 ## 0.7.0
 
 - Op de startpagina staat nu duidelijk dat gegevens versleuteld worden opgeslagen.
