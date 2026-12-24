@@ -99,14 +99,15 @@ async function verwijder(soort, item) {
 // ---------------------------------------------------------------- schermen
 function contractTekst(p) {
   const s = R.contractStatus(p.contract, D.vandaag);
-  if (s.status === 'voorbij') return 'Einddatum is voorbij, werk hem bij';
+  if (s.status === 'voorbij') return `Afgelopen op ${lang(p.contract.eind)}. Hoe gaat het verder?`;
   if (s.status === 'telaat') return `Opzegdatum was ${lang(s.voor)}`;
   if (s.status === 'let') return s.nog === 0 ? 'Vandaag is de laatste dag om op te zeggen' : `Nog ${dgn(s.nog)} om op te zeggen`;
   if (s.status === 'rustig') return `Opzeggen kan t/m ${lang(s.voor)}`;
-  if (p.contract.vrij && p.contract.opzeg < 2) return 'Maandelijks opzegbaar';
-  return p.contract.opzeg ? `${p.contract.vrij ? 'Maandelijks opzegbaar, opzegtermijn' : 'Opzegtermijn'} ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
+  if (p.contract.vrij) return 'Maandelijks opzegbaar';
+  return p.contract.opzeg ? `Opzegtermijn ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
 }
 const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D.vandaag).status);
+const voorbij = p => R.contractStatus(p.contract, D.vandaag).status === 'voorbij';
 const contracten = () => D.posten.filter(p => p.contract)
   .sort((a, b) => (R.opzegVoor(a.contract) || '9').localeCompare(R.opzegVoor(b.contract) || '9'));
 
@@ -127,7 +128,7 @@ function overzicht() {
   }).join('')}</div>
   ${vermogenKaart()}
   ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
-  ${let_.slice(0, 2).map(p => `<button class="let" data-a="post" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
+  ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
@@ -168,17 +169,14 @@ function posten() {
   <div id="lijst">${lijst()}</div>`;
 }
 
-const FASES = { start: 'Start', halverwege: 'Halverwege', einde: 'Einde' };
-const faseBol = x => `<i class="bol ${x}" role="img" aria-label="${FASES[x]}"></i>`;
 function contractScherm() {
   const cs = contracten(), met = cs.filter(p => p.contract.eind), zonder = cs.filter(p => !p.contract.eind);
   return `<div class="kop"><h1>Contracten</h1></div>
   ${cs.length ? '' : '<p class="leeg">Nog geen contracten. Tik op de plusknop voor een nieuw contract. Staat het al bij je kosten? Open het daar en zet “Dit is een contract” aan.</p><button class="knop stil" data-a="kant" data-v="kosten">Naar je kosten</button>'}
   ${contractMeldingen()}
-  ${met.length ? `<p class="fases">${Object.keys(FASES).map(x => `<span>${faseBol(x)}${FASES[x]}</span>`).join('')}</p>` : ''}
   ${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
-    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${faseBol(R.contractFase(p.contract, D.vandaag))}${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
+    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
     ${s.deel === null ? '' : `<span class="streep" style="display:block"><i style="width:${s.deel * 100}%"></i></span>`}
     <span class="tss kl"><span>${p.contract.start ? datum(p.contract.start) : ''}</span><span>${datum(p.contract.eind)}</span></span><span style="display:block;font-size:14px;margin-top:8px">${contractTekst(p)}</span></button>`;
   }).join('')}
@@ -192,6 +190,32 @@ function contractMeldingen() {
   const lijkt = R.lijktContract(D.posten), zonder = R.zonderEind(D.posten);
   return melding(lijkt, 'lijkt', lijkt.length === 1 ? '1 post lijkt een contract' : `${lijkt.length} posten lijken een contract`)
     + melding(zonder, 'zonder', zonder.length === 1 ? '1 contract heeft nog geen einddatum' : `${zonder.length} contracten hebben nog geen einddatum`, 'Vul hem in, dan waarschuwt Poen je op tijd.');
+}
+// Contract is voorbij: vragen hoe het verder gaat. Was de vorige periode een jaar, dan staat nog een jaar bovenaan.
+function verlopenBlad(p) {
+  const n = R.jaarErbij(p.contract, D.vandaag), pot = D.potjes.find(x => x.posten.includes(p.id));
+  const jaar = ['jaar', 'Met een jaar verlengd', `Tot ${lang(n.eind)}`], maand = ['maand', 'Maandelijks opzegbaar', 'Loopt door zonder einddatum'];
+  const keuzes = [...(n.jaar ? [jaar, maand] : [maand, jaar]), ['stop', 'Niet verlengd', 'De post verdwijnt uit je kosten'], ['anders', 'Anders', 'Vul zelf een einddatum in']];
+  const f = toon(`${kop('Contract afgelopen')}
+  <p class="uitleg">${esc(p.naam)} liep tot ${lang(p.contract.eind)}. Hoe gaat het verder?</p>
+  <div class="kaart keuzes" role="radiogroup" aria-label="Hoe gaat het verder?">${keuzes.map(([v, t, sub]) => `<label class="rij"><input type="radio" name="verder" value="${v}"><span class="n">${t}<small>${sub}</small></span></label>`).join('')}</div>
+  <div class="f" id="v-eindvak" hidden><label for="v-eind">Nieuwe einddatum</label><input class="in" type="date" id="v-eind" name="eind" min="${D.vandaag}"></div>
+  <p class="uitleg" id="v-uit" aria-live="polite"></p><div class="fout" role="alert"></div><button class="knop">Opslaan</button>
+  <button type="button" class="knop stil" id="v-post" style="margin-top:12px">Post openen</button>`, async () => {
+    const w = f.verder.value, c = p.contract;
+    if (!w) throw new Error('Kies hoe het verder gaat.');
+    if (w === 'stop') return verwijder('posten', p);
+    if (w === 'anders' && !(f.eind.value >= D.vandaag)) throw new Error('Vul een einddatum in die nog moet komen.');
+    const nieuw = w === 'jaar' ? { start: n.start, eind: n.eind, opzeg: c.opzeg } : w === 'maand' ? { start: c.start, eind: null, opzeg: 1, vrij: true } : { start: c.eind, eind: f.eind.value, opzeg: c.opzeg };
+    const { id, versie, ...item } = p;
+    await bewaar('posten', id, versie, R.controleer({ ...item, contract: nieuw }, D.categorieen));
+  });
+  f.oninput = () => {
+    $('#v-eindvak').hidden = f.verder.value !== 'anders';
+    $('#v-uit').textContent = f.verder.value === 'stop' ? `Vergist? Na het opslaan kun je hem meteen terugzetten, en later via het logboek.${pot ? ` Je potje ${pot.naam} blijft bestaan, pas daar zelf de inleg aan.` : ''}` : '';
+    f.querySelector('.fout').textContent = '';
+  };
+  f.querySelector('#v-post').onclick = () => postBlad(p);
 }
 function contractVraag(soort) {
   const lijkt = soort === 'lijkt', alle = lijkt ? R.lijktContract(D.posten) : R.zonderEind(D.posten), ps = alle.slice(0, 20);
@@ -208,7 +232,7 @@ function contractVraag(soort) {
       if (w === 'later') return [];
       const eind = f.elements[`e-${id}`].value || null, opzeg = Number(f.elements[`o-${id}`].value);
       if (w === 'ja' && !lijkt && !eind) throw new Error(`Vul de einddatum in bij ${p.naam}, of kies “Maandelijks opzegbaar”.`);
-      const nieuw = w === 'ja' ? { ...item, contract: { start: oud.start, eind, opzeg } } : lijkt ? { ...item, geenContract: true } : { ...item, contract: { ...oud, vrij: true } };
+      const nieuw = w === 'ja' ? { ...item, contract: { start: oud.start, eind, opzeg } } : lijkt ? { ...item, geenContract: true } : { ...item, contract: { ...oud, opzeg: 1, vrij: true } };
       return [{ soort: 'posten', id, versie, item: R.controleer(nieuw, D.categorieen) }];
     });
     if (zet.length) await samen(zet);
@@ -337,15 +361,16 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
   ${p && p.zelf ? '<label class="schak" id="f-zelfvak">Betaal ik zo, zonder potje<input type="checkbox" name="zelf" checked></label>' : ''}
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
-  <div id="f-contract"><div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
-  <div class="f"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
-  <div class="f"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
+  <div id="f-contract"><label class="schak">Maandelijks opzegbaar<input type="checkbox" name="vrij" ${c && c.vrij ? 'checked' : ''}></label>
+  <div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
+  <div class="f" id="f-eindvak"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
+  <div class="f" id="f-opzegvak"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${p ? '<button type="button" class="weg">Verwijderen</button>' : ''}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
     const item = R.controleer({
       naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
-      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value), ...(c && c.vrij && !f.eind.value ? { vrij: true } : {}) } : null,
+      contract: f.contract.checked ? { start: f.start.value || null, ...(f.vrij.checked ? { eind: null, opzeg: 1, vrij: true } : { eind: f.eind.value || null, opzeg: Number(f.opzeg.value) }) } : null,
       ...(p && p.geenContract && !f.contract.checked ? { geenContract: true } : {}),
       ...(f.zelf && f.zelf.checked && f.freq.value !== 'maand' ? { zelf: true } : {}) }, D.categorieen);
     if (pot) await regelInPot(pot, item);
@@ -369,8 +394,9 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     $('#f-pm').textContent = b ? `Dat is ${euro(R.perMaand({ bedrag: b, freq: f.freq.value }), 2)} per maand. Zo telt het mee in je overzicht.` : 'Vul het bedrag van de rekening in. Poen rekent het om naar een bedrag per maand.';
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
     $('#f-contract').hidden = !f.contract.checked;
-    const s = f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
-    f.querySelector('#f-contract .uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : 'Zonder einddatum krijg je geen seintje.';
+    $('#f-eindvak').hidden = $('#f-opzegvak').hidden = f.vrij.checked;
+    const s = !f.vrij.checked && f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
+    f.querySelector('#f-contract .uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : f.vrij.checked ? 'Je kunt er elke maand vanaf, dus Poen stuurt geen seintje.' : 'Zonder einddatum krijg je geen seintje.';
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
@@ -391,6 +417,7 @@ const TIK = {
   kant: v => { kant = v; TIK.tab('posten'); },
   hernoem: hernoemBlad,
   contractvraag: contractVraag,
+  verlopen: v => verlopenBlad(post(v)),
   zetcat: () => catBlad([...kies]),
   cat: v => { tab = 'posten'; kant = v === 'Inkomen' ? 'inkomsten' : 'kosten'; filter = v === 'Inkomen' ? '' : v; zoek = ''; teken(); naarBoven(); },
   post: v => postBlad(post(v)),

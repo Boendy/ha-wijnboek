@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.18.0
+
+- De bolletjes bij contracten zijn weer weg. De balk laat al zien hoe ver een contract is.
+- Bij een post met een contract kun je "Maandelijks opzegbaar" aanzetten in plaats van een einddatum in te vullen.
+- Is een contract afgelopen, dan vraagt Poen hoe het verder gaat: een jaar verlengd, maandelijks opzegbaar, niet verlengd of anders.
+
 ## 0.17.0
 
 - Bij een contract zonder einddatum heet de keuze nu "Maandelijks opzegbaar" in plaats van "Loopt door".

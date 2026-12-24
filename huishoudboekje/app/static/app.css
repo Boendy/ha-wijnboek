@@ -40,8 +40,6 @@ a.rij{color:inherit;text-decoration:none}.rij:first-child{border-top:0}.rij .n{f
 .let>span:first-child{flex:1}
 .gkop{display:flex;justify-content:space-between;color:var(--zacht);font-size:14px;margin:18px 4px 6px}
 .contract{display:block;width:100%;padding:14px 16px;margin-bottom:10px;background:var(--verloop) top/100% 3px no-repeat,var(--vlak);border-radius:14px;border:1px solid var(--rand);box-shadow:var(--schaduw)}
-.bol{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:#2e9e5b}.bol.halverwege{background:#e3b012}.bol.einde{background:#d0342c}
-.fases{display:flex;gap:18px;font-size:14px;color:var(--zacht);margin:0 4px 12px}
 .contract.aandacht{border-color:var(--let-rand);background:var(--verloop) top/100% 3px no-repeat,var(--let-vlak)}.contract.aandacht .streep i{background:var(--let)}
 .tss{display:flex;justify-content:space-between;gap:12px}.contract .streep,.pp .streep{margin:12px 0 7px}
 .pp{display:block;width:100%;padding:14px 0;border-top:1px solid var(--lijn)}.pp:first-child{border-top:0}
@@ -74,11 +72,12 @@ dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}
 .bedrag{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:40px;font-weight:700;margin:4px 0 16px}
 .bedrag input{width:4.6em;background:none;border:0;border-bottom:2px solid var(--rand);font-size:40px;font-weight:700;padding:0;border-radius:0}
 .bedrag input:focus{outline:0;border-color:var(--accent)}
-.seg{display:flex;background:var(--vlak2);border-radius:10px;padding:3px}.seg label{flex:1;position:relative}
+.seg{display:flex;background:var(--vlak2);border-radius:10px;padding:3px}.seg label,.f .seg label{flex:1;position:relative;margin:0}
 .seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
 .seg span{display:grid;place-items:center;text-align:center;line-height:1.2;min-height:42px;font-size:15px;color:var(--zacht);border-radius:8px}
 .seg input:checked+span{background:var(--knop);color:#fff;font-weight:600}.seg input:focus-visible+span{outline:2px solid var(--accent)}
 .tss[hidden]{display:none}
+.keuzes{margin-bottom:14px}.keuzes .rij{cursor:pointer}.keuzes input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--zacht);background:var(--veld);cursor:pointer}.keuzes input:checked{border:7px solid var(--knop)}
 .rij.onder{padding-left:16px}.rij[aria-expanded] .pijl{transform:rotate(90deg)}.rij[aria-expanded=true] .pijl{transform:rotate(-90deg)}
 .gkop.onder{margin:12px 0 0 16px}[hidden].twee,[hidden].schak{display:none}.uitleg.sterk{color:var(--tekst);font-weight:600}.uitleg.sterk:empty{display:none}
 .doelbalk{display:block;height:6px;border-radius:6px;background:var(--vlak2);overflow:hidden;margin:7px 0 5px}.doelbalk i{display:block;height:100%;border-radius:6px;background:var(--sparen)}.doelbalk.dik{height:12px;margin:12px 0 6px}
