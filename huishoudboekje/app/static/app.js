@@ -126,10 +126,10 @@ function overzicht() {
     const in_ = `<i style="background:${KLEUR[k]}"></i><span>${n}</span>${euro(t[k])}`;
     return v ? `<button data-a="cat" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
   }).join('')}</div>
-  ${vermogenKaart()}
-  ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
   ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
+  ${vermogenKaart()}
+  ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
 

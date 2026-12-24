@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Meldingen over contracten staan op het overzicht nu boven je vermogen.
+
 ## 0.19.0
 
 - Kosten zonder potje: je kiest nu per rekening, één voor één. Aan het eind zie je alles bij elkaar, ook wat je bij je bank moet instellen.
