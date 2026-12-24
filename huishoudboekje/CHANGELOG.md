@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.17.0
+
+- Bij een contract zonder einddatum heet de keuze nu "Maandelijks opzegbaar" in plaats van "Loopt door".
+- Contracten hebben een bolletje, net als in Kurk: groen is start, geel is halverwege en rood is einde.
+- De grafiek bij Vermogen blijft staan als de koers van één aandeel even ontbreekt.
+- Hapert de koersbron even, dan probeert Poen het meteen nog een keer en daarna elke minuut.
+
 ## 0.16.0
 
 - Bij Contracten zie je welke posten een contract lijken. Poen kijkt daarvoor naar de omschrijving, zonder AI.

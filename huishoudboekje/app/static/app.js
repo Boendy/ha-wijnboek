@@ -103,7 +103,8 @@ function contractTekst(p) {
   if (s.status === 'telaat') return `Opzegdatum was ${lang(s.voor)}`;
   if (s.status === 'let') return s.nog === 0 ? 'Vandaag is de laatste dag om op te zeggen' : `Nog ${dgn(s.nog)} om op te zeggen`;
   if (s.status === 'rustig') return `Opzeggen kan t/m ${lang(s.voor)}`;
-  return p.contract.opzeg ? `${p.contract.vrij ? 'Loopt door, opzegtermijn' : 'Opzegtermijn'} ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
+  if (p.contract.vrij && p.contract.opzeg < 2) return 'Maandelijks opzegbaar';
+  return p.contract.opzeg ? `${p.contract.vrij ? 'Maandelijks opzegbaar, opzegtermijn' : 'Opzegtermijn'} ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
 }
 const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D.vandaag).status);
 const contracten = () => D.posten.filter(p => p.contract)
@@ -167,14 +168,17 @@ function posten() {
   <div id="lijst">${lijst()}</div>`;
 }
 
+const FASES = { start: 'Start', halverwege: 'Halverwege', einde: 'Einde' };
+const faseBol = x => `<i class="bol ${x}" role="img" aria-label="${FASES[x]}"></i>`;
 function contractScherm() {
   const cs = contracten(), met = cs.filter(p => p.contract.eind), zonder = cs.filter(p => !p.contract.eind);
   return `<div class="kop"><h1>Contracten</h1></div>
   ${cs.length ? '' : '<p class="leeg">Nog geen contracten. Tik op de plusknop voor een nieuw contract. Staat het al bij je kosten? Open het daar en zet “Dit is een contract” aan.</p><button class="knop stil" data-a="kant" data-v="kosten">Naar je kosten</button>'}
   ${contractMeldingen()}
+  ${met.length ? `<p class="fases">${Object.keys(FASES).map(x => `<span>${faseBol(x)}${FASES[x]}</span>`).join('')}</p>` : ''}
   ${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
-    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
+    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${faseBol(R.contractFase(p.contract, D.vandaag))}${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
     ${s.deel === null ? '' : `<span class="streep" style="display:block"><i style="width:${s.deel * 100}%"></i></span>`}
     <span class="tss kl"><span>${p.contract.start ? datum(p.contract.start) : ''}</span><span>${datum(p.contract.eind)}</span></span><span style="display:block;font-size:14px;margin-top:8px">${contractTekst(p)}</span></button>`;
   }).join('')}
@@ -191,9 +195,9 @@ function contractMeldingen() {
 }
 function contractVraag(soort) {
   const lijkt = soort === 'lijkt', alle = lijkt ? R.lijktContract(D.posten) : R.zonderEind(D.posten), ps = alle.slice(0, 20);
-  const keuzes = lijkt ? [['ja', 'Contract'], ['nee', 'Geen contract'], ['later', 'Later']] : [['ja', 'Einddatum'], ['nee', 'Loopt door'], ['later', 'Later']];
+  const keuzes = lijkt ? [['ja', 'Contract'], ['nee', 'Geen contract'], ['later', 'Later']] : [['ja', 'Einddatum'], ['nee', 'Maandelijks opzegbaar'], ['later', 'Later']];
   const f = toon(`${kop(lijkt ? 'Is dit een contract?' : 'Zonder einddatum')}
-  <p class="uitleg">${lijkt ? 'Dit denkt Poen door de omschrijving. Weet je de einddatum niet, laat die dan leeg.' : 'Heeft een contract geen einddatum, bijvoorbeeld omdat je elke maand kunt opzeggen? Kies dan “Loopt door”.'}${alle.length > ps.length ? ` Dit zijn de eerste ${ps.length}, daarna volgt de rest.` : ''}</p>
+  <p class="uitleg">${lijkt ? 'Dit denkt Poen door de omschrijving. Weet je de einddatum niet, laat die dan leeg.' : 'Kun je een contract elke maand opzeggen? Kies dan “Maandelijks opzegbaar”.'}${alle.length > ps.length ? ` Dit zijn de eerste ${ps.length}, daarna volgt de rest.` : ''}</p>
   <div class="kaart">${ps.map(p => `<div class="irij2"><div class="tss" style="min-height:44px;align-items:center"><span>${esc(p.naam)}</span><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></div>
   <div class="seg" role="radiogroup" aria-label="${esc(p.naam)}">${keuzes.map(([v, n]) => `<label><input type="radio" name="w-${p.id}" value="${v}" ${v === 'later' ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
   <div class="twee" id="c-${p.id}" style="margin-top:10px" hidden><div><label class="kl" for="e-${p.id}">Einddatum</label><input class="in" type="date" id="e-${p.id}" name="e-${p.id}"></div>
@@ -203,7 +207,7 @@ function contractVraag(soort) {
       const w = f.elements[`w-${p.id}`].value, { id, versie, geenContract, ...item } = p, oud = p.contract || { start: null };
       if (w === 'later') return [];
       const eind = f.elements[`e-${id}`].value || null, opzeg = Number(f.elements[`o-${id}`].value);
-      if (w === 'ja' && !lijkt && !eind) throw new Error(`Vul de einddatum in bij ${p.naam}, of kies “Loopt door”.`);
+      if (w === 'ja' && !lijkt && !eind) throw new Error(`Vul de einddatum in bij ${p.naam}, of kies “Maandelijks opzegbaar”.`);
       const nieuw = w === 'ja' ? { ...item, contract: { start: oud.start, eind, opzeg } } : lijkt ? { ...item, geenContract: true } : { ...item, contract: { ...oud, vrij: true } };
       return [{ soort: 'posten', id, versie, item: R.controleer(nieuw, D.categorieen) }];
     });

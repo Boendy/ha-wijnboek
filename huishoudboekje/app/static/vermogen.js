@@ -14,10 +14,14 @@ const koersTekst = k => '€ ' + k.toLocaleString('nl-NL', { minimumFractionDigi
 const getal = n => n.toLocaleString('nl-NL', { maximumFractionDigits: 8 });
 const invoer = n => String(Math.round(n * 1e8) / 1e8).replace('.', ',');
 
+let opnieuw = null;
 async function haalKoersen() {
   const codes = [...new Set(D.aandelen.map(a => a.code))];
   if (!codes.length) { K = K || {}; return; }
   try { K = { ...K, ...Object.fromEntries((await api('koersen', 'POST', { codes })).map(k => [k.code, k])) }; } catch { K = K || {}; }
+  // Hapert de koersbron even, dan niet vijf minuten wachten
+  clearTimeout(opnieuw);
+  if (codes.some(c => !K[c])) opnieuw = setTimeout(() => { if (!document.hidden && D && !D.slot && !blad.open) haalKoersen(); }, 65000);
   if (['overzicht', 'vermogen'].includes(tab) && !kies && !D.slot && !D.intro) teken();
 }
 setInterval(() => { if (!document.hidden && D && !D.slot && D.aandelen.length && !blad.open) haalKoersen(); }, 300000);
@@ -75,8 +79,9 @@ let grafDicht = false;
 try { grafDicht = localStorage.getItem('hb-grafiek') === 'dicht'; } catch { /* privévenster: geldt dan alleen nu */ }
 function verloopGrafiek() {
   if (grafDicht) { G = null; return ''; }
-  const begin = D.aandelen.map(a => a.mutaties[0].op).sort()[0], net = begin && R.dagen(begin, D.vandaag) < 31;
-  const lijn_ = grafiek(R[net ? 'terugblik' : 'verloop'](D.rekeningen, D.aandelen, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c));
+  const met = D.aandelen.filter(a => K && K[a.code]); // zonder koers telt een aandeel ook boven de grafiek niet mee
+  const begin = met.map(a => a.mutaties[0].op).sort()[0], net = begin && R.dagen(begin, D.vandaag) < 31;
+  const lijn_ = grafiek(R[net ? 'terugblik' : 'verloop'](D.rekeningen, met, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c));
   return lijn_ + (net && G ? '<p class="uitleg" style="margin-top:10px">Dit is wat je nu hebt, met de koersen van toen. Je spaargeld blijft in de lijn gelijk. Over een maand zie je hier je echte verloop.</p>' : '');
 }
 function vermogenScherm() {
@@ -89,8 +94,8 @@ function vermogenScherm() {
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
   return `<div class="tss"><span class="lab">Vermogen</span><button class="knopt" style="margin:-10px 0" data-a="grafiek" aria-expanded="${!grafDicht}">${grafDicht ? 'Toon grafiek' : 'Verberg grafiek'}</button></div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
-  ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu niet mee. De app probeert het vanzelf opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>')
-    : verloopGrafiek()}
+  ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu even niet mee. De app probeert het elke minuut opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>') : ''}
+  ${K || !D.aandelen.length ? verloopGrafiek() : ''}
   ${grafDicht ? '<div style="height:14px"></div>' : ''}${zonderMelding()}
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${lossePotjes()}

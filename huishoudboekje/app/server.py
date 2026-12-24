@@ -16,6 +16,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
@@ -460,8 +461,14 @@ _koersen = {}  # code -> (geldig tot, gegevens of None)
 
 def beurs(pad):
     req = urllib.request.Request(KOERS_API + pad, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=10) as r:
-        return json.loads(r.read(4_000_000))
+    for poging in (1, 2):
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read(4_000_000))
+        except urllib.error.HTTPError as e:
+            if poging == 2 or e.code < 500:
+                raise
+            time.sleep(1)  # korte storing bij de koersbron: nog één keer
 
 
 def haal_koers(code):
