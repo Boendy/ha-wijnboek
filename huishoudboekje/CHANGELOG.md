@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.19.0
 
 - Kosten zonder potje: je kiest nu per rekening, één voor één. Aan het eind zie je alles bij elkaar, ook wat je bij je bank moet instellen.
 - Een rekening kan daar nu ook in een bestaand potje.
