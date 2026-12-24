@@ -1,9 +1,10 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.20.0
 
 - Meldingen over contracten staan op het overzicht nu boven je vermogen.
 - Bovenaan het overzicht staan nu drie bedragen: wat er elke maand op je rekening blijft, hoeveel daarvan nodig is voor kosten zonder potje, en wat er echt vrij is voor leuke dingen. Tik erop voor de uitleg.
+- Jaarlasten: alles wat je per kwartaal of jaar betaalt telt nu mee, in welke categorie het ook staat. Die kosten staan niet meer bij Vast. Je ziet het totaal per jaar, hoeveel er al gespaard is en welke kosten nog geen potje hebben.
 
 ## 0.19.0
 

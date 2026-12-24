@@ -83,7 +83,7 @@ dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}
 .keuzes{margin-bottom:14px}.keuzes .rij{cursor:pointer}.keuzes input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--zacht);background:var(--veld);cursor:pointer}.keuzes input:checked{border:7px solid var(--knop)}
 .rij.onder{padding-left:16px}.rij[aria-expanded] .pijl{transform:rotate(90deg)}.rij[aria-expanded=true] .pijl{transform:rotate(-90deg)}
 .gkop.onder{margin:12px 0 0 16px}[hidden].twee,[hidden].schak{display:none}.uitleg.sterk{color:var(--tekst);font-weight:600}.uitleg.sterk:empty{display:none}
-.doelbalk{display:block;height:6px;border-radius:6px;background:var(--vlak2);overflow:hidden;margin:7px 0 5px}.doelbalk i{display:block;height:100%;border-radius:6px;background:var(--sparen)}.doelbalk.dik{height:12px;margin:12px 0 6px}
+.doelbalk{display:block;height:6px;border-radius:6px;background:var(--vlak2);overflow:hidden;margin:7px 0 5px}.doelbalk i{display:block;height:100%;border-radius:6px;background:var(--sparen)}.doelbalk.jaar i{background:var(--jaarlasten)}.doelbalk.dik{height:12px;margin:12px 0 6px}
 .doelgraf{width:100%;display:block;margin-top:16px}.doelgraf .as{stroke:var(--rand);stroke-width:1}.doelgraf .doel{stroke-dasharray:2 5}.doelgraf .vlak{fill:var(--sparen);opacity:.13;stroke:none}.doelgraf .lijn{stroke:var(--sparen);stroke-width:2.5}.doelgraf .straks{stroke-width:2;stroke-dasharray:5 6;opacity:.75}.doelgraf circle{fill:var(--sparen);stroke:none}.doelgraf .open{fill:var(--bg);stroke:var(--sparen);stroke-width:2}
 .nieuwrij{color:var(--link);font-weight:600}
 summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}

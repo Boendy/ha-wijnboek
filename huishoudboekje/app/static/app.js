@@ -126,11 +126,27 @@ function overBlad() {
   ${zonderPot().length ? '<button type="button" class="knop" id="o-zonder">Potjes kiezen</button>' : ''}`, async () => {});
   if (f.querySelector('#o-zonder')) f.querySelector('#o-zonder').onclick = zonderBlad;
 }
+// ---- jaarlasten: alles wat per kwartaal of jaar komt, en hoeveel daarvan al in potjes zit
+const jaarBalk = (deel, dik = '') => `<span class="doelbalk jaar ${dik}"><i style="width:${deel}%"></i></span>`;
+function jaarKaart() {
+  const j = R.jaarlasten(D.posten, D.potjes, D.vandaag);
+  return j.jaar ? `<div class="kaart"><button class="rij" data-a="tab" data-v="jaarlasten"><span class="n"><span class="tss"><b>Jaarlasten</b><b class="bed">${euro(j.jaar)} per jaar</b></span>${jaarBalk(j.deel)}<small>${j.deel}% gespaard, ${euro(j.gespaard)} in potjes</small></span><span class="pijl">›</span></button></div>` : '';
+}
+function jaarScherm() {
+  const j = R.jaarlasten(D.posten, D.potjes, D.vandaag), nu = Number(D.vandaag.slice(5, 7)), som = xs => xs.reduce((t, x) => t + x.jaar, 0);
+  const rij = x => `<button class="rij" data-a="post" data-v="${x.p.id}"><span class="n"><span class="tss"><span>${esc(x.p.naam)}</span><span class="bed">${euro(x.jaar)}</span></span>${x.pot ? jaarBalk(x.gespaard / x.jaar * 100) : ''}<small>${[
+    x.pot && `${euro(x.gespaard)} gespaard`, x.p.freq === 'kwartaal' && `${exact(x.p.bedrag)} per kwartaal`, x.p.freq === 'maand' && `${exact(x.p.bedrag)} per maand`,
+    x.over !== null && `betalen ${x.over ? 'in ' + MND[(nu - 1 + x.over) % 12] : 'deze maand'}`, x.p.zelf && 'betaal je zo'].filter(Boolean).join(', ') || 'betaalmaand nog niet ingevuld'}</small></span><span class="pijl">›</span></button>`;
+  const deel = (titel, xs) => xs.length ? `<div class="gkop"><span>${titel}</span><span>${euro(som(xs))}</span></div><div class="kaart">${xs.map(rij).join('')}</div>` : '';
+  return `<button class="knopt" data-a="tab" data-v="overzicht">‹ Overzicht</button><div class="kop"><h1>Jaarlasten</h1></div>
+  ${j.jaar ? `<div class="lab">Samen per jaar</div><div class="groot">${euro(j.jaar)}</div><p class="lab" style="margin:2px 0 0">dat is ${euro(j.jaar / 12)} per maand</p>
+  ${jaarBalk(j.deel, 'dik')}<div class="tss kl"><span>${j.deel}% gespaard</span><span>${euro(j.gespaard)} in potjes</span></div>` : '<p class="leeg">Hier komen kosten die je per kwartaal of per jaar betaalt.</p>'}
+  ${deel('Met een potje', j.met)}${deel('Nog geen potje', j.zonder)}${zonderPot().length ? '<button class="knop" data-a="zonder">Potjes kiezen</button>' : ''}${deel('Betaal je per maand', j.maand)}`;
+}
 function overzicht() {
   const t = R.totalen(regels());
   const delen = [['vast', 'Vast'], ['jaarlasten', 'Jaarlasten'], ['sparen', 'Sparen'], ['over', t.over < 0 ? 'Tekort' : 'Vrij']];
-  const cats = D.categorieen.filter(c => R.groep(c) === 'vast')
-    .map(c => [c, R.som(D.posten.filter(p => p.categorie === c))]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
+  const cats = D.categorieen.map(c => [c, R.som(D.posten.filter(p => p.categorie === c && R.soort(p) === 'vast'))]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const let_ = contracten().filter(aandacht);
   const { midden, rechts, links } = drieBedragen(t.over);
   const kant_ = (c, n) => `<button data-a="over"><b class="${c < 0 ? 'min' : ''}">${euro(c)}</b><span>${n}</span></button>`;
@@ -138,13 +154,13 @@ function overzicht() {
   <button class="lab mid" data-a="cat" data-v="Inkomen">van ${euro(t.inkomen)} inkomen ›</button>
   <div class="balk" aria-hidden="true">${delen.filter(d => t[d[0]] > 0).map(d => `<i style="flex:${t[d[0]]} 0 0;background:${KLEUR[d[0]]}"></i>`).join('')}</div>
   <div class="leg">${delen.map(([k, n]) => {
-    const v = { vast: '*vast', jaarlasten: 'Jaarlasten', sparen: 'Sparen' }[k];
+    const v = { vast: '*vast', jaarlasten: 'jaarlasten', sparen: 'Sparen' }[k];
     const in_ = `<i style="background:${KLEUR[k]}"></i><span>${n}</span>${euro(t[k])}`;
-    return v ? `<button data-a="cat" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
+    return v ? `<button data-a="${k === 'jaarlasten' ? 'tab' : 'cat'}" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
   }).join('')}</div>
   ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
-  ${vermogenKaart()}
+  ${jaarKaart()}${vermogenKaart()}
   ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
@@ -168,11 +184,16 @@ function postRij(p) {
 }
 function lijst() {
   const z = zoek.trim().toLowerCase();
-  const ps = (kies ? D.posten : regels()).filter(p => (p.categorie === 'Inkomen') === (kant === 'inkomsten') && (!z || p.naam.toLowerCase().includes(z)) && (!filter || p.categorie === filter || (filter === '*vast' && R.groep(p.categorie) === 'vast')));
+  const ps = (kies ? D.posten : regels()).filter(p => (p.categorie === 'Inkomen') === (kant === 'inkomsten') && (!z || p.naam.toLowerCase().includes(z)) && (!filter || p.categorie === filter || (filter === '*vast' && R.soort(p) === 'vast')));
   return D.categorieen.map(c => {
     const g = ps.filter(p => p.categorie === c);
     return g.length ? `<div class="gkop"><span>${esc(c)}</span><span>${euro(R.som(g))} p/m</span></div><div class="kaart">${g.map(postRij).join('')}</div>` : '';
   }).join('') || `<p class="leeg">${z ? 'Niets gevonden.' : kant === 'inkomsten' ? 'Nog geen inkomsten. Tik op de plusknop om ze toe te voegen.' : 'Nog geen kosten. Tik op de plusknop om ze toe te voegen.'}</p>`;
+}
+// Een categorie kan ook jaarlasten hebben; op het overzicht staan die apart
+function catUitleg() {
+  const deel = s => R.som(D.posten.filter(p => p.categorie === filter && R.soort(p) === s)), vast = deel('vast'), jaar = deel('jaarlasten');
+  return jaar && filter !== 'Jaarlasten' ? `<p class="uitleg">${vast ? `${euro(vast)} per maand, en ` : ''}${euro(jaar)} per maand aan jaarlasten.</p>` : '';
 }
 function posten() {
   const inkomsten = kant === 'inkomsten', alles = regels().filter(p => (p.categorie === 'Inkomen') === inkomsten);
@@ -180,6 +201,7 @@ function posten() {
   return `${kies ? '' : postTabs()}<div class="kop">${kies ? `<button class="knopt" data-a="stopkies">Annuleer</button><b>${kies.size} gekozen</b><span></span>`
     : `<h1>${esc(titel)}</h1>${D.eigen.includes(filter) ? `<button class="knopt" data-a="hernoem" data-v="${esc(filter)}">Wijzig</button>` : inkomsten || !alles.length ? '' : '<button class="knopt" data-a="kies">Selecteer</button>'}`}</div>
   ${filter && !kies ? '<button class="knopt" data-a="kant" data-v="kosten">‹ Alle kosten</button>' : ''}
+  ${filter && !kies ? catUitleg() : ''}
   ${filter || kies ? '' : `<p class="uitleg">Samen ${euro(R.som(alles))} per maand</p>`}
   <input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoeken" aria-label="Zoeken" value="${esc(zoek)}">
   <div id="lijst">${lijst()}</div>`;
@@ -274,10 +296,10 @@ function teken() {
   if (tab === 'potje' && !pot) tab = potVan;
   $('#scherm').className = kies ? 'kiezen' : '';
   $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'fblijst' ? feedbackScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
-    : tab === 'contracten' ? contractScherm() : tab === 'potje' ? potScherm(pot) : overzicht();
+    : tab === 'contracten' ? contractScherm() : tab === 'jaarlasten' ? jaarScherm() : tab === 'potje' ? potScherm(pot) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
-  const actief = tab === 'potje' ? potVan : tab;
+  const actief = tab === 'potje' ? potVan : tab === 'jaarlasten' ? 'overzicht' : tab;
   const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('vermogen', 'Vermogen')}${knop('contracten', 'Contracten')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
