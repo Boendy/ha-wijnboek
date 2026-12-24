@@ -3,6 +3,7 @@
 ## Nog niet uitgebracht
 
 - Meldingen over contracten staan op het overzicht nu boven je vermogen.
+- Bovenaan het overzicht staan nu drie bedragen: wat er elke maand op je rekening blijft, hoeveel daarvan nodig is voor kosten zonder potje, en wat er echt vrij is voor leuke dingen. Tik erop voor de uitleg.
 
 ## 0.19.0
 

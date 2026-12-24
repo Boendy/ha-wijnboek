@@ -112,14 +112,30 @@ const contracten = () => D.posten.filter(p => p.contract)
   .sort((a, b) => (R.opzegVoor(a.contract) || '9').localeCompare(R.opzegVoor(b.contract) || '9'));
 
 const regels = () => [...D.posten, ...R.inlegRegels(D.potjes, D.posten)].sort((a, b) => R.perMaand(b) - R.perMaand(a) || a.naam.localeCompare(b.naam, 'nl')); // alles wat er elke maand in of uit gaat
+// Midden blijft er elke maand op je rekening staan, rechts is daarvan nodig voor kosten zonder potje, links is echt vrij.
+// Op hele euro's, zodat midden min rechts op het scherm precies links is.
+function drieBedragen(over) {
+  const heel = c => Math.round(c / 100) * 100, links = heel(over), midden = heel(over + R.nietOpzij(D.posten, D.potjes).reduce((t, x) => t + x.bedrag, 0));
+  return { links, midden, rechts: midden - links };
+}
+function overBlad() {
+  const { links, midden, rechts } = drieBedragen(R.totalen(regels()).over), ps = R.nietOpzij(D.posten, D.potjes);
+  const rij = (n, c, sub = '') => `<div class="rij"><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="bed">${c}</span></div>`;
+  const f = toon(`${kop('Wat hou je over?')}<div class="kaart">${rij('Over per maand', euro(midden), 'blijft op je rekening staan')}${rij('Zonder potje', euro(-rechts), 'heb je later nodig')}${rij('<b>Voor leuke dingen</b>', `<b>${euro(links)}</b>`)}</div>
+  ${ps.length ? `<div class="gkop"><span>Zonder potje, per maand</span></div><div class="kaart">${ps.map(x => (x.post ? rij(esc(x.post.naam), euro(x.bedrag, 2), termijn(x.post)) : rij(`Potje ${esc(x.pot.naam)}`, euro(x.bedrag, 2), 'de inleg is lager dan de kosten'))).join('')}</div>` : '<p class="uitleg">Voor al je kwartaal- en jaarkosten leg je genoeg in.</p>'}
+  ${zonderPot().length ? '<button type="button" class="knop" id="o-zonder">Potjes kiezen</button>' : ''}`, async () => {});
+  if (f.querySelector('#o-zonder')) f.querySelector('#o-zonder').onclick = zonderBlad;
+}
 function overzicht() {
   const t = R.totalen(regels());
-  const delen = [['vast', 'Vast'], ['jaarlasten', 'Jaarlasten'], ['sparen', 'Sparen'], ['over', t.over < 0 ? 'Tekort' : 'Over']];
+  const delen = [['vast', 'Vast'], ['jaarlasten', 'Jaarlasten'], ['sparen', 'Sparen'], ['over', t.over < 0 ? 'Tekort' : 'Vrij']];
   const cats = D.categorieen.filter(c => R.groep(c) === 'vast')
     .map(c => [c, R.som(D.posten.filter(p => p.categorie === c))]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const let_ = contracten().filter(aandacht);
-  return `<div class="lab">${t.over < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="groot">${euro(t.over)}</div>
-  <button class="lab" data-a="cat" data-v="Inkomen">van ${euro(t.inkomen)} inkomen ›</button>
+  const { midden, rechts, links } = drieBedragen(t.over);
+  const kant_ = (c, n) => `<button data-a="over"><b class="${c < 0 ? 'min' : ''}">${euro(c)}</b><span>${n}</span></button>`;
+  return `<div class="lab mid">${midden < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="drie">${kant_(links, 'voor leuke dingen')}<div class="groot">${euro(midden)}</div>${kant_(rechts, 'zonder potje')}</div>
+  <button class="lab mid" data-a="cat" data-v="Inkomen">van ${euro(t.inkomen)} inkomen ›</button>
   <div class="balk" aria-hidden="true">${delen.filter(d => t[d[0]] > 0).map(d => `<i style="flex:${t[d[0]]} 0 0;background:${KLEUR[d[0]]}"></i>`).join('')}</div>
   <div class="leg">${delen.map(([k, n]) => {
     const v = { vast: '*vast', jaarlasten: 'Jaarlasten', sparen: 'Sparen' }[k];
@@ -425,6 +441,7 @@ const TIK = {
   kant: v => { kant = v; TIK.tab('posten'); },
   hernoem: hernoemBlad,
   contractvraag: contractVraag,
+  over: overBlad,
   verlopen: v => verlopenBlad(post(v)),
   zetcat: () => catBlad([...kies]),
   cat: v => { tab = 'posten'; kant = v === 'Inkomen' ? 'inkomsten' : 'kosten'; filter = v === 'Inkomen' ? '' : v; zoek = ''; teken(); naarBoven(); },

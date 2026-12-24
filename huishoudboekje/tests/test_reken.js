@@ -109,6 +109,12 @@ for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inle
 { const p = (id, bedrag, freq, categorie = 'Jaarlasten', meer = {}) => ({ id, naam: id, bedrag, freq, categorie, maand: null, contract: null, ...meer });
   const ps = [p('a', 12000, 'jaar'), p('b', 9000, 'kwartaal', 'Wonen'), p('c', 5000, 'maand', 'Wonen'), p('d', 6000, 'jaar', 'Sparen'), p('e', 6000, 'jaar', 'Inkomen'), p('f', 6000, 'jaar', 'Overig', { zelf: true }), p('g', 6000, 'jaar'), p('h', 0, 'jaar')];
   assert.deepStrictEqual(R.zonderPotje(ps, [{ posten: ['g'] }]).map(x => x.id), ['b', 'a']);
+  const los = R.nietOpzij(ps, []), hoort = ps.filter(x => x.freq !== 'maand' && x.bedrag > 0 && !['Inkomen', 'Sparen'].includes(x.categorie)); // ook wat je bewust zo betaalt
+  assert.deepStrictEqual(los.map(x => x.post.id).sort(), hoort.map(x => x.id).sort());
+  assert.strictEqual(R.nietOpzij(ps, [{ posten: ['b'] }]).length, los.length); // een potje zonder inleg telt nog niet
+  const b = ps.find(x => x.id === 'b'), genoeg = Math.ceil(R.perMaand(b));
+  assert.strictEqual(R.nietOpzij(ps, [{ posten: ['b'], inleg: genoeg }]).length, los.length - 1);
+  assert.strictEqual(Math.round(R.nietOpzij([b], [{ posten: ['b'], inleg: genoeg - 100 }])[0].bedrag), Math.round(R.perMaand(b) - genoeg + 100));
   const { id, ...f } = ps[5];
   assert.deepStrictEqual(R.schoonItem('posten', f, ['Overig']), f);
   assert(!('zelf' in R.schoonItem('posten', { ...f, freq: 'maand' }, ['Overig'])) && !('zelf' in R.schoonItem('posten', { ...f, zelf: 'ja' }, ['Overig']))); }
