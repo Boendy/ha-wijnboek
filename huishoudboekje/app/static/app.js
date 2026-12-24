@@ -361,7 +361,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
   ${p && p.zelf ? '<label class="schak" id="f-zelfvak">Betaal ik zo, zonder potje<input type="checkbox" name="zelf" checked></label>' : ''}
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
-  <div id="f-contract"><label class="schak" style="font-weight:400">Maandelijks opzegbaar<input type="checkbox" name="vrij" ${c && c.vrij ? 'checked' : ''}></label>
+  <div id="f-contract"><label class="schak">Maandelijks opzegbaar<input type="checkbox" name="vrij" ${c && c.vrij ? 'checked' : ''}></label>
   <div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
   <div class="f" id="f-eindvak"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
   <div class="f" id="f-opzegvak"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
