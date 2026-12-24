@@ -99,7 +99,7 @@ async function verwijder(soort, item) {
 // ---------------------------------------------------------------- schermen
 function contractTekst(p) {
   const s = R.contractStatus(p.contract, D.vandaag);
-  if (s.status === 'voorbij') return 'Einddatum is voorbij, werk hem bij';
+  if (s.status === 'voorbij') return `Afgelopen op ${lang(p.contract.eind)}. Hoe gaat het verder?`;
   if (s.status === 'telaat') return `Opzegdatum was ${lang(s.voor)}`;
   if (s.status === 'let') return s.nog === 0 ? 'Vandaag is de laatste dag om op te zeggen' : `Nog ${dgn(s.nog)} om op te zeggen`;
   if (s.status === 'rustig') return `Opzeggen kan t/m ${lang(s.voor)}`;
@@ -107,6 +107,7 @@ function contractTekst(p) {
   return p.contract.opzeg ? `Opzegtermijn ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
 }
 const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D.vandaag).status);
+const voorbij = p => R.contractStatus(p.contract, D.vandaag).status === 'voorbij';
 const contracten = () => D.posten.filter(p => p.contract)
   .sort((a, b) => (R.opzegVoor(a.contract) || '9').localeCompare(R.opzegVoor(b.contract) || '9'));
 
@@ -127,7 +128,7 @@ function overzicht() {
   }).join('')}</div>
   ${vermogenKaart()}
   ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
-  ${let_.slice(0, 2).map(p => `<button class="let" data-a="post" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
+  ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
@@ -175,7 +176,7 @@ function contractScherm() {
   ${contractMeldingen()}
   ${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
-    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
+    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
     ${s.deel === null ? '' : `<span class="streep" style="display:block"><i style="width:${s.deel * 100}%"></i></span>`}
     <span class="tss kl"><span>${p.contract.start ? datum(p.contract.start) : ''}</span><span>${datum(p.contract.eind)}</span></span><span style="display:block;font-size:14px;margin-top:8px">${contractTekst(p)}</span></button>`;
   }).join('')}
@@ -189,6 +190,32 @@ function contractMeldingen() {
   const lijkt = R.lijktContract(D.posten), zonder = R.zonderEind(D.posten);
   return melding(lijkt, 'lijkt', lijkt.length === 1 ? '1 post lijkt een contract' : `${lijkt.length} posten lijken een contract`)
     + melding(zonder, 'zonder', zonder.length === 1 ? '1 contract heeft nog geen einddatum' : `${zonder.length} contracten hebben nog geen einddatum`, 'Vul hem in, dan waarschuwt Poen je op tijd.');
+}
+// Contract is voorbij: vragen hoe het verder gaat. Was de vorige periode een jaar, dan staat nog een jaar bovenaan.
+function verlopenBlad(p) {
+  const n = R.jaarErbij(p.contract, D.vandaag), pot = D.potjes.find(x => x.posten.includes(p.id));
+  const jaar = ['jaar', 'Met een jaar verlengd', `Tot ${lang(n.eind)}`], maand = ['maand', 'Maandelijks opzegbaar', 'Loopt door zonder einddatum'];
+  const keuzes = [...(n.jaar ? [jaar, maand] : [maand, jaar]), ['stop', 'Niet verlengd', 'De post verdwijnt uit je kosten'], ['anders', 'Anders', 'Vul zelf een einddatum in']];
+  const f = toon(`${kop('Contract afgelopen')}
+  <p class="uitleg">${esc(p.naam)} liep tot ${lang(p.contract.eind)}. Hoe gaat het verder?</p>
+  <div class="kaart keuzes" role="radiogroup" aria-label="Hoe gaat het verder?">${keuzes.map(([v, t, sub]) => `<label class="rij"><input type="radio" name="verder" value="${v}"><span class="n">${t}<small>${sub}</small></span></label>`).join('')}</div>
+  <div class="f" id="v-eindvak" hidden><label for="v-eind">Nieuwe einddatum</label><input class="in" type="date" id="v-eind" name="eind" min="${D.vandaag}"></div>
+  <p class="uitleg" id="v-uit" aria-live="polite"></p><div class="fout" role="alert"></div><button class="knop">Opslaan</button>
+  <button type="button" class="knop stil" id="v-post" style="margin-top:12px">Post openen</button>`, async () => {
+    const w = f.verder.value, c = p.contract;
+    if (!w) throw new Error('Kies hoe het verder gaat.');
+    if (w === 'stop') return verwijder('posten', p);
+    if (w === 'anders' && !(f.eind.value >= D.vandaag)) throw new Error('Vul een einddatum in die nog moet komen.');
+    const nieuw = w === 'jaar' ? { start: n.start, eind: n.eind, opzeg: c.opzeg } : w === 'maand' ? { start: c.start, eind: null, opzeg: 1, vrij: true } : { start: c.eind, eind: f.eind.value, opzeg: c.opzeg };
+    const { id, versie, ...item } = p;
+    await bewaar('posten', id, versie, R.controleer({ ...item, contract: nieuw }, D.categorieen));
+  });
+  f.oninput = () => {
+    $('#v-eindvak').hidden = f.verder.value !== 'anders';
+    $('#v-uit').textContent = f.verder.value === 'stop' ? `Vergist? Na het opslaan kun je hem meteen terugzetten, en later via het logboek.${pot ? ` Je potje ${pot.naam} blijft bestaan, pas daar zelf de inleg aan.` : ''}` : '';
+    f.querySelector('.fout').textContent = '';
+  };
+  f.querySelector('#v-post').onclick = () => postBlad(p);
 }
 function contractVraag(soort) {
   const lijkt = soort === 'lijkt', alle = lijkt ? R.lijktContract(D.posten) : R.zonderEind(D.posten), ps = alle.slice(0, 20);
@@ -390,6 +417,7 @@ const TIK = {
   kant: v => { kant = v; TIK.tab('posten'); },
   hernoem: hernoemBlad,
   contractvraag: contractVraag,
+  verlopen: v => verlopenBlad(post(v)),
   zetcat: () => catBlad([...kies]),
   cat: v => { tab = 'posten'; kant = v === 'Inkomen' ? 'inkomsten' : 'kosten'; filter = v === 'Inkomen' ? '' : v; zoek = ''; teken(); naarBoven(); },
   post: v => postBlad(post(v)),

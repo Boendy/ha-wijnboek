@@ -41,6 +41,15 @@
     return { status, voor, nog, deel };
   }
 
+  // Verlopen contract een jaar verder, of meer jaren als hij al langer voorbij is. 'jaar' zegt of de vorige periode ook een jaar was.
+  function jaarErbij(c, vandaag) {
+    const [j, m, d] = c.eind.split('-').map(Number), op = n => `${n}-${String(m).padStart(2, '0')}-${String(Math.min(d, new Date(Date.UTC(n, m, 0)).getUTCDate())).padStart(2, '0')}`;
+    let n = j + 1;
+    while (op(n) < vandaag) n++;
+    const duur = c.start ? dagen(c.start, c.eind) : 0;
+    return { start: op(n - 1), eind: op(n), jaar: duur >= 350 && duur <= 380 };
+  }
+
   // Hoeveel er van een kwartaal- of jaarpost nu gespaard hoort te zijn. In de betaalmaand is dat het hele bedrag.
   function gespaard(p, vandaag) {
     if (p.freq === 'maand' || !p.maand) return null;
@@ -306,6 +315,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

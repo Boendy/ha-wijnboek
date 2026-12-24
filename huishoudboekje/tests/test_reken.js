@@ -105,6 +105,10 @@ for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inle
   const { id, ...f } = ps[5];
   assert.deepStrictEqual(R.schoonItem('posten', f, ['Overig']), f);
   assert(!('zelf' in R.schoonItem('posten', { ...f, freq: 'maand' }, ['Overig'])) && !('zelf' in R.schoonItem('posten', { ...f, zelf: 'ja' }, ['Overig']))); }
+// Afgelopen contract een jaar verder
+assert.deepStrictEqual(R.jaarErbij({ start: '2025-12-01', eind: '2026-12-01' }, '2026-12-24'), { start: '2026-12-01', eind: '2027-12-01', jaar: true });
+assert.deepStrictEqual(R.jaarErbij({ start: '2022-06-01', eind: '2024-06-01' }, '2026-12-24'), { start: '2026-06-01', eind: '2027-06-01', jaar: false });
+assert.deepStrictEqual(R.jaarErbij({ start: null, eind: '2024-02-29' }, '2026-12-24'), { start: '2026-02-28', eind: '2027-02-28', jaar: false });
 // Suggesties voor contracten
 { const p = (naam, categorie = 'Overig', meer = {}) => ({ id: naam, naam, bedrag: 100, freq: 'maand', categorie, maand: null, contract: null, ...meer });
   const ja = ['KPN internet', 'Autoverzekering', 'Netflix', 'Huur', 'TV en radio', 'ANWB Wegenwacht', 'Gas en licht', 'Basic-Fit', 'Sim only Rob'], nee = ['Boodschappen', 'Kleding', 'Verhuur', 'Vegas', 'Benzine', 'Gemeentebelasting', 'Zakgeld', 'Simpele dingen', 'Delano'];
