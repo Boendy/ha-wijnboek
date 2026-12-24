@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Bij een contract zonder einddatum heet de keuze nu "Maandelijks opzegbaar" in plaats van "Loopt door".
+
 ## 0.16.0
 
 - Bij Contracten zie je welke posten een contract lijken. Poen kijkt daarvoor naar de omschrijving, zonder AI.
