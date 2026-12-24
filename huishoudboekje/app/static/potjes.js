@@ -13,7 +13,7 @@ const alleenPotjes = r => Math.abs(vrijOp(r)) < 100; // er staat geen ander spaa
 // Dingen die bij elkaar horen gaan in één keer naar de server: alles of niets
 const samen = async zet => api('samen', 'POST', { zet: await Promise.all(zet.map(async x => ({ ...x, item: x.item && await inpakken(x.soort, x.id, x.item) }))) });
 const rekeningZet = (r, erbij = 0) => ({ soort: 'rekeningen', id: r.id, versie: r.versie, item: R.legVast(r, D.potjes, D.vandaag, erbij) });
-const zonderLeeg = ({ doel, eind, ...pot }) => ({ ...pot, ...(doel ? { doel } : {}), ...(eind ? { eind } : {}) });
+const zonderLeeg = ({ doel, eind, laag, ...pot }) => ({ ...pot, ...(doel ? { doel } : {}), ...(eind ? { eind } : {}), ...(laag ? { laag } : {}) });
 const potZet = (pot, nieuw) => ({ soort: 'potjes', id: pot.id, versie: pot.versie, item: zonderLeeg({ ...inhoud(pot), ...nieuw }) });
 // Nieuw saldo voor een potje; 'erbij' is wat er daardoor op de rekening zelf bij komt of af gaat
 const begin_ = pot => pot.vanaf || { op: pot.saldoOp, bedrag: pot.saldo }; // begin van de lijn in de grafiek
@@ -21,6 +21,19 @@ const zetSaldo = (pot, saldo, erbij, nieuw = {}) => {
   const r = potRekening(pot);
   return [potZet(pot, { vanaf: begin_(pot), saldo, saldoOp: D.vandaag, ...nieuw }), ...(r ? [rekeningZet(r, erbij)] : [])];
 };
+// 'laag' op een potje: iemand weet dat de inleg te laag is en laat dat zo, zolang er niet meer nodig is dan dat bedrag
+const laagBij = (nodig, inleg) => (nodig - inleg >= 10 ? Math.round(nodig) : null);
+const akkoord = (pot, nodig) => pot.laag >= Math.round(nodig);
+const tekortTekst = t => `${euro(t.jaar)} per jaar tekort`;
+const eersteTekst = t => (t.eerst ? ` In ${maandNaam(t.eerst.maand)} mis je voor het eerst geld: ${euro(t.eerst.bedrag)}.` : '');
+// Een post erbij in een potje met inleg: wat de inleg dan zou worden, en wat er gebeurt als je hem laat staan
+function erbijIn(pot, p, posten) {
+  const b = R.potje(pot, posten, D.vandaag), nodig = b.nodig + b.inleg, marge = pot.inleg - nodig, pm = R.perMaand(p), omhoog = c => Math.ceil(c / 100 - 1e-6) * 100;
+  const naar = Math.max(pot.inleg, marge >= 0 && marge < 100 ? omhoog(nodig + pm) : pot.inleg + omhoog(pm));
+  const met = { ...pot, posten: [...pot.posten, p.id] }, alle = posten.includes(p) ? posten : [...posten, p];
+  const t = R.tekortKomt({ ...met, maandelijks: R.maandkosten(met, alle) }, alle, D.vandaag, 10);
+  return { naar, blijft: t ? `Je komt dan ${tekortTekst(t)}.${eersteTekst(t)}` : marge >= 100 ? 'Er blijft dan minder over om te sparen.' : 'Dat is nog genoeg.' };
+}
 const maandNaam = m => MND[Number(m.slice(5)) - 1];
 const dagNaam = d => (d === 31 ? 'de laatste dag van de maand' : `de ${d}e`);
 const openRekeningen = () => D.potjes.flatMap(pot => R.teBetalen(pot, D.posten, D.vandaag).map(x => ({ ...x, pot })));
@@ -42,6 +55,8 @@ function potRij(pot, bij = '') {
     van = b.posten[0].bedrag;
     sub = `${maand}, betalen ${b.eerst.g.overMaanden ? 'in ' + MND[(Number(D.vandaag.slice(5, 7)) - 1 + b.eerst.g.overMaanden) % 12] : 'deze maand'}`;
   }
+  const mis = R.tekortKomt(pot, D.posten, D.vandaag);
+  if (mis) sub += `<br>${tekortTekst(mis)}`;
   return `<button class="rij ${bij}" data-a="pot" data-v="${pot.id}"><span class="n"><span class="tss"><span>${esc(pot.naam)}</span>${stand === null ? '' : `<span class="bed">${euro(stand)}${van ? ` van ${euro(van)}` : ''}</span>`}</span>${van ? doelBalk(Math.min(100, stand / van * 100)) : ''}<small>${sub}${vast_ || stand === null ? '' : ', hoort erin'}</small></span><span class="pijl">›</span></button>`;
 }
 function potRijen(potjes, bij = '') {
@@ -107,15 +122,17 @@ function spaardoelScherm(pot) {
 }
 function spaarpotScherm(pot) {
   const b = R.potje(pot, D.posten, D.vandaag), r = potRekening(pot), open = R.teBetalen(pot, D.posten, D.vandaag);
-  const tekort = open.length ? 0 : R.tekort(pot, D.posten, D.vandaag), wijkt = b.nodig - pot.inleg >= 100 || R.maandkosten(pot, D.posten) !== pot.maandelijks;
+  const tekort = open.length ? 0 : R.tekort(pot, D.posten, D.vandaag), mis = R.tekortKomt(pot, D.posten, D.vandaag), vraag = mis && !akkoord(pot, b.nodig), wijkt = R.maandkosten(pot, D.posten) !== pot.maandelijks;
   const [volgende] = R.inlegDagen(D.vandaag, `${Number(D.vandaag.slice(0, 4)) + 1}-12-31`, pot.dag), nu = Number(D.vandaag.slice(5, 7));
   const melding = (actie, titel, sub) => `<button class="let" data-a="${actie}" data-v="${pot.id}"><span><b>${titel}</b><span class="kl">${sub}</span></span><span class="pijl">›</span></button>`;
   return `${potKop(pot)}<div class="lab">Zit er nu in</div><div class="groot">${euro(R.potStand(pot, D.vandaag))}</div>
   <p class="lab" style="margin:4px 0 18px">${r ? `Staat op ${esc(r.naam)}.` : 'De spaarrekening is verwijderd.'} Op ${lang(volgende).replace(/ \d+$/, '')} komt er ${exact(pot.inleg)} bij.</p>
   ${open.map(x => betaalMelding({ ...x, pot })).join('')}
   ${r ? '' : melding('koppel', 'Kies een andere spaarrekening', 'Dan telt dit potje weer mee in je vermogen.')}
-  ${wijkt ? melding('koppel', 'Je inleg klopt niet meer', `Voor deze posten is ${euro(b.nodig, 2)} per maand nodig. Je legt ${exact(pot.inleg)} in.`)
-    : tekort ? melding('stort', `Zet eenmalig ${euro(tekort)} extra opzij`, 'Dan heb je op tijd genoeg voor elke rekening. Tik hier als je het hebt gedaan.') : ''}
+  ${vraag ? melding('inleg', 'Je inleg klopt niet meer', `Voor deze posten is ${euro(b.nodig, 2)} per maand nodig. Je legt ${exact(pot.inleg)} in, dus je komt ${tekortTekst(mis)}.`)
+    : wijkt ? melding('koppel', 'Je inleg klopt niet meer', `Voor deze posten is ${euro(b.nodig, 2)} per maand nodig. Je legt ${exact(pot.inleg)} in.`)
+    : tekort && !mis ? melding('stort', `Zet eenmalig ${euro(tekort)} extra opzij`, 'Dan heb je op tijd genoeg voor elke rekening. Tik hier als je het hebt gedaan.') : ''}
+  ${mis && !vraag ? `<div class="kaart"><button class="rij" data-a="inleg" data-v="${pot.id}"><span class="n">Tekort per jaar<small>${mis.eerst ? `voor het eerst in ${maandNaam(mis.eerst.maand)}: ${euro(mis.eerst.bedrag)}` : `je inleg blijft ${exact(pot.inleg)}`}</small></span><span class="bed min">${euro(mis.jaar)}</span><span class="pijl">›</span></button></div>` : ''}
   ${maandMelding(b)}
   <div class="kaart">${b.posten.map(p => {
     const g = R.groep(p.categorie) === 'sparen' ? null : R.gespaard(p, D.vandaag), klaar = g && !open.some(x => x.p.id === p.id);
@@ -142,16 +159,34 @@ function rekeningScherm(r) {
 }
 
 // ---------------------------------------------------------------- formulieren
-// Nieuwe regel in een potje: hij komt ook bij je kosten te staan, en de inleg gaat evenveel omhoog
-async function regelInPot(pot, item) {
+// Nieuwe regel in een potje: hij komt ook bij je kosten te staan. De inleg gaat alleen omhoog als daar ja op gezegd is.
+async function regelInPot(pot, item, meer_) {
   if (item.categorie === 'Inkomen') throw new Error('Kies een andere categorie: inkomen hoort niet in een potje.');
   const p = { id: nieuwId(), ...item }, meer = { ...pot, posten: [...pot.posten, p.id] };
   const zet = { soort: 'posten', id: p.id, versie: null, item };
   if (!R.gekoppeld(pot)) { await samen([zet, potZet(pot, { posten: meer.posten })]); return; }
-  const inleg = pot.inleg + Math.round(R.perMaand(p));
+  const { naar } = erbijIn(pot, p, D.posten), alle = [...D.posten, p];
+  if (naar > pot.inleg && !meer_) throw new Error('Kies of de inleg omhoog gaat.');
+  const inleg = meer_ === 'ja' ? naar : pot.inleg;
   await samen([zet, ...zetSaldo(pot, R.potStand(pot, D.vandaag), 0,
-    { posten: meer.posten, inleg, maandelijks: R.maandkosten(meer, [...D.posten, p]), betaald: R.metBetaald(meer, D.vandaag) })]);
-  toast(`Je inleg gaat ${exact(inleg - pot.inleg)} per maand omhoog. Verhoog ook de overboeking voor dit potje in de app van je bank.`);
+    { posten: meer.posten, inleg, laag: laagBij(R.potje(meer, alle, D.vandaag).nodig, inleg), maandelijks: R.maandkosten(meer, alle), betaald: R.metBetaald(meer, D.vandaag) })]);
+  if (inleg > pot.inleg) toast(`Je inleg gaat ${exact(inleg - pot.inleg)} per maand omhoog. Verhoog ook de overboeking voor dit potje in de app van je bank.`);
+}
+// De inleg is lager dan nodig: ophogen gebeurt alleen als iemand daar ja op zegt
+function inlegBlad(pot) {
+  const b = R.potje(pot, D.posten, D.vandaag), mis = R.tekortKomt(pot, D.posten, D.vandaag), naar = Math.max(b.inleg, Math.ceil(b.nodig / 100 - 1e-6) * 100);
+  if (!mis) { koppelBlad(pot); return; }
+  const zet = nieuw => samen(zetSaldo(pot, R.potStand(pot, D.vandaag), 0, { maandelijks: R.maandkosten(pot, D.posten), betaald: R.metBetaald(pot, D.vandaag), ...nieuw }));
+  const rij = (n, c) => `<div class="rij"><span class="n">${n}</span><span class="bed">${c}</span></div>`;
+  const f = toon(`${kop('Inleg verhogen?')}<div class="kaart">${rij('Nodig per maand', euro(b.nodig, 2))}${rij('Je legt nu in', exact(pot.inleg))}${rij('Tekort per jaar', euro(mis.jaar))}</div>
+  <p class="uitleg">Kun je niet meer sparen? Laat de inleg dan staan. Poen laat zien wat je tekortkomt.${eersteTekst(mis)}</p>
+  <div class="fout" role="alert"></div><button class="knop">Verhoog naar ${exact(naar)}</button><button type="button" class="knop stil" id="i-laat" style="margin-top:12px">Laat op ${exact(pot.inleg)}</button>
+  <button type="button" class="knopt" id="i-ander" style="display:block;margin:10px auto 0">Ander bedrag</button>`, async () => {
+    await zet({ inleg: naar, laag: null });
+    toast(`Je inleg wordt ${exact(naar)} per maand. Verhoog ook de overboeking voor dit potje in de app van je bank.`);
+  });
+  f.querySelector('#i-laat').onclick = () => { blad.close(); doe(async () => { await zet({ laag: laagBij(b.nodig, pot.inleg) }); await laad(); }); };
+  f.querySelector('#i-ander').onclick = () => koppelBlad(pot);
 }
 function potBlad(pot, ids) {
   const f = toon(`${kop(pot ? 'Potje wijzigen' : 'Potje maken')}
@@ -227,7 +262,7 @@ function koppelBlad(pot) {
   ${kosten.length ? `<details class="f" id="k-kosten"><summary></summary><div class="kaart">${kosten.map(p => `<label class="schak" data-soort="${p.categorie === 'Sparen' ? 'sparen' : 'rekening'}" style="font-weight:400;margin:0"><span>${esc(p.naam)}<small class="kl" style="display:block">${exact(p.bedrag)} ${FREQ[p.freq]}</small></span><input type="checkbox" name="in" value="${p.id}"></label>`).join('')}</div></details>` : ''}
   <div class="f"><label for="k-rek">Op welke spaarrekening staat het geld?</label><select class="in" id="k-rek" name="rek">${opties([...D.rekeningen.map(r => [r.id, r.naam]), [NIEUWE, 'Nieuwe spaarrekening…']], vast_)}</select></div>
   <div class="f" id="k-nieuwvak"><label for="k-nieuw">Nieuwe spaarrekening</label><input class="in" id="k-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
-  <div class="twee"><div class="f"><label for="k-inleg">Inleg per maand</label><input class="in" id="k-inleg" name="inleg" ${cijfers} ${GEENVUL} value="${was && pot.inleg >= b.nodig ? bedragTekst(pot.inleg) : voorstel()}"></div>
+  <div class="twee"><div class="f"><label for="k-inleg">Inleg per maand</label><input class="in" id="k-inleg" name="inleg" ${cijfers} ${GEENVUL} value="${was && (pot.inleg >= b.nodig || akkoord(pot, b.nodig)) ? bedragTekst(pot.inleg) : voorstel()}"></div>
   <div class="f"><label for="k-dag">Elke maand op</label><select class="in" id="k-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, i) => [i + 1, `dag ${i + 1}`]), [31, 'laatste dag']], pot.dag || eersteDag(vast_))}</select></div></div>
   <div class="f"><label for="k-saldo">Wat zit er nu al in dit potje?</label><input class="in" id="k-saldo" name="saldo" ${cijfers} ${GEENVUL} value="${bedragTekst(stand)}"></div>
   <div class="f" id="k-alvak"><span class="l" id="k-altekst"></span><div class="seg">${[['ja', 'Ja, telt al mee'], ['nee', 'Nee, komt erbij']].map(([v, n], i) => `<label><input type="radio" name="al" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div></div>
@@ -267,7 +302,7 @@ function koppelBlad(pot) {
   const lees = () => {
     const inleg = R.leesBedrag(f.inleg.value), saldo = f.saldo.value.trim() ? R.leesBedrag(f.saldo.value) : 0;
     if (!inleg || inleg > 1e8 || saldo === null || saldo > 1e8) return null;
-    return { inleg, saldo, saldoOp: D.vandaag, dag: Number(f.dag.value), maandelijks: R.maandkosten(pot, alle()), betaald: R.metBetaald(pot, D.vandaag), vanaf: was ? begin_(pot) : { op: D.vandaag, bedrag: saldo },
+    return { inleg, saldo, saldoOp: D.vandaag, dag: Number(f.dag.value), maandelijks: R.maandkosten(pot, alle()), betaald: R.metBetaald(pot, D.vandaag), laag: laagBij(b.nodig, inleg), vanaf: was ? begin_(pot) : { op: D.vandaag, bedrag: saldo },
       doel: (sparen() && R.leesBedrag(f.doel.value)) || null, eind: (sparen() && f.eind.value) || null };
   };
   const bij = e => {
@@ -303,8 +338,9 @@ function koppelBlad(pot) {
     $('#k-straks').textContent = n && sparen() ? doelTekst({ ...pot, ...n }) : '';
     if (!n) { $('#k-uit').textContent = ''; return; }
     const tekort = b.nodig - n.inleg >= 100 ? 0 : R.tekort({ ...pot, ...n }, alle(), D.vandaag);
+    const mis = R.tekortKomt({ ...pot, ...n }, alle(), D.vandaag);
     const spaar = enigeSpaarpost(b) ? 0 : R.spaarInleg({ ...pot, ...n }, alle()); // een eigen spaarpost gaat gewoon mee
-    $('#k-uit').textContent = (b.nodig - n.inleg >= 100 ? `Let op: voor deze posten is ${euro(b.nodig, 2)} per maand nodig. ` : '')
+    $('#k-uit').textContent = (b.nodig - n.inleg >= 100 ? `Let op: voor deze posten is ${euro(b.nodig, 2)} per maand nodig.${mis ? ` Met deze inleg kom je ${tekortTekst(mis)}.` : ''} ` : '')
       + `Zet in de app van je bank een automatische overboeking klaar voor dit potje: elke maand ${exact(n.inleg)} op ${dagNaam(n.dag)}.`
       + (tekort ? ` Maak nu ook eenmalig ${euro(tekort)} extra over, dan heb je op tijd genoeg.` : '')
       + (oud && naar !== oud.id && alleenDit() ? ` Rekening ${oud.naam} verdwijnt uit Poen, want daar staat verder niets op.` : '')
@@ -314,7 +350,7 @@ function koppelBlad(pot) {
   bij();
   if (nieuwPot) begin(f.wat);
   if (was) f.querySelector('.weg').onclick = () => { blad.close(); doe(async () => {
-    const { inleg, maandelijks, dag, rekening, betaald, doel, eind, vanaf, ...los } = inhoud(pot), r = potRekening(pot);
+    const { inleg, maandelijks, dag, rekening, betaald, doel, eind, vanaf, laag, ...los } = inhoud(pot), r = potRekening(pot);
     await samen([{ soort: 'potjes', id: pot.id, versie: pot.versie, item: { ...los, saldo: stand, saldoOp: D.vandaag } }, ...(r ? [rekeningZet(r)] : [])]);
     await laad();
     toast('Er komt niets meer bij. Stop ook de overboeking in de app van je bank.');
@@ -433,53 +469,76 @@ function zonderBlad() {
     const k = keuzes.get(ps[i].id) || {};
     const f = scherm(`${hoofd(i, 'In welk potje?')}<div class="kaart">${hierGemaakt(i).map(x => knopRij(x.id, esc(x.naam), 'net gemaakt', k.pot === x.id)).join('')}
     ${bestaand.map(x => knopRij(x.id, esc(x.naam), R.gekoppeld(x) ? `nu ${exact(x.inleg)} per maand` : 'nog geen spaarrekening gekozen', k.pot === x.id)).join('')}</div>${onder('Andere keuze')}`, () => {});
-    f.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => kiesEn(i, { wat: 'pot', pot: b.dataset.k }); });
+    f.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => verhogen(i, b.dataset.k); });
     f.querySelector('#z-terug').onclick = () => stap(i);
   }
+  // De inleg gaat nooit vanzelf omhoog: per rekening ja of nee
+  function verhogen(i, id) {
+    const p = ps[i], { pot } = plan(i).potten.find(x => x.id === id) || { pot: bestaand.find(x => x.id === id) };
+    if (!R.gekoppeld(pot)) { kiesEn(i, { wat: 'pot', pot: id, erbij: 0 }); return; }
+    const { naar, blijft } = erbijIn(pot, p, D.posten), erbij = naar - pot.inleg, k = keuzes.get(p.id) || {}, zelfde = k.wat === 'pot' && k.pot === id;
+    if (!erbij) { kiesEn(i, { wat: 'pot', pot: id, erbij }); return; }
+    const f = scherm(`${hoofd(i, `Inleg van potje ${esc(pot.naam)} verhogen?`)}<div class="kaart">${knopRij('ja', `Ja, naar ${exact(naar)} per maand`, `Nu is dat ${exact(pot.inleg)}.${bestaand.some(x => x.id === id) ? ' Pas ook je overboeking aan.' : ''}`, zelfde && k.erbij)}
+    ${knopRij('nee', `Nee, laat op ${exact(pot.inleg)}`, blijft, zelfde && !k.erbij)}</div>${onder('Ander potje')}`, () => {});
+    f.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => kiesEn(i, { wat: 'pot', pot: id, erbij: b.dataset.k === 'ja' ? erbij : 0 }); });
+    f.querySelector('#z-terug').onclick = () => kiesPotje(i);
+  }
   function nieuwPotje(i) {
-    const oud = keuzes.get(ps[i].id), k = oud && oud.wat === 'nieuw' ? oud : { naam: ps[i].naam, rek, dag };
+    const oud = keuzes.get(ps[i].id), k = oud && oud.wat === 'nieuw' ? oud : { naam: ps[i].naam, inleg: inlegVoor([ps[i]]), rek, dag };
     const f = scherm(`${hoofd(i, 'Nieuw potje')}<div class="f"><label for="z-wat">Waar is het potje voor?</label><input class="in" id="z-wat" name="wat" ${GEENVUL} maxlength="80" value="${esc(k.naam)}"></div>
     <div class="f"><label for="z-rek">Op welke spaarrekening komt het geld?</label><select class="in" id="z-rek" name="rek">${opties([...D.rekeningen, ...(nieuweRek ? [nieuweRek] : [])].map(r => [r.id, r.naam]).concat(nieuweRek ? [] : [[NIEUWE, 'Nieuwe spaarrekening…']]), k.rek)}</select></div>
     <div class="f" id="z-nieuwvak"><label for="z-nieuw">Nieuwe spaarrekening</label><input class="in" id="z-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
-    <div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, d) => [d + 1, `dag ${d + 1}`]), [31, 'laatste dag']], k.dag)}</select></div>
+    <div class="twee"><div class="f"><label for="z-inleg">Inleg per maand</label><input class="in" id="z-inleg" name="inleg" ${cijfers} ${GEENVUL} value="${bedragTekst(k.inleg)}"></div><div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, d) => [d + 1, `dag ${d + 1}`]), [31, 'laatste dag']], k.dag)}</select></div></div><p class="uitleg" id="z-mis" aria-live="polite"></p>
     <div class="fout" role="alert"></div><button class="knop">${i + 1 < ps.length ? 'Volgende' : 'Naar het overzicht'}</button>${onder('Andere keuze')}`, () => {
       const naam = f.wat.value.trim(), nieuw = f.nieuw.value.trim();
       if (!naam) throw new Error('Vul in waar het potje voor is.');
+      if (!goed()) throw new Error('Vul een geldige inleg in, bijvoorbeeld 15.');
       if (f.rek.value === NIEUWE && !nieuw) throw new Error('Vul in hoe de spaarrekening heet.');
       if (f.rek.value === NIEUWE) nieuweRek = { id: nieuwId(), naam: nieuw };
       rek = f.rek.value === NIEUWE ? nieuweRek.id : f.rek.value; dag = Number(f.dag.value);
-      kiesEn(i, { wat: 'nieuw', id: k.id || nieuwId(), naam, rek, dag });
+      kiesEn(i, { wat: 'nieuw', id: k.id || nieuwId(), naam, inleg: goed(), rek, dag });
     });
+    const goed = () => { const c = R.leesBedrag(f.inleg.value); return c && c <= 1e8 ? c : null; };
+    const toonMis = () => {
+      const t = goed() && R.tekortKomt(nieuwPot({ naam: '', inleg: goed(), rek: '', dag: Number(f.dag.value) }, [ps[i]]), D.posten, D.vandaag, 10);
+      $('#z-mis').textContent = t ? `Je komt dan ${tekortTekst(t)}.${eersteTekst(t)}` : '';
+    };
     const bij = e => { f.querySelector('.fout').textContent = ''; $('#z-nieuwvak').hidden = f.rek.value !== NIEUWE; if (e && e.target === f.rek) f.dag.value = eersteDag(f.rek.value); };
-    f.oninput = bij; bij();
+    f.oninput = e => { bij(e); toonMis(); }; bij(); toonMis();
     f.querySelector('#z-terug').onclick = () => stap(i);
   }
   // Alle keuzes bij elkaar: per potje de rekeningen die erin komen en de nieuwe inleg
-  function plan() {
-    const uit = { zo: [], later: [], potten: [] }, per = new Map(), gemaakt = new Map(hierGemaakt(ps.length).map(k => [k.id, k]));
-    for (const p of ps) {
+  const nieuwPot = (k, xs) => ({ naam: k.naam, posten: xs.map(p => p.id), saldo: 0, saldoOp: D.vandaag, inleg: k.inleg, maandelijks: 0, dag: k.dag, vanaf: { op: D.vandaag, bedrag: 0 }, rekening: k.rek });
+  function plan(tot = ps.length) {
+    const uit = { zo: [], later: [], potten: [] }, per = new Map(), gemaakt = new Map(hierGemaakt(tot).map(k => [k.id, k]));
+    for (const p of ps.slice(0, tot)) {
       const k = keuzes.get(p.id) || {}, id = k.wat === 'nieuw' ? k.id : k.pot;
       if (k.wat === 'zo') uit.zo.push(p);
       else if (gemaakt.has(id) || bestaand.some(x => x.id === id)) per.set(id, [...(per.get(id) || []), p]);
       else uit.later.push(p); // ook als het gekozen potje na 'Vorige' toch niet is gemaakt
     }
     for (const [id, erbij] of per) {
-      const k = gemaakt.get(id), oud = bestaand.find(x => x.id === id), ids = erbij.map(p => p.id), pot = k
-        ? { naam: k.naam, posten: ids, saldo: 0, saldoOp: D.vandaag, inleg: inlegVoor(erbij), maandelijks: 0, dag: k.dag, vanaf: { op: D.vandaag, bedrag: 0 }, rekening: k.rek }
-        : { ...oud, posten: [...oud.posten, ...ids], ...(R.gekoppeld(oud) ? { inleg: oud.inleg + inlegVoor(erbij) } : {}) };
-      if (R.gekoppeld(pot)) pot.betaald = R.metBetaald(pot, D.vandaag);
-      uit.potten.push({ id, oud, pot, erbij });
+      const k = gemaakt.get(id), oud = bestaand.find(x => x.id === id), pot = k ? nieuwPot(k, erbij) : { ...oud, posten: [...oud.posten, ...erbij.map(p => p.id)] };
+      let mis = null;
+      if (R.gekoppeld(pot)) {
+        pot.inleg += erbij.reduce((t, p) => t + (keuzes.get(p.id).erbij || 0), 0);
+        const { nodig } = R.potje(pot, D.posten, D.vandaag);
+        Object.assign(pot, { betaald: R.metBetaald(pot, D.vandaag), maandelijks: R.maandkosten(pot, D.posten), laag: laagBij(nodig, pot.inleg) });
+        mis = R.tekortKomt(pot, D.posten, D.vandaag, 10);
+      }
+      uit.potten.push({ id, oud, pot: zonderLeeg(pot), erbij, mis });
     }
     return uit;
   }
   function overzicht() {
-    const { zo, later, potten } = plan(), bank = potten.filter(x => R.gekoppeld(x.pot)), los = potten.filter(x => !R.gekoppeld(x.pot));
+    const { zo, later, potten } = plan(), anders = x => R.gekoppeld(x.pot) && !(x.oud && x.oud.inleg === x.pot.inleg), bank = potten.filter(anders), los = potten.filter(x => !anders(x));
     if (!zo.length && !potten.length) { blad.close(); return; }
-    const tekort = bank.reduce((t, x) => t + R.tekort(x.pot, D.posten, D.vandaag), 0), namen = xs => xs.map(x => esc(x.naam)).join(', ');
+    const tekort = potten.filter(x => R.gekoppeld(x.pot) && !x.mis).reduce((t, x) => t + R.tekort(x.pot, D.posten, D.vandaag), 0), namen = xs => xs.map(x => esc(x.naam)).join(', ');
+    const misRegel = x => (x.mis ? `<small>${tekortTekst(x.mis)}</small>` : '');
     const f = toon(`${kop('Klopt dit zo?')}
-    ${bank.length ? `<p class="uitleg">Zet deze overboekingen klaar in de app van je bank. Elk potje heeft een eigen overboeking.</p><div class="kaart">${bank.map(({ pot, oud, erbij }) => `<div class="rij"><span class="n">${esc(pot.naam)}<small>${oud ? `verhogen, was ${exact(oud.inleg)}` : 'nieuw'}, elke maand op ${dagNaam(pot.dag)}</small>${oud || erbij.length > 1 || erbij[0].naam !== pot.naam ? `<small>${oud ? 'erbij' : 'voor'}: ${namen(erbij)}</small>` : ''}</span><span class="bed">${exact(pot.inleg)}</span></div>`).join('')}</div>` : ''}
+    ${bank.length ? `<p class="uitleg">Zet deze overboekingen klaar in de app van je bank. Elk potje heeft een eigen overboeking.</p><div class="kaart">${bank.map(({ pot, oud, erbij, mis }) => `<div class="rij"><span class="n">${esc(pot.naam)}<small>${oud ? `verhogen, was ${exact(oud.inleg)}` : 'nieuw'}, elke maand op ${dagNaam(pot.dag)}</small>${oud || erbij.length > 1 || erbij[0].naam !== pot.naam ? `<small>${oud ? 'erbij' : 'voor'}: ${namen(erbij)}</small>` : ''}${misRegel({ mis })}</span><span class="bed">${exact(pot.inleg)}</span></div>`).join('')}</div>` : ''}
     ${tekort ? `<p class="uitleg">Om op tijd genoeg te hebben, is nu eenmalig ${euro(tekort)} extra nodig. Bij het potje zie je daarna hoeveel.</p>` : ''}
-    ${los.length || zo.length || later.length ? `<div class="kaart">${los.map(x => `<div class="rij"><span class="n">In potje ${esc(x.pot.naam)}<small>${namen(x.erbij)}</small></span></div>`).join('')}${[['Betaal ik zo', zo], ['Later', later]].filter(([, xs]) => xs.length).map(([n, xs]) => `<div class="rij"><span class="n">${n}<small>${namen(xs)}</small></span></div>`).join('')}</div>` : ''}
+    ${los.length || zo.length || later.length ? `<div class="kaart">${los.map(x => `<div class="rij"><span class="n">In potje ${esc(x.pot.naam)}<small>${namen(x.erbij)}</small>${R.gekoppeld(x.pot) ? `<small>inleg blijft ${exact(x.pot.inleg)}</small>` : ''}${misRegel(x)}</span></div>`).join('')}${[['Betaal ik zo', zo], ['Later', later]].filter(([, xs]) => xs.length).map(([n, xs]) => `<div class="rij"><span class="n">${n}<small>${namen(xs)}</small></span></div>`).join('')}</div>` : ''}
     <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${onder('Vorige')}`, async () => {
       const zet = zo.map(p => ({ soort: 'posten', id: p.id, versie: p.versie, item: { ...inhoud(p), zelf: true } })), rekeningen = new Map();
       if (nieuweRek && bank.some(x => x.pot.rekening === nieuweRek.id)) zet.push({ soort: 'rekeningen', id: nieuweRek.id, versie: null, item: { naam: nieuweRek.naam, standen: [{ op: D.vandaag, bedrag: 0 }] } });
@@ -487,13 +546,13 @@ function zonderBlad() {
         if (!oud) zet.push({ soort: 'potjes', id, versie: null, item: pot });
         else if (!R.gekoppeld(oud)) zet.push(potZet(oud, { posten: pot.posten }));
         else {
-          const [potje_, rekening] = zetSaldo(oud, R.potStand(oud, D.vandaag), 0, { posten: pot.posten, inleg: pot.inleg, betaald: pot.betaald });
+          const [potje_, rekening] = zetSaldo(oud, R.potStand(oud, D.vandaag), 0, { posten: pot.posten, inleg: pot.inleg, maandelijks: pot.maandelijks, laag: pot.laag, betaald: pot.betaald });
           zet.push(potje_);
           if (rekening) rekeningen.set(rekening.id, rekening); // twee potjes op dezelfde rekening: één keer opslaan
         }
       }
       await samen([...zet, ...rekeningen.values()]);
-      bank.forEach(x => openRek.add(x.pot.rekening));
+      potten.filter(x => R.gekoppeld(x.pot)).forEach(x => openRek.add(x.pot.rekening));
     });
     blad.scrollTop = 0; blad.focus();
     f.querySelector('#z-terug').onclick = () => stap(laatste);
@@ -504,6 +563,7 @@ function zonderBlad() {
 const potje = id => D.potjes.find(p => p.id === id);
 Object.assign(TIK, {
   koppel: v => koppelBlad(potje(v)),
+  inleg: v => inlegBlad(potje(v)),
   omzet: v => omzetBlad(D.rekeningen.find(r => r.id === v)),
   zonder: zonderBlad,
   klap: v => { openRek.has(v) ? openRek.delete(v) : openRek.add(v); teken(); },

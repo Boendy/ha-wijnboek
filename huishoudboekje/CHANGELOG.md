@@ -3,7 +3,9 @@
 ## Nog niet uitgebracht
 
 - Kosten zonder potje: je kiest nu per rekening, één voor één. Aan het eind zie je alles bij elkaar, ook wat je bij je bank moet instellen.
-- Een rekening kan daar nu ook in een bestaand potje. De inleg van dat potje gaat dan vanzelf omhoog.
+- Een rekening kan daar nu ook in een bestaand potje.
+- De inleg van een potje gaat nooit meer vanzelf omhoog. Poen vraagt het eerst, ook als je bij een potje een regel toevoegt.
+- Laat je de inleg staan, dan zie je bij het potje hoeveel je per jaar tekortkomt en in welke maand dat begint.
 
 ## 0.18.0
 
