@@ -74,6 +74,13 @@ const weg = p('wegenb', 60000, 'jaar', 'Jaarlasten', 3), krant = p('krant1', 200
 const sp = { id: 'pot001', naam: 'Auto', posten: ['wegenb'], saldo: 0, saldoOp: '2026-12-23', inleg: 5000, maandelijks: 0, dag: 1, rekening: 'rek001', betaald: { wegenb: '2026-11' } };
 for (const [dag, eis] of [[1, 45000], [25, 45000], [31, 45000], [15, 50000]]) assert.strictEqual(R.tekort({ ...sp, dag }, [weg], '2026-12-23'), eis); // op de 15e is december al geweest
 assert.strictEqual(R.tekort({ ...sp, saldo: 45000 }, [weg], '2026-12-23'), 0);
+// Te weinig inleg: 50 per maand nodig. Met 40 mist er 120 per jaar, en in maart (3 x 40 van 600) is het potje voor het eerst leeg.
+assert.strictEqual(R.tekortKomt(sp, [weg], '2026-12-23'), null);
+assert.deepStrictEqual(R.tekortKomt({ ...sp, inleg: 4000 }, [weg], '2026-12-23'), { jaar: 12000, eerst: { maand: '2027-03', bedrag: 48000 } });
+assert.deepStrictEqual(R.tekortKomt({ ...sp, saldo: 48000, inleg: 4000 }, [weg], '2026-12-23'), { jaar: 12000, eerst: { maand: '2028-03', bedrag: 12000 } });
+assert.deepStrictEqual(R.tekortKomt({ ...sp, inleg: 4000 }, [{ ...weg, maand: null }], '2026-12-23'), { jaar: 12000, eerst: null });
+assert.strictEqual(R.tekortKomt({ ...sp, inleg: 4950 }, [weg], '2026-12-23'), null);
+assert.strictEqual(R.tekortKomt({ ...sp, inleg: 4950 }, [weg], '2026-12-23', 10).jaar, 600);
 const vol = { ...sp, saldo: 45000 };
 assert.deepStrictEqual(['2026-12-31', '2027-01-01', '2027-03-01'].map(d => R.potStand(vol, d)), [45000, 50000, 60000]);
 assert.deepStrictEqual(['2027-02-28', '2027-03-01', '2027-05-02'].map(d => R.teBetalen(vol, [weg], d).map(x => x.maand)), [[], ['2027-03'], ['2027-03']]);

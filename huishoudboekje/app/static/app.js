@@ -365,6 +365,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
   <div class="f" id="f-eindvak"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
   <div class="f" id="f-opzegvak"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
+  ${pot && R.gekoppeld(pot) ? `<div class="f" id="f-meervak"><span class="l">Inleg van dit potje verhogen?</span><div class="seg">${['ja', 'nee'].map(v => `<label><input type="radio" name="meer" value="${v}"><span></span></label>`).join('')}</div><p class="uitleg" aria-live="polite"></p></div>` : ''}
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${p ? '<button type="button" class="weg">Verwijderen</button>' : ''}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
@@ -373,7 +374,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
       contract: f.contract.checked ? { start: f.start.value || null, ...(f.vrij.checked ? { eind: null, opzeg: 1, vrij: true } : { eind: f.eind.value || null, opzeg: Number(f.opzeg.value) }) } : null,
       ...(p && p.geenContract && !f.contract.checked ? { geenContract: true } : {}),
       ...(f.zelf && f.zelf.checked && f.freq.value !== 'maand' ? { zelf: true } : {}) }, D.categorieen);
-    if (pot) await regelInPot(pot, item);
+    if (pot) await regelInPot(pot, item, f.meer && f.meer.value);
     else if (!p || !await postMetPot(p, item)) await bewaar('posten', p ? p.id : nieuwId(), p ? p.versie : null, item);
   });
   let zelfGekozen = !!f.categorie.value;
@@ -392,6 +393,13 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     if (f.zelf) $('#f-zelfvak').hidden = f.freq.value === 'maand';
     const b = R.leesBedrag(f.bedrag.value);
     $('#f-pm').textContent = b ? `Dat is ${euro(R.perMaand({ bedrag: b, freq: f.freq.value }), 2)} per maand. Zo telt het mee in je overzicht.` : 'Vul het bedrag van de rekening in. Poen rekent het om naar een bedrag per maand.';
+    if (f.meer) { // de inleg gaat alleen omhoog als je dat zelf kiest
+      const { naar, blijft } = erbijIn(pot, { id: '', bedrag: b || 0, freq: f.freq.value, categorie: f.categorie.value === NIEUW ? '' : f.categorie.value, maand: Number(f.maand.value) || null }, D.posten);
+      if (f.meer.value) f.querySelector('.fout').textContent = '';
+      $('#f-meervak').hidden = naar === pot.inleg;
+      $('#f-meervak').querySelectorAll('.seg span').forEach((s, i) => { s.textContent = i ? `Nee, blijft ${exact(pot.inleg)}` : `Ja, naar ${exact(naar)}`; });
+      $('#f-meervak .uitleg').textContent = f.meer.value === 'ja' ? 'Verhoog dan ook je overboeking in de app van je bank.' : f.meer.value === 'nee' ? blijft : '';
+    }
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
     $('#f-contract').hidden = !f.contract.checked;
     $('#f-eindvak').hidden = $('#f-opzegvak').hidden = f.vrij.checked;

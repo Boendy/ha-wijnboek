@@ -147,6 +147,19 @@
     }
     return laagst > -100 ? 0 : Math.ceil(-laagst / 100) * 100;
   }
+  // Legt iemand minder in dan de rekeningen kosten: hoeveel er per jaar mist, en bij welke maand het potje voor het eerst leeg is.
+  // Een verschil onder 'min' centen per maand is afronding.
+  function tekortKomt(pot, posten, vandaag, min = 100) {
+    const mist = gekoppeld(pot) ? potje(pot, posten, vandaag).nodig - pot.inleg : 0, nu = mnr(vandaag), ps = uitPot(pot, posten);
+    if (mist < min) return null;
+    let eraf = 0, eerst = null;
+    for (let n = nu + 1; n <= nu + 24 && !eerst; n++) {
+      eraf += som(ps.filter(p => valtIn(p, n)), p => p.bedrag);
+      const over = Math.round(potStand(pot, vandaag) + groei(pot, vandaag, `${mtekst(n)}-01`) - eraf);
+      if (over <= -100) eerst = { maand: mtekst(n), bedrag: -over };
+    }
+    return { jaar: Math.round(mist * 12), eerst };
+  }
   // Voor posten die nog geen stand hebben telt de lopende maand als eerste
   const metBetaald = (pot, vandaag) => Object.fromEntries(pot.posten.map(id => [id, (pot.betaald || {})[id] || mtekst(mnr(vandaag) - 1)]));
 
@@ -315,6 +328,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, tekortKomt, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
