@@ -121,8 +121,8 @@ function drieBedragen(over) {
 function overBlad() {
   const { links, midden, rechts } = drieBedragen(R.totalen(regels()).over), ps = R.nietOpzij(D.posten, D.potjes);
   const rij = (n, c, sub = '') => `<div class="rij"><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="bed">${c}</span></div>`;
-  const f = toon(`${kop('Wat hou je over?')}<div class="kaart">${rij('Over per maand', euro(midden), 'blijft op je rekening staan')}${rij('Zonder potje', euro(-rechts), 'heb je later nodig')}${rij('<b>Voor leuke dingen</b>', `<b>${euro(links)}</b>`)}</div>
-  ${ps.length ? `<div class="gkop"><span>Zonder potje, per maand</span></div><div class="kaart">${ps.map(x => (x.post ? rij(esc(x.post.naam), euro(x.bedrag, 2), termijn(x.post)) : rij(`Potje ${esc(x.pot.naam)}`, euro(x.bedrag, 2), 'de inleg is lager dan de kosten'))).join('')}</div>` : '<p class="uitleg">Voor al je kwartaal- en jaarkosten leg je genoeg in.</p>'}
+  const f = toon(`${kop('Wat hou je over?')}<div class="kaart">${rij('Over per maand', euro(midden), 'blijft op je rekening staan')}${rij('Nog opzij zetten', euro(-rechts), 'voor kosten zonder potje')}${rij('<b>Voor leuke dingen</b>', `<b>${euro(links)}</b>`)}</div>
+  ${ps.length ? `<div class="gkop"><span>Nog opzij zetten, per maand</span></div><div class="kaart">${ps.map(x => (x.post ? rij(esc(x.post.naam), euro(x.bedrag, 2), termijn(x.post)) : rij(`Potje ${esc(x.pot.naam)}`, euro(x.bedrag, 2), 'de inleg is lager dan de kosten'))).join('')}</div>` : '<p class="uitleg">Voor al je kwartaal- en jaarkosten leg je genoeg in.</p>'}
   ${zonderPot().length ? '<button type="button" class="knop" id="o-zonder">Potjes kiezen</button>' : ''}`, async () => {});
   if (f.querySelector('#o-zonder')) f.querySelector('#o-zonder').onclick = zonderBlad;
 }
@@ -149,8 +149,8 @@ function overzicht() {
   const cats = D.categorieen.map(c => [c, R.som(D.posten.filter(p => p.categorie === c && R.soort(p) === 'vast'))]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const let_ = contracten().filter(aandacht);
   const { midden, rechts, links } = drieBedragen(t.over);
-  const kant_ = (c, n) => `<button data-a="over"><b class="${c < 0 ? 'min' : ''}">${euro(c)}</b><span>${n}</span></button>`;
-  return `<div class="lab mid">${midden < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="drie">${kant_(links, 'voor leuke dingen')}<div class="groot">${euro(midden)}</div>${kant_(rechts, 'zonder potje')}</div>
+  const kant_ = (c, n) => `<button data-a="over"><b class="${c < 0 && n === 'voor leuke dingen' ? 'min' : ''}">${euro(c)}</b><span>${n}</span></button>`;
+  return `<div class="lab mid">${midden < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="drie">${kant_(links, 'voor leuke dingen')}<div class="groot">${euro(midden)}</div>${kant_(-rechts, 'nog opzij zetten')}</div>
   <button class="lab mid" data-a="cat" data-v="Inkomen">van ${euro(t.inkomen)} inkomen ›</button>
   <div class="balk" aria-hidden="true">${delen.filter(d => t[d[0]] > 0).map(d => `<i style="flex:${t[d[0]]} 0 0;background:${KLEUR[d[0]]}"></i>`).join('')}</div>
   <div class="leg">${delen.map(([k, n]) => {
