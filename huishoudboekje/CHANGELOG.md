@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.20.1
 
 - Het bedrag rechtsboven op het overzicht heet nu "nog opzij zetten" en heeft een minteken, zodat duidelijk is dat het van "Over per maand" af gaat.
 
