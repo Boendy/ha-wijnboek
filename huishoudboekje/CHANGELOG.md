@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.21.0
+
+- Op het overzicht staat één knop "Verbeteren". Daar staat alles bij elkaar wat nog beter kan. De losse meldingen bij Vermogen, Contracten en de potjes zijn weg.
+- Betaalmaanden vul je daar regel voor regel in. Contractvragen gaan nu op dezelfde manier. Elke keuze wordt meteen bewaard, dus je kunt altijd stoppen.
+
 ## 0.20.1
 
 - Het bedrag rechtsboven op het overzicht heet nu "nog opzij zetten" en heeft een minteken, zodat duidelijk is dat het van "Over per maand" af gaat.
