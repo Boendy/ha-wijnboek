@@ -6,9 +6,11 @@
   const som = (posten, f = perMaand) => posten.reduce((t, p) => t + f(p), 0);
   const groep = cat => ({ Inkomen: 'inkomen', Sparen: 'sparen', Jaarlasten: 'jaarlasten' })[cat] || 'vast';
 
+  // Wat je per kwartaal of jaar betaalt is een jaarlast, in welke categorie het ook staat
+  const soort = p => (groep(p.categorie) === 'vast' && p.freq !== 'maand' ? 'jaarlasten' : groep(p.categorie));
   function totalen(posten) {
     const t = { inkomen: 0, vast: 0, jaarlasten: 0, sparen: 0 };
-    for (const p of posten) t[groep(p.categorie)] += perMaand(p);
+    for (const p of posten) t[soort(p)] += perMaand(p);
     t.over = t.inkomen - t.vast - t.jaarlasten - t.sparen;
     return t;
   }
@@ -127,6 +129,33 @@
   function zonderPotje(posten, potjes) {
     const in_ = new Set(potjes.flatMap(p => p.posten));
     return posten.filter(p => p.freq !== 'maand' && p.bedrag > 0 && !p.zelf && !in_.has(p.id) && !['inkomen', 'sparen'].includes(groep(p.categorie))).sort((a, b) => perMaand(b) - perMaand(a));
+  }
+  // Geld dat elke maand op je rekening blijft staan maar al een bestemming heeft: kwartaal- en jaarkosten waar je niet
+  // voor inlegt (ook als je die bewust zo betaalt), en wat de inleg van een potje te laag is. In centen per maand, grootste eerst.
+  function nietOpzij(posten, potjes) {
+    const vast = potjes.filter(gekoppeld), in_ = new Set(vast.flatMap(p => p.posten));
+    const los = posten.filter(p => p.freq !== 'maand' && p.bedrag > 0 && !in_.has(p.id) && !['inkomen', 'sparen'].includes(groep(p.categorie))).map(p => ({ post: p, bedrag: perMaand(p) }));
+    const mist = vast.map(pot => ({ pot, bedrag: som(uitPot(pot, posten)) - pot.inleg })).filter(x => x.bedrag >= 10);
+    return [...los, ...mist].sort((a, b) => b.bedrag - a.bedrag);
+  }
+  // Alle jaarlasten met wat er al voor gespaard is, in centen per jaar. Het geld in een potje is eerst voor de rekening die
+  // het eerst komt; is er voor elke rekening genoeg, dan voor de volgende keer.
+  function jaarlasten(posten, potjes, vandaag) {
+    const alle = posten.filter(p => soort(p) === 'jaarlasten' && p.bedrag > 0).map(p => {
+      const g = gespaard(p, vandaag), pot = potjes.find(x => gekoppeld(x) && x.posten.includes(p.id)) || null;
+      return { p, pot, jaar: Math.round(perMaand(p) * 12), over: g ? g.overMaanden : null, gespaard: 0 };
+    });
+    const eerst = (a, b) => (a.over ?? 99) - (b.over ?? 99) || b.jaar - a.jaar, met = alle.filter(x => x.pot && x.p.freq !== 'maand').sort(eerst);
+    for (const pot of new Set(met.map(x => x.pot))) {
+      let geld = potStand(pot, vandaag);
+      for (const tot of [x => x.p.bedrag, x => x.jaar]) for (const x of met) if (x.pot === pot) {
+        const erbij = Math.min(geld, tot(x) - x.gespaard);
+        x.gespaard += erbij; geld -= erbij;
+      }
+    }
+    const jaar = alle.reduce((t, x) => t + x.jaar, 0), klaar = met.reduce((t, x) => t + x.gespaard, 0);
+    return { jaar, gespaard: klaar, deel: jaar ? Math.floor(klaar / jaar * 100) : 0, met,
+      zonder: alle.filter(x => !x.pot && x.p.freq !== 'maand').sort((a, b) => b.jaar - a.jaar), maand: alle.filter(x => x.p.freq === 'maand') };
   }
   const maandkosten = (pot, posten) => som(uitPot(pot, posten).filter(p => p.freq === 'maand'));
   const valtIn = (p, n) => p.freq !== 'maand' && p.maand && (n % 12 + 1 - p.maand + 12) % PER[p.freq] === 0;
@@ -328,6 +357,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, tekortKomt, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, nietOpzij, soort, jaarlasten, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, tekortKomt, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

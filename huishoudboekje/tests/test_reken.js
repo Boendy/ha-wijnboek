@@ -6,7 +6,7 @@ const posten = [p('loon', 480000, 'maand', 'Inkomen'), p('huis', 118000, 'maand'
   p('gemeente', 72000, 'jaar', 'Jaarlasten', 2), p('auto', 54000, 'jaar', 'Jaarlasten', 5), p('cv', 18000, 'jaar', 'Jaarlasten', 9), p('spaar', 13000, 'maand', 'Sparen')];
 
 const t = R.totalen(posten);
-assert.deepStrictEqual(t, { inkomen: 480000, vast: 121000, jaarlasten: 12000, sparen: 13000, over: 334000 });
+assert.deepStrictEqual(t, { inkomen: 480000, vast: 118000, jaarlasten: 15000, sparen: 13000, over: 334000 });
 
 for (const [s, c] of [['45', 4500], ['45,5', 4550], ['45.50', 4550], ['1.234,56', 123456], ['1.234', 123400], ['€ 12,00', 1200], ['0', 0], ['', null], ['abc', null], ['-5', null], ['1,234', null]])
   assert.strictEqual(R.leesBedrag(s), c, s);
@@ -109,6 +109,12 @@ for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inle
 { const p = (id, bedrag, freq, categorie = 'Jaarlasten', meer = {}) => ({ id, naam: id, bedrag, freq, categorie, maand: null, contract: null, ...meer });
   const ps = [p('a', 12000, 'jaar'), p('b', 9000, 'kwartaal', 'Wonen'), p('c', 5000, 'maand', 'Wonen'), p('d', 6000, 'jaar', 'Sparen'), p('e', 6000, 'jaar', 'Inkomen'), p('f', 6000, 'jaar', 'Overig', { zelf: true }), p('g', 6000, 'jaar'), p('h', 0, 'jaar')];
   assert.deepStrictEqual(R.zonderPotje(ps, [{ posten: ['g'] }]).map(x => x.id), ['b', 'a']);
+  const los = R.nietOpzij(ps, []), hoort = ps.filter(x => x.freq !== 'maand' && x.bedrag > 0 && !['Inkomen', 'Sparen'].includes(x.categorie)); // ook wat je bewust zo betaalt
+  assert.deepStrictEqual(los.map(x => x.post.id).sort(), hoort.map(x => x.id).sort());
+  assert.strictEqual(R.nietOpzij(ps, [{ posten: ['b'] }]).length, los.length); // een potje zonder inleg telt nog niet
+  const b = ps.find(x => x.id === 'b'), genoeg = Math.ceil(R.perMaand(b));
+  assert.strictEqual(R.nietOpzij(ps, [{ posten: ['b'], inleg: genoeg }]).length, los.length - 1);
+  assert.strictEqual(Math.round(R.nietOpzij([b], [{ posten: ['b'], inleg: genoeg - 100 }])[0].bedrag), Math.round(R.perMaand(b) - genoeg + 100));
   const { id, ...f } = ps[5];
   assert.deepStrictEqual(R.schoonItem('posten', f, ['Overig']), f);
   assert(!('zelf' in R.schoonItem('posten', { ...f, freq: 'maand' }, ['Overig'])) && !('zelf' in R.schoonItem('posten', { ...f, zelf: 'ja' }, ['Overig']))); }
@@ -128,4 +134,15 @@ assert.deepStrictEqual(R.jaarErbij({ start: null, eind: '2024-02-29' }, '2026-12
   assert(!('vrij' in heen(p('a', 'Overig', { contract: { ...c, eind: '2027-01-01', vrij: true } })).contract));
   assert.strictEqual(heen(p('a', 'Overig', { geenContract: true })).geenContract, true);
   assert(!('geenContract' in heen(p('a', 'Overig', { contract: c, geenContract: true })))); }
+// Jaarlasten: elke categorie, geld in het potje eerst voor de eerste rekening, nooit meer dan het jaarbedrag
+{ const x = (id, bedrag, freq, maand, categorie = 'Wonen') => ({ id, naam: id, bedrag, freq, categorie, maand, contract: null });
+  const ps = [x('a', 60000, 'jaar', 6), x('b', 9000, 'kwartaal', 1), x('c', 24000, 'jaar', null, 'Verzekeringen'), x('d', 5000, 'maand', null), x('e', 12000, 'jaar', 1, 'Sparen'), x('f', 100000, 'jaar', 5, 'Inkomen')];
+  const pot = { id: 'p', posten: ['a', 'b'], saldo: 20000, saldoOp: '2026-12-24', inleg: 8000, maandelijks: 0, dag: 1, betaald: {} };
+  const j = R.jaarlasten(ps, [pot], '2026-12-24');
+  assert.deepStrictEqual([j.jaar, j.gespaard, j.deel], [120000, 20000, 16]);
+  assert.deepStrictEqual(j.met.map(y => [y.p.id, y.gespaard]), [['b', 9000], ['a', 11000]]);
+  assert.deepStrictEqual(j.zonder.map(y => y.p.id), ['c']);
+  assert.strictEqual(R.jaarlasten(ps, [{ ...pot, saldo: 1e7 }], '2026-12-24').gespaard, 96000);
+  assert.strictEqual(R.jaarlasten(ps, [{ ...pot, inleg: undefined }], '2026-12-24').zonder.length, 3); // zonder inleg spaart een potje nog niet
+  const t = R.totalen(ps); assert.deepStrictEqual([t.vast, t.jaarlasten * 12, t.sparen], [5000, 120000, 1000]); }
 console.log('reken.js: alles klopt');
