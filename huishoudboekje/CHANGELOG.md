@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Het bedrag rechtsboven op het overzicht heet nu "nog opzij zetten" en heeft een minteken, zodat duidelijk is dat het van "Over per maand" af gaat.
+
 ## 0.20.0
 
 - Meldingen over contracten staan op het overzicht nu boven je vermogen.
