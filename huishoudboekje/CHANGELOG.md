@@ -3,6 +3,7 @@
 ## Nog niet uitgebracht
 
 - De bolletjes bij contracten zijn weer weg. De balk laat al zien hoe ver een contract is.
+- Bij een post met een contract kun je "Maandelijks opzegbaar" aanzetten in plaats van een einddatum in te vullen.
 
 ## 0.17.0
 

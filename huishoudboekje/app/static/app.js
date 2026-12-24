@@ -103,8 +103,8 @@ function contractTekst(p) {
   if (s.status === 'telaat') return `Opzegdatum was ${lang(s.voor)}`;
   if (s.status === 'let') return s.nog === 0 ? 'Vandaag is de laatste dag om op te zeggen' : `Nog ${dgn(s.nog)} om op te zeggen`;
   if (s.status === 'rustig') return `Opzeggen kan t/m ${lang(s.voor)}`;
-  if (p.contract.vrij && p.contract.opzeg < 2) return 'Maandelijks opzegbaar';
-  return p.contract.opzeg ? `${p.contract.vrij ? 'Maandelijks opzegbaar, opzegtermijn' : 'Opzegtermijn'} ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
+  if (p.contract.vrij) return 'Maandelijks opzegbaar';
+  return p.contract.opzeg ? `Opzegtermijn ${p.contract.opzeg} ${p.contract.opzeg > 1 ? 'maanden' : 'maand'}` : 'Altijd opzegbaar';
 }
 const aandacht = p => ['let', 'voorbij'].includes(R.contractStatus(p.contract, D.vandaag).status);
 const contracten = () => D.posten.filter(p => p.contract)
@@ -205,7 +205,7 @@ function contractVraag(soort) {
       if (w === 'later') return [];
       const eind = f.elements[`e-${id}`].value || null, opzeg = Number(f.elements[`o-${id}`].value);
       if (w === 'ja' && !lijkt && !eind) throw new Error(`Vul de einddatum in bij ${p.naam}, of kies “Maandelijks opzegbaar”.`);
-      const nieuw = w === 'ja' ? { ...item, contract: { start: oud.start, eind, opzeg } } : lijkt ? { ...item, geenContract: true } : { ...item, contract: { ...oud, vrij: true } };
+      const nieuw = w === 'ja' ? { ...item, contract: { start: oud.start, eind, opzeg } } : lijkt ? { ...item, geenContract: true } : { ...item, contract: { ...oud, opzeg: 1, vrij: true } };
       return [{ soort: 'posten', id, versie, item: R.controleer(nieuw, D.categorieen) }];
     });
     if (zet.length) await samen(zet);
@@ -334,15 +334,16 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
   ${p && p.zelf ? '<label class="schak" id="f-zelfvak">Betaal ik zo, zonder potje<input type="checkbox" name="zelf" checked></label>' : ''}
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
-  <div id="f-contract"><div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
-  <div class="f"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
-  <div class="f"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
+  <div id="f-contract"><label class="schak" style="font-weight:400">Maandelijks opzegbaar<input type="checkbox" name="vrij" ${c && c.vrij ? 'checked' : ''}></label>
+  <div class="twee"><div class="f"><label for="f-start">Startdatum</label><input class="in" type="date" id="f-start" name="start" value="${c && c.start || ''}"></div>
+  <div class="f" id="f-eindvak"><label for="f-eind">Einddatum</label><input class="in" type="date" id="f-eind" name="eind" value="${c && c.eind || ''}"></div></div>
+  <div class="f" id="f-opzegvak"><label for="f-opzeg">Opzegtermijn</label><select class="in" id="f-opzeg" name="opzeg">${opties([[0, 'Geen'], [1, '1 maand'], [2, '2 maanden'], [3, '3 maanden']], c ? c.opzeg : 1)}</select></div><p class="uitleg"></p></div>
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${p ? '<button type="button" class="weg">Verwijderen</button>' : ''}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
     const item = R.controleer({
       naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
-      contract: f.contract.checked ? { start: f.start.value || null, eind: f.eind.value || null, opzeg: Number(f.opzeg.value), ...(c && c.vrij && !f.eind.value ? { vrij: true } : {}) } : null,
+      contract: f.contract.checked ? { start: f.start.value || null, ...(f.vrij.checked ? { eind: null, opzeg: 1, vrij: true } : { eind: f.eind.value || null, opzeg: Number(f.opzeg.value) }) } : null,
       ...(p && p.geenContract && !f.contract.checked ? { geenContract: true } : {}),
       ...(f.zelf && f.zelf.checked && f.freq.value !== 'maand' ? { zelf: true } : {}) }, D.categorieen);
     if (pot) await regelInPot(pot, item);
@@ -366,8 +367,9 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     $('#f-pm').textContent = b ? `Dat is ${euro(R.perMaand({ bedrag: b, freq: f.freq.value }), 2)} per maand. Zo telt het mee in je overzicht.` : 'Vul het bedrag van de rekening in. Poen rekent het om naar een bedrag per maand.';
     $('#f-maandvak label').textContent = f.freq.value === 'jaar' ? 'In welke maand betaal je?' : 'Eén van de betaalmaanden';
     $('#f-contract').hidden = !f.contract.checked;
-    const s = f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
-    f.querySelector('#f-contract .uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : 'Zonder einddatum krijg je geen seintje.';
+    $('#f-eindvak').hidden = $('#f-opzegvak').hidden = f.vrij.checked;
+    const s = !f.vrij.checked && f.eind.value && R.opzegVoor({ eind: f.eind.value, opzeg: Number(f.opzeg.value) });
+    f.querySelector('#f-contract .uitleg').textContent = s ? `Uiterlijk opzeggen op ${lang(s)}. ${D.versleuteld ? 'De laatste 30 dagen staat het bovenaan je overzicht.' : 'Je krijgt 30 en 7 dagen van tevoren een seintje.'}` : f.vrij.checked ? 'Je kunt er elke maand vanaf, dus Poen stuurt geen seintje.' : 'Zonder einddatum krijg je geen seintje.';
   };
   f.oninput = e => {
     if (e.target === f.categorie) zelfGekozen = true;
