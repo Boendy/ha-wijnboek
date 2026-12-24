@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- De bolletjes bij contracten zijn weer weg. De balk laat al zien hoe ver een contract is.
+
 ## 0.17.0
 
 - Bij een contract zonder einddatum heet de keuze nu "Maandelijks opzegbaar" in plaats van "Loopt door".

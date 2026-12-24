@@ -41,15 +41,6 @@
     return { status, voor, nog, deel };
   }
 
-  // Waar een contract in zijn looptijd zit. Einde begint 90 dagen voor de laatste opzegdag, net als rood in Kurk.
-  // Zonder startdatum geldt het laatste half jaar daarvoor als halverwege.
-  function contractFase(c, vandaag) {
-    const s = contractStatus(c, vandaag);
-    if (s.status === 'open') return null;
-    if (s.nog <= 90) return 'einde';
-    return (s.deel === null ? s.nog <= 183 : s.deel >= 0.5) ? 'halverwege' : 'start';
-  }
-
   // Hoeveel er van een kwartaal- of jaarpost nu gespaard hoort te zijn. In de betaalmaand is dat het hele bedrag.
   function gespaard(p, vandaag) {
     if (p.freq === 'maand' || !p.maand) return null;
@@ -315,6 +306,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { contractFase, lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { lijktContract, zonderEind, zonderPotje, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);
