@@ -37,11 +37,17 @@ BEURS = {"EURO.AS": grafiek("EUR", [10, None, 12]), "DOLLAR": grafiek("USD", [20
 
 class NepBeurs(BaseHTTPRequestHandler):
     gevraagd = []
+    hapert = 0  # zoveel keer eerst een storing
 
     def do_GET(self):
         u = urlparse(self.path)
         code = unquote(u.path.rsplit("/", 1)[1])
         self.gevraagd.append(code)
+        if NepBeurs.hapert:
+            NepBeurs.hapert -= 1
+            self.send_response(502)
+            self.end_headers()
+            return
         uit = {"quotes": [{"symbol": "EURO.AS", "longname": "Euro NV", "exchDisp": "Amsterdam", "quoteType": "EQUITY"},
                           {"symbol": "OPT", "quoteType": "OPTION"}]} if code == "search" else BEURS.get(code)
         self.send_response(200 if uit else 404)
@@ -186,6 +192,9 @@ class Test(unittest.TestCase):
         call("koersen", "POST", {"codes": ["EURO.AS", "DOLLAR", "BESTAATNIET"]})
         self.assertEqual(len(NepBeurs.gevraagd), n)  # komt uit het geheugen
         self.assertEqual(call("koersen", "POST", {"codes": ["a/b"]})[0], 400)
+        BEURS["HAPERT"] = grafiek("EUR", [1, 2])
+        NepBeurs.hapert = 1  # één storing merk je niet
+        self.assertEqual(len(call("koersen", "POST", {"codes": ["HAPERT"]})[1]), 1)
         self.assertEqual(call("koersen", "POST", {"codes": ["EURO.AS"]}, {})[0], 403)
         self.assertEqual(call("zoekfonds", "POST", {"q": "euro"}), (200, [{"code": "EURO.AS", "naam": "Euro NV", "beurs": "Amsterdam"}]))
 

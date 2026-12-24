@@ -168,14 +168,17 @@ function posten() {
   <div id="lijst">${lijst()}</div>`;
 }
 
+const FASES = { start: 'Start', halverwege: 'Halverwege', einde: 'Einde' };
+const faseBol = x => `<i class="bol ${x}" role="img" aria-label="${FASES[x]}"></i>`;
 function contractScherm() {
   const cs = contracten(), met = cs.filter(p => p.contract.eind), zonder = cs.filter(p => !p.contract.eind);
   return `<div class="kop"><h1>Contracten</h1></div>
   ${cs.length ? '' : '<p class="leeg">Nog geen contracten. Tik op de plusknop voor een nieuw contract. Staat het al bij je kosten? Open het daar en zet “Dit is een contract” aan.</p><button class="knop stil" data-a="kant" data-v="kosten">Naar je kosten</button>'}
   ${contractMeldingen()}
+  ${met.length ? `<p class="fases">${Object.keys(FASES).map(x => `<span>${faseBol(x)}${FASES[x]}</span>`).join('')}</p>` : ''}
   ${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
-    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
+    return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="post" data-v="${p.id}"><span class="tss"><b>${faseBol(R.contractFase(p.contract, D.vandaag))}${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
     ${s.deel === null ? '' : `<span class="streep" style="display:block"><i style="width:${s.deel * 100}%"></i></span>`}
     <span class="tss kl"><span>${p.contract.start ? datum(p.contract.start) : ''}</span><span>${datum(p.contract.eind)}</span></span><span style="display:block;font-size:14px;margin-top:8px">${contractTekst(p)}</span></button>`;
   }).join('')}
