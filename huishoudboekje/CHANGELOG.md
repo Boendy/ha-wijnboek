@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Kosten zonder potje: je kiest nu per rekening, één voor één. Aan het eind zie je alles bij elkaar, ook wat je bij je bank moet instellen.
+- Een rekening kan daar nu ook in een bestaand potje. De inleg van dat potje gaat dan vanzelf omhoog.
+
 ## 0.18.0
 
 - De bolletjes bij contracten zijn weer weg. De balk laat al zien hoe ver een contract is.

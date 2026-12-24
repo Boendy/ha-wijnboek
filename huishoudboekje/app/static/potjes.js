@@ -396,58 +396,109 @@ function zonderMelding() {
   const ps = zonderPot();
   return ps.length ? `<button class="let" data-a="zonder"><span><b>Voor ${euro(perJaar(ps))} aan kosten per jaar heb je nog geen potje</b><span class="kl">${ps.length === 1 ? esc(ps[0].naam) : `${ps.length} rekeningen`}. Zet ${euro(inlegVoor(ps))} per maand opzij.</span></span><span class="pijl">›</span></button>` : '';
 }
+// Eén rekening per scherm: kiezen en door naar de volgende. Pas na het overzicht aan het eind wordt alles in één keer opgeslagen.
 function zonderBlad() {
-  const alle = zonderPot(), ps = alle.slice(0, 18), NIEUWE = '+nieuw';
-  const rek = (D.rekeningen.slice().sort((a, c) => opRekening(c).length - opRekening(a).length)[0] || {}).id || NIEUWE;
+  const alle = zonderPot(), ps = alle.slice(0, 15), NIEUWE = '+nieuw', keuzes = new Map();
   const eersteDag = id => (D.potjes.find(p => R.gekoppeld(p) && p.rekening === id) || {}).dag || 1;
-  const f = toon(`${kop('Kosten zonder potje')}
-  <p class="uitleg">Deze rekeningen komen niet elke maand. Kies wat je ermee wilt.${alle.length > ps.length ? ` Dit zijn de ${ps.length} grootste, daarna volgt de rest.` : ''}</p>
-  <div class="kaart">${ps.map(p => `<div class="irij2"><div class="tss" style="min-height:44px;align-items:center"><span>${esc(p.naam)}<small class="kl" style="display:block">${termijn(p)}</small></span><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></div>
-  <div class="seg" role="radiogroup" aria-label="${esc(p.naam)}">${[['pot', 'Potje'], ['zo', 'Betaal ik zo'], ['later', 'Later']].map(([v, n], i) => `<label><input type="radio" name="w-${p.id}" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div></div>`).join('')}</div>
-  <div id="z-pot"><div class="f" id="z-hoevak"><span class="l">Hoe wil je sparen?</span><div class="seg">${[['elk', 'Elk een potje'], ['een', 'Samen in één']].map(([v, n], i) => `<label><input type="radio" name="hoe" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div></div>
-  <div class="f" id="z-watvak"><label for="z-wat">Waar is het potje voor?</label><input class="in" id="z-wat" name="wat" ${GEENVUL} maxlength="80" value="Jaarkosten"></div>
-  <div class="f"><label for="z-rek">Op welke spaarrekening komt het geld?</label><select class="in" id="z-rek" name="rek">${opties([...D.rekeningen.map(r => [r.id, r.naam]), [NIEUWE, 'Nieuwe spaarrekening…']], rek)}</select></div>
-  <div class="f" id="z-nieuwvak"><label for="z-nieuw">Nieuwe spaarrekening</label><input class="in" id="z-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
-  <div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, i) => [i + 1, `dag ${i + 1}`]), [31, 'laatste dag']], eersteDag(rek))}</select></div></div>
-  <p class="uitleg" id="z-uit" aria-live="polite"></p><div class="fout" role="alert"></div><button class="knop">Opslaan</button>`, async () => {
-    const zo = met('zo'), zet = zo.map(p => ({ soort: 'posten', id: p.id, versie: p.versie, item: { ...inhoud(p), zelf: true } })), nieuw = potten();
-    if (!zet.length && !nieuw.length) return;
-    if (nieuw.length) {
-      let rekening = f.rek.value;
-      if (nieuw.some(p => !p.naam)) throw new Error('Vul in waar het potje voor is.');
-      if (rekening === NIEUWE) {
-        const naam = f.nieuw.value.trim();
-        if (!naam) throw new Error('Vul in hoe de spaarrekening heet.');
-        rekening = nieuwId();
-        zet.push({ soort: 'rekeningen', id: rekening, versie: null, item: { naam, standen: [{ op: D.vandaag, bedrag: 0 }] } });
-      }
-      nieuw.forEach(p => zet.push({ soort: 'potjes', id: nieuwId(), versie: null, item: { ...p, rekening } }));
-      openRek.add(rekening);
-    }
-    await samen(zet);
-  });
-  const met = v => ps.filter(p => f.elements[`w-${p.id}`].value === v);
-  const potten = () => {
-    const aan = met('pot'), samen_ = aan.length > 1 && f.hoe.value === 'een';
-    return (samen_ ? [aan] : aan.map(p => [p])).map(xs => {
-      const pot = { naam: samen_ ? f.wat.value.trim() : xs[0].naam, posten: xs.map(p => p.id), saldo: 0, saldoOp: D.vandaag, inleg: inlegVoor(xs), maandelijks: 0, dag: Number(f.dag.value), vanaf: { op: D.vandaag, bedrag: 0 } };
-      return { ...pot, betaald: R.metBetaald(pot, D.vandaag) };
+  // Een spaardoel met een bedrag of datum blijft een spaardoel, daar horen geen rekeningen bij
+  const bestaand = D.potjes.filter(p => !p.doel && !p.eind).sort((a, b) => spaart(a) - spaart(b) || a.naam.localeCompare(b.naam, 'nl'));
+  let laatste = 0; // het scherm waar 'Vorige' in het overzicht naar teruggaat
+  let nieuweRek = null; // hier gemaakt, ook te kiezen bij de volgende rekeningen
+  let rek = (D.rekeningen.slice().sort((a, c) => opRekening(c).length - opRekening(a).length)[0] || {}).id || NIEUWE, dag = eersteDag(rek);
+  const hierGemaakt = tot => ps.slice(0, tot).map(p => keuzes.get(p.id)).filter(k => k && k.wat === 'nieuw');
+  const knopRij = (v, n, sub, aan) => `<button type="button" class="rij" data-k="${v}"><span class="n">${n}<small>${sub}</small></span><span class="pijl">${aan ? '✓' : '›'}</span></button>`;
+  const onder = (terug, rest) => `<div class="tss" style="margin-top:6px"><button type="button" class="knopt" id="z-terug" ${terug ? '' : 'hidden'}>‹ ${terug}</button><span></span><button type="button" class="knopt" id="z-rest" ${rest ? '' : 'hidden'}>De rest later</button></div>`;
+  const scherm = (html, verder) => {
+    const f = toon(html, async () => {});
+    f.onsubmit = e => { e.preventDefault(); try { verder(f); } catch (err) { f.querySelector('.fout').textContent = err.message; } };
+    blad.scrollTop = 0; blad.focus();
+    return f;
+  };
+  const hoofd = (i, vraag) => `${kop('Kosten zonder potje')}${ps.length > 1 ? `<div class="stap" aria-hidden="true">${ps.map((_, j) => `<i class="${j <= i ? 'aan' : ''}"></i>`).join('')}</div>` : ''}
+  <div class="lab">Rekening ${i + 1} van ${ps.length}</div><div class="tss" style="font-size:20px;font-weight:700;margin:2px 0"><span>${esc(ps[i].naam)}</span><span class="bed">${euro(R.perMaand(ps[i]), 2)} p/m</span></div>
+  <p class="uitleg">${termijn(ps[i])}</p><div class="gkop"><span>${vraag}</span></div>`;
+  const kiesEn = (i, k) => { keuzes.set(ps[i].id, k); i + 1 < ps.length ? stap(i + 1) : overzicht(); };
+
+  function stap(i) {
+    laatste = i;
+    const p = ps[i], k = keuzes.get(p.id) || {}, potten = bestaand.length + hierGemaakt(i).length;
+    const f = scherm(`${hoofd(i, 'Wat wil je hiermee?')}<div class="kaart">${knopRij('nieuw', 'Nieuw potje', `Zet ${euro(inlegVoor([p]))} per maand opzij`, k.wat === 'nieuw')}
+    ${potten ? knopRij('pot', 'Bestaand potje', 'Doe het erbij in een potje dat je al hebt', k.wat === 'pot') : ''}
+    ${knopRij('zo', 'Betaal ik zo', 'Geen potje, Poen vraagt het niet meer', k.wat === 'zo')}${knopRij('later', 'Later', 'Poen vraagt het een volgende keer weer', k.wat === 'later')}</div>${onder(i ? 'Vorige' : '', i + 1 < ps.length)}`, () => {});
+    f.querySelectorAll('[data-k]').forEach(b => { const v = b.dataset.k; b.onclick = () => (v === 'nieuw' ? nieuwPotje(i) : v === 'pot' ? kiesPotje(i) : kiesEn(i, { wat: v })); });
+    f.querySelector('#z-terug').onclick = () => stap(i - 1);
+    f.querySelector('#z-rest').onclick = () => { ps.slice(i).forEach(x => keuzes.set(x.id, { wat: 'later' })); overzicht(); };
+  }
+  function kiesPotje(i) {
+    const k = keuzes.get(ps[i].id) || {};
+    const f = scherm(`${hoofd(i, 'In welk potje?')}<div class="kaart">${hierGemaakt(i).map(x => knopRij(x.id, esc(x.naam), 'net gemaakt', k.pot === x.id)).join('')}
+    ${bestaand.map(x => knopRij(x.id, esc(x.naam), R.gekoppeld(x) ? `nu ${exact(x.inleg)} per maand` : 'nog geen spaarrekening gekozen', k.pot === x.id)).join('')}</div>${onder('Andere keuze')}`, () => {});
+    f.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => kiesEn(i, { wat: 'pot', pot: b.dataset.k }); });
+    f.querySelector('#z-terug').onclick = () => stap(i);
+  }
+  function nieuwPotje(i) {
+    const oud = keuzes.get(ps[i].id), k = oud && oud.wat === 'nieuw' ? oud : { naam: ps[i].naam, rek, dag };
+    const f = scherm(`${hoofd(i, 'Nieuw potje')}<div class="f"><label for="z-wat">Waar is het potje voor?</label><input class="in" id="z-wat" name="wat" ${GEENVUL} maxlength="80" value="${esc(k.naam)}"></div>
+    <div class="f"><label for="z-rek">Op welke spaarrekening komt het geld?</label><select class="in" id="z-rek" name="rek">${opties([...D.rekeningen, ...(nieuweRek ? [nieuweRek] : [])].map(r => [r.id, r.naam]).concat(nieuweRek ? [] : [[NIEUWE, 'Nieuwe spaarrekening…']]), k.rek)}</select></div>
+    <div class="f" id="z-nieuwvak"><label for="z-nieuw">Nieuwe spaarrekening</label><input class="in" id="z-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
+    <div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, d) => [d + 1, `dag ${d + 1}`]), [31, 'laatste dag']], k.dag)}</select></div>
+    <div class="fout" role="alert"></div><button class="knop">${i + 1 < ps.length ? 'Volgende' : 'Naar het overzicht'}</button>${onder('Andere keuze')}`, () => {
+      const naam = f.wat.value.trim(), nieuw = f.nieuw.value.trim();
+      if (!naam) throw new Error('Vul in waar het potje voor is.');
+      if (f.rek.value === NIEUWE && !nieuw) throw new Error('Vul in hoe de spaarrekening heet.');
+      if (f.rek.value === NIEUWE) nieuweRek = { id: nieuwId(), naam: nieuw };
+      rek = f.rek.value === NIEUWE ? nieuweRek.id : f.rek.value; dag = Number(f.dag.value);
+      kiesEn(i, { wat: 'nieuw', id: k.id || nieuwId(), naam, rek, dag });
     });
-  };
-  const bij = e => {
-    if (e && e.target === f.rek) f.dag.value = eersteDag(f.rek.value);
-    const n = potten(), aan = met('pot').length, tekort = n.reduce((t, p) => t + R.tekort(p, D.posten, D.vandaag), 0);
-    $('#z-pot').hidden = !aan;
-    $('#z-hoevak').hidden = aan < 2;
-    $('#z-watvak').hidden = aan < 2 || f.hoe.value !== 'een';
-    $('#z-nieuwvak').hidden = f.rek.value !== NIEUWE;
-    f.querySelector('.fout').textContent = '';
-    $('#z-uit').textContent = !aan ? (met('zo').length ? 'Wat je zo betaalt, telt niet meer mee in deze melding. Bij de post zelf kun je dat weer uitzetten.' : '')
-      : `Zet in de app van je bank ${n.length > 1 ? 'voor elk potje ' : ''}een automatische overboeking klaar op ${dagNaam(Number(f.dag.value))}: ${n.length > 1 ? `${n.slice(0, 6).map(p => `${p.naam} ${exact(p.inleg)}`).join(', ')}${n.length > 6 ? ' enzovoort' : ''}` : `elke maand ${exact(n[0].inleg)}`}.`
-        + (tekort ? ` Om op tijd genoeg te hebben, is nu eenmalig ${euro(tekort)} extra nodig. Dat kun je daarna bij het potje invullen.` : '');
-  };
-  f.oninput = bij;
-  bij();
+    const bij = e => { f.querySelector('.fout').textContent = ''; $('#z-nieuwvak').hidden = f.rek.value !== NIEUWE; if (e && e.target === f.rek) f.dag.value = eersteDag(f.rek.value); };
+    f.oninput = bij; bij();
+    f.querySelector('#z-terug').onclick = () => stap(i);
+  }
+  // Alle keuzes bij elkaar: per potje de rekeningen die erin komen en de nieuwe inleg
+  function plan() {
+    const uit = { zo: [], later: [], potten: [] }, per = new Map(), gemaakt = new Map(hierGemaakt(ps.length).map(k => [k.id, k]));
+    for (const p of ps) {
+      const k = keuzes.get(p.id) || {}, id = k.wat === 'nieuw' ? k.id : k.pot;
+      if (k.wat === 'zo') uit.zo.push(p);
+      else if (gemaakt.has(id) || bestaand.some(x => x.id === id)) per.set(id, [...(per.get(id) || []), p]);
+      else uit.later.push(p); // ook als het gekozen potje na 'Vorige' toch niet is gemaakt
+    }
+    for (const [id, erbij] of per) {
+      const k = gemaakt.get(id), oud = bestaand.find(x => x.id === id), ids = erbij.map(p => p.id), pot = k
+        ? { naam: k.naam, posten: ids, saldo: 0, saldoOp: D.vandaag, inleg: inlegVoor(erbij), maandelijks: 0, dag: k.dag, vanaf: { op: D.vandaag, bedrag: 0 }, rekening: k.rek }
+        : { ...oud, posten: [...oud.posten, ...ids], ...(R.gekoppeld(oud) ? { inleg: oud.inleg + inlegVoor(erbij) } : {}) };
+      if (R.gekoppeld(pot)) pot.betaald = R.metBetaald(pot, D.vandaag);
+      uit.potten.push({ id, oud, pot, erbij });
+    }
+    return uit;
+  }
+  function overzicht() {
+    const { zo, later, potten } = plan(), bank = potten.filter(x => R.gekoppeld(x.pot)), los = potten.filter(x => !R.gekoppeld(x.pot));
+    if (!zo.length && !potten.length) { blad.close(); return; }
+    const tekort = bank.reduce((t, x) => t + R.tekort(x.pot, D.posten, D.vandaag), 0), namen = xs => xs.map(x => esc(x.naam)).join(', ');
+    const f = toon(`${kop('Klopt dit zo?')}
+    ${bank.length ? `<p class="uitleg">Zet deze overboekingen klaar in de app van je bank. Elk potje heeft een eigen overboeking.</p><div class="kaart">${bank.map(({ pot, oud, erbij }) => `<div class="rij"><span class="n">${esc(pot.naam)}<small>${oud ? `verhogen, was ${exact(oud.inleg)}` : 'nieuw'}, elke maand op ${dagNaam(pot.dag)}</small>${oud || erbij.length > 1 || erbij[0].naam !== pot.naam ? `<small>${oud ? 'erbij' : 'voor'}: ${namen(erbij)}</small>` : ''}</span><span class="bed">${exact(pot.inleg)}</span></div>`).join('')}</div>` : ''}
+    ${tekort ? `<p class="uitleg">Om op tijd genoeg te hebben, is nu eenmalig ${euro(tekort)} extra nodig. Bij het potje zie je daarna hoeveel.</p>` : ''}
+    ${los.length || zo.length || later.length ? `<div class="kaart">${los.map(x => `<div class="rij"><span class="n">In potje ${esc(x.pot.naam)}<small>${namen(x.erbij)}</small></span></div>`).join('')}${[['Betaal ik zo', zo], ['Later', later]].filter(([, xs]) => xs.length).map(([n, xs]) => `<div class="rij"><span class="n">${n}<small>${namen(xs)}</small></span></div>`).join('')}</div>` : ''}
+    <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${onder('Vorige')}`, async () => {
+      const zet = zo.map(p => ({ soort: 'posten', id: p.id, versie: p.versie, item: { ...inhoud(p), zelf: true } })), rekeningen = new Map();
+      if (nieuweRek && bank.some(x => x.pot.rekening === nieuweRek.id)) zet.push({ soort: 'rekeningen', id: nieuweRek.id, versie: null, item: { naam: nieuweRek.naam, standen: [{ op: D.vandaag, bedrag: 0 }] } });
+      for (const { id, oud, pot } of potten) {
+        if (!oud) zet.push({ soort: 'potjes', id, versie: null, item: pot });
+        else if (!R.gekoppeld(oud)) zet.push(potZet(oud, { posten: pot.posten }));
+        else {
+          const [potje_, rekening] = zetSaldo(oud, R.potStand(oud, D.vandaag), 0, { posten: pot.posten, inleg: pot.inleg, betaald: pot.betaald });
+          zet.push(potje_);
+          if (rekening) rekeningen.set(rekening.id, rekening); // twee potjes op dezelfde rekening: één keer opslaan
+        }
+      }
+      await samen([...zet, ...rekeningen.values()]);
+      bank.forEach(x => openRek.add(x.pot.rekening));
+    });
+    blad.scrollTop = 0; blad.focus();
+    f.querySelector('#z-terug').onclick = () => stap(laatste);
+  }
+  stap(0);
 }
 
 const potje = id => D.potjes.find(p => p.id === id);
