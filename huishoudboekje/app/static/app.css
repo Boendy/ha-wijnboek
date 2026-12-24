@@ -41,6 +41,7 @@ a.rij{color:inherit;text-decoration:none}.rij:first-child{border-top:0}.rij .n{f
 .rij .streep{width:84px;flex:none}.cat .bed{width:72px}
 .let{display:flex;gap:10px;align-items:center;width:100%;border:1px solid var(--let-rand);background:var(--let-vlak);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
 .let>span:first-child{flex:1}
+.maanden{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.maanden button{text-align:center;min-height:46px;border:1px solid var(--rand);border-radius:10px;background:var(--vlak);font-size:15px}.maanden [aria-pressed=true]{background:var(--knop);color:#fff;font-weight:600}
 .gkop{display:flex;justify-content:space-between;color:var(--zacht);font-size:14px;margin:18px 4px 6px}
 .contract{display:block;width:100%;padding:14px 16px;margin-bottom:10px;background:var(--verloop) top/100% 3px no-repeat,var(--vlak);border-radius:14px;border:1px solid var(--rand);box-shadow:var(--schaduw)}
 .contract.aandacht{border-color:var(--let-rand);background:var(--verloop) top/100% 3px no-repeat,var(--let-vlak)}.contract.aandacht .streep i{background:var(--let)}
