@@ -40,7 +40,9 @@ a.rij{color:inherit;text-decoration:none}.rij:first-child{border-top:0}.rij .n{f
 .streep{height:4px;border-radius:2px;background:var(--vlak2);overflow:hidden}.streep i{display:block;height:4px;border-radius:2px;background:var(--accent)}
 .rij .streep{width:84px;flex:none}.cat .bed{width:72px}
 .let{display:flex;gap:10px;align-items:center;width:100%;border:1px solid var(--let-rand);background:var(--let-vlak);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
-.let>span:first-child{flex:1}
+.let>span:first-child,.let .tel+span{flex:1}
+.let.beter{--let-rand:var(--accent);--let-vlak:color-mix(in srgb,var(--accent) 10%,var(--vlak))}.let.beter .pijl{color:var(--link)}
+.let>.tel:first-child{flex:none;display:grid;place-items:center;min-width:32px;height:32px;padding:0 8px;border-radius:16px;background:var(--knop);color:#fff;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .maanden{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.maanden button{text-align:center;min-height:46px;border:1px solid var(--rand);border-radius:10px;background:var(--vlak);font-size:15px}.maanden [aria-pressed=true]{background:var(--knop);color:#fff;font-weight:600}
 .gkop{display:flex;justify-content:space-between;color:var(--zacht);font-size:14px;margin:18px 4px 6px}
 .contract{display:block;width:100%;padding:14px 16px;margin-bottom:10px;background:var(--verloop) top/100% 3px no-repeat,var(--vlak);border-radius:14px;border:1px solid var(--rand);box-shadow:var(--schaduw)}
