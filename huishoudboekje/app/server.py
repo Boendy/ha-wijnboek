@@ -857,7 +857,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class AppsHandler(Handler):
     """Eigen poort voor apps.boendy.com. Kent alleen deze bestanden, dus nooit de api."""
-    BESTANDEN = {"start.css", "source-sans-3.woff2", "boendy-apps.png", "icon-512.png", "kurk.png"}
+    BESTANDEN = {"start.css", "source-sans-3.woff2", "boendy-apps.png", "icon-512.png", "kurk.png", "bcs.png"}
 
     def route(self, method):
         naam = urlparse(self.path).path.lstrip("/")
