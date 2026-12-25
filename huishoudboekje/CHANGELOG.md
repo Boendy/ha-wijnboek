@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.21.1
+
+- De knop "Verbeteren" staat nu direct onder de contractmeldingen en valt meer op: blauw, met het aantal in een rondje.
+
 ## 0.21.0
 
 - Op het overzicht staat één knop "Verbeteren". Daar staat alles bij elkaar wat nog beter kan. De losse meldingen bij Vermogen, Contracten en de potjes zijn weg.

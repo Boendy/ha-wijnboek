@@ -160,7 +160,7 @@ function overzicht() {
   }).join('')}</div>
   ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
-  ${jaarKaart()}${vermogenKaart()}${verbeterKaart()}
+  ${verbeterKaart()}${jaarKaart()}${vermogenKaart()}
   ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
   <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
 }
@@ -265,7 +265,7 @@ function verbeteringen() {
 }
 function verbeterKaart() {
   const n = verbeteringen().reduce((t, x) => t + x.n, 0);
-  return n ? `<div class="kaart"><button class="rij" data-a="tab" data-v="verbeter"><span class="n">Verbeteren<small>Doe er af en toe een</small></span><span class="bed">${n}</span><span class="pijl">›</span></button></div>` : '';
+  return n ? `<button class="let beter" data-a="tab" data-v="verbeter"><span class="tel">${n}</span><span><b>Verbeteren</b><span class="kl">${n === 1 ? 'Nog 1 ding' : `Nog ${n} dingen`} om je boekje beter te laten kloppen</span></span><span class="pijl">›</span></button>` : '';
 }
 function verbeterScherm() {
   const xs = verbeteringen();
