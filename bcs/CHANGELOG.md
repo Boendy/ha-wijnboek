@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.2
+
+- "Nog in te vullen" staat alleen nog bij Vragen, niet meer op het overzicht.
+
 ## 0.2.1
 
 - Vragen over klanten kunnen nu ook in de Vragen-tab staan, bovenaan. Daar zie je ook wat er nog ingevuld moet worden.
