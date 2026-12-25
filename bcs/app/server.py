@@ -314,6 +314,13 @@ def schoon_idee(b):
     return {"tekst": _tekst(b.get("tekst"), 2000, "Schrijf eerst je idee op."), "klaar": b.get("klaar") is True}
 
 
+def schone_vraag(b):
+    keuzes = b.get("keuzes") or []
+    if not isinstance(keuzes, list) or len(keuzes) > 6:
+        raise ValueError("De antwoorden kloppen niet.")
+    return {"vraag": _tekst(b.get("vraag"), 300, "Schrijf eerst de vraag op."), "keuzes": [_tekst(k, 100, "Een antwoord is leeg.") for k in keuzes]}
+
+
 def schoon_werk(b):
     """Vaste uren bij een andere baan: staat in de planning, telt niet mee in de inkomsten."""
     return {"titel": _tekst(b.get("titel"), 40, "Vul in waar je werkt."), "tekst": _tekst(b.get("tekst"), 80),
@@ -321,7 +328,8 @@ def schoon_werk(b):
 
 
 SCHOON = {"straten": schone_straat, "klanten": schone_klant, "beurten": schone_beurt, "velden": schoon_veld,
-          "antwoorden": schoon_antwoord, "ideeen": schoon_idee, "werk": schoon_werk}
+          "antwoorden": schoon_antwoord, "ideeen": schoon_idee, "werk": schoon_werk,
+          "vragen": schone_vraag}
 
 
 # ---------------------------------------------------------------- Telegram
