@@ -13,7 +13,7 @@ function teken() {
   const knop = (t, naam) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${naam}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('klanten', 'Klanten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('financieel', 'Financieel')}${knop('vragen', 'Vragen')}</div>`;
 }
-function naar(tab) { S.tab = tab; teken(); scrollTo(0, 0); }
+function naar(tab) { $('#toast').className = ''; S.tab = tab; teken(); scrollTo(0, 0); }
 
 ACTIE.tab = naar;
 ACTIE.sluit = () => blad.close();
@@ -21,7 +21,7 @@ ACTIE.prive = () => { Prive.zet(!Prive.aan()); teken(); };
 ACTIE.nieuw = () => {
   if (!D.klanten.length) { klantBlad(); return; }
   toon(`${kop('Toevoegen')}<div class="kaart"><button type="button" class="rij" data-a="nieuweklant"><span class="n">Nieuwe klant<small>Komt vanzelf terug in de ronde</small></span><span class="pijl">›</span></button>
-    <button type="button" class="rij" data-a="afspraak"><span class="n">Losse afspraak<small>Eén keer, voor een klant die er al in staat</small></span><span class="pijl">›</span></button>
+    <button type="button" class="rij" data-a="afspraak"><span class="n">Extra beurt<small>Eén keer, voor een klant die er al in staat</small></span><span class="pijl">›</span></button>
     <button type="button" class="rij" data-a="werk"><span class="n">Ander werk<small>Vaste uren bij een andere baan</small></span><span class="pijl">›</span></button></div>`);
 };
 document.addEventListener('click', e => {

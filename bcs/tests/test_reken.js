@@ -101,3 +101,9 @@ test('bestand inlezen: straten koppelen, dubbele overslaan, eerste beurt', () =>
   assert.throws(() => R.leesBestand(leeg, '{}', id, V), /geen bestand/);
   assert.throws(() => lees(leeg, [x({ straat: 'X' })]), /Straat X/);
 });
+test('pauze: melding vanaf twee weken ervoor, tot er een afspraak is', () => {
+  const p = k({ status: 'hold', pauzeTot: '2027-01-20' }), bijna = (x, d) => R.pauzeBijna([x], d).length;
+  assert.deepEqual([bijna(p, '2027-01-05'), bijna(p, '2027-01-06'), bijna(p, '2027-02-01'), bijna({ ...p, pauzeOk: true }, '2027-01-10'), bijna({ ...p, pauzeTot: null }, '2027-01-10')], [0, 1, 1, 0, 0]);
+  assert.deepEqual(R.naPauze(p, '2027-01-20'), { ronde: 14, op: '2027-02-09' });
+  assert.deepEqual(R.naPauze(k({ ritme: 8, start: 13 }), '2027-01-20'), { ronde: 15, op: '2027-03-09' });
+});

@@ -13,7 +13,7 @@ const VRAGEN = [
   ['Klanten', [
     ['vraag-nieuweklant', 'Wat vul je meteen in bij een nieuwe klant?', 'alles', [['kort', 'Alleen adres, tarief en dag. De rest later'], ['alles', 'Alles in één keer']]],
     ['vraag-stopt', 'Een klant stopt. Wat wil je dan bewaren?', 'bewaar', [['bewaar', 'Alles, in een lijst met gestopte klanten'], ['weg', 'Niets, de klant mag helemaal weg']]],
-    ['vraag-hold', 'Een klant staat even on hold. Hoe start die weer?', 'datum', [['datum', 'Vanzelf, op een datum die ik kies'], ['zelf', 'Ik zet hem zelf weer aan'], ['herinner', 'De app vraagt het na een tijdje']]],
+    ['vraag-hold', 'Een klant staat even op pauze. Hoe start die weer?', 'datum', [['datum', 'Vanzelf, op een datum die ik kies'], ['zelf', 'Ik zet hem zelf weer aan'], ['herinner', 'De app vraagt het na een tijdje']]],
     ['vraag-leeg', 'Je houdt nu ook leegstaande woningen bij, en waar je een kaartje bracht. Moet dat in de app?', '', [['ja', 'Ja, dat gebruik ik'], ['nee', 'Nee, niet meer nodig'], ['later', 'Later misschien']]],
     ['vraag-contact', 'Wil je een telefoonnummer bij een klant, zodat je meteen kunt bellen of appen?', '', [['ja', 'Ja'], ['nee', 'Nee, dat staat al in mijn telefoon']]],
   ]],

@@ -36,7 +36,7 @@ function vooruit() {
   <div class="lab mid">Verwacht in deze 4 weken</div><div class="groot mid">${euro(t.verwacht)}</div>
   <p class="lab mid" style="margin-bottom:14px">${t.gedaan.length ? `${euro(t.verdiend)} al verdiend, ${euro(R.som(t.straks))} nog gepland` : 'als je geen extra afspraken maakt'}</p>
   ${bs.some(b => b.status === 'gepland' && b.bedrag === null) ? '<p class="lab mid open_" style="margin-bottom:14px">Er ontbreken nog tarieven, dus het wordt meer.</p>' : ''}<div class="kaart">${weken.map(([w, van, g]) => `<button class="rij" data-a="naarweek" data-v="${r}-${w}"><span class="n">Week ${w}<small>${kort(van)} t/m ${kort(R.plus(van, 6))} · ${aantal(g.gedaan.length + g.straks.length, 'klant', 'klanten')}</small></span><span class="streep"><i style="width:${g.verwacht / hoogst * 100}%"></i></span><span class="bed" style="min-width:64px">${euro(g.verwacht)}</span><span class="pijl">›</span></button>`).join('')}</div>
-  <p class="uitleg">Klanten van 1x per 8 of 12 weken tellen alleen mee in de ronde waarin ze aan de beurt zijn. Wie on hold staat telt niet mee.</p>`;
+  <p class="uitleg">Klanten van 1x per 8 of 12 weken tellen alleen mee in de ronde waarin ze aan de beurt zijn. Wie op pauze staat telt niet mee.</p>`;
 }
 SCHERM.financieel = () => `${finTabs()}${openKaart()}${gemistKaart()}${S.kant === 'maand' ? perMaand() : vooruit()}`;
 ACTIE.kant = v => { S.kant = v; teken(); };
