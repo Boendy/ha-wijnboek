@@ -130,7 +130,7 @@ class Test(unittest.TestCase):
         self.assertEqual(samen(zet("klanten", "dubbel1", klant(tarief=1), 7))[0], 409)
 
     def test_invoer(self):
-        for fout in ({"tarief": -1}, {"tarief": 7.5}, {"tarief": None}, {"ritme": 5}, {"tijd": "25:00"}, {"huisnr": " "}, {"betaal": "goud"}, {"status": "x"}, {"extra": {"a b": 1}}):
+        for fout in ({"tarief": -1}, {"tarief": 7.5}, {"ritme": 5}, {"tijd": "25:00"}, {"huisnr": " "}, {"betaal": "goud"}, {"status": "x"}, {"extra": {"a b": 1}}):
             self.assertEqual(samen(zet("klanten", "fout01", klant(**fout)))[0], 400, fout)
         samen(zet("klanten", "goed01", klant()))
         for fout in ({"bedrag": None}, {"op": "2026-13-01"}, {"status": "half"}):
@@ -156,6 +156,8 @@ class Test(unittest.TestCase):
 
     def test_vragen_en_seintje(self):
         self.assertEqual(samen(zet("antwoorden", "vraag-leeg", {"keuze": "", "tekst": ""}))[0], 400)
+        self.assertEqual(samen(zet("werk", "werk001", {"titel": "Baan", "week": 5, "dag": 1}))[0], 400)
+        self.assertEqual(samen(zet("werk", "werk001", {"titel": "Baan", "tekst": "8 uur", "week": 1, "dag": 1}))[0], 200)
         samen(zet("antwoorden", "vraag-contant", {"keuze": "ja", "tekst": "geheime tekst"}))
         self.assertEqual(call("meld", "POST", {})[0], 200)
         self.assertIn("beantwoord: 1,", NepHA.berichten[-1]["message"])

@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.2.0
+
+- Klanten inlezen uit een bestand (bij Meer), met eerst een overzicht van wat erin staat. Wie er al in staat blijft zoals hij is.
+- Bovenaan het overzicht staat wat er nog ingevuld moet worden: vragen, tarieven, betaalwijzen, straten en lege weken. Je loopt ze één voor één langs.
+- De app gokt niets meer: een onbekend tarief, betaalwijze of prijs met binnen erbij blijft open tot je het invult.
+- Ander werk in de planning, met de uren erbij. Telt niet mee in de inkomsten.
+- Nieuwe knop "Niet thuis" bij een beurt.
+- Klanten van 1x per 8 of 12 weken zie je ook grijs staan in de ronde vóór hun eerste beurt.
+
 ## 0.1.0
 
 Eerste versie.

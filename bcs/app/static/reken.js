@@ -13,7 +13,8 @@
     return { ronde, week: Math.floor(rest / 7) + 1, dag: rest % 7 + 1 };
   }
   const beurtId = (klant, ronde) => `${klant.id}-r${ronde}`;
-  const prijs = (k, binnen = k.binnen === 'altijd') => binnen && k.binnenTarief !== null ? k.binnenTarief : k.tarief;
+  // null: nog niet bekend. De app gokt nooit een bedrag.
+  const prijs = (k, binnen = k.binnen === 'altijd') => binnen ? k.binnenTarief : k.tarief;
   const aanDeBeurt = (k, ronde) => ronde >= k.start && (ronde - k.start) % (k.ritme / 4) === 0;
   const loopt = (k, op) => k.status === 'actief' || (k.status === 'hold' && !!k.pauzeTot && op >= k.pauzeTot);
 
@@ -37,8 +38,19 @@
   const klantVolgorde = (a, b) => (a.tijd || '99').localeCompare(b.tijd || '99') || a.plek - b.plek || a.straat.localeCompare(b.straat) || nummer(a) - nummer(b);
   const volgorde = (a, b) => a.op.localeCompare(b.op) || klantVolgorde(a.k, b.k);
   // Klanten van eens per 8 of 12 weken die deze ronde niet hoeven, met de datum waarop ze wel komen
-  const rust = (D, ronde, week) => D.klanten.filter(k => k.week === week && k.ritme > 4 && ronde > k.start && !aanDeBeurt(k, ronde) && loopt(k, datumVan(ronde, week, k.dag)))
+  const rust = (D, ronde, week) => D.klanten.filter(k => k.week === week && k.ritme > 4 && ronde > k.start - k.ritme / 4 && !aanDeBeurt(k, ronde) && loopt(k, datumVan(ronde, week, k.dag)))
     .map(k => { let r = ronde; while (!aanDeBeurt(k, r)) r++; return { k, op: datumVan(ronde, week, k.dag), weer: datumVan(r, week, k.dag) }; }).sort(volgorde);
+
+  // Wat er nog ontbreekt of nagekeken moet worden, per soort
+  function todo(D) {
+    const mee = D.klanten.filter(k => k.status !== 'gestopt').sort((a, b) => a.week - b.week || a.dag - b.dag || klantVolgorde(a, b)), nu = mee.filter(k => k.status === 'actief');
+    const echt = mee.some(k => !k.voorbeeld);
+    return {
+      vraag: mee.filter(k => k.vraag), tarief: nu.filter(k => k.tarief === null && k.binnen !== 'altijd'), binnen: nu.filter(k => k.binnen !== 'nooit' && k.binnenTarief === null),
+      betaal: nu.filter(k => !k.betaal), straat: D.straten.filter(s => mee.some(k => k.straat === s.id) && (s.vraag || !s.straat || !s.plaats)),
+      week: echt ? [1, 2, 3, 4].filter(w => !mee.some(k => k.week === w) && !D.antwoorden.some(a => a.id === `geen-week-${w}`)) : [],
+    };
+  }
 
   const som = xs => xs.reduce((t, x) => t + x.bedrag, 0);
   // Gemist: gepland op een dag die voorbij is en nooit afgevinkt. Telt niet als inkomsten.
@@ -79,6 +91,24 @@
     if (!/^\d{1,5}([.,]\d{1,2})?$/.test(s)) return null;
     return Math.round(Number(s.replace(',', '.')) * 100);
   }
-  const Reken = { ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
+  // Bestand met klanten omzetten naar wat de app bewaart. Wie er al in staat (zelfde straat, huisnummer en etage) slaat hij over,
+  // zodat je week voor week kunt inlezen. Wat niet in het bestand staat blijft open; 'vraag' is iets om na te kijken.
+  function leesBestand(D, tekst, nieuwId, vandaag) {
+    let b;
+    try { b = JSON.parse(tekst); } catch { b = null; }
+    if (!b || b.bcs !== 1 || !Array.isArray(b.straten) || !Array.isArray(b.klanten)) throw new Error('Dit is geen bestand met klanten voor BCS.');
+    const straten = [], klanten = [], al = [], id = new Map(D.straten.map(s => [s.afk, s.id]));
+    const sleutel = k => [k.straat, k.huisnr, k.etage || ''].join('|').toLowerCase(), bekend = new Set(D.klanten.filter(k => k.status !== 'gestopt').map(sleutel));
+    for (const s of b.straten) if (!id.has(s.afk)) { id.set(s.afk, nieuwId()); straten.push({ id: id.get(s.afk), afk: s.afk, straat: s.straat || '', plaats: s.plaats || '', vraag: s.vraag || '' }); }
+    b.klanten.forEach((x, i) => {
+      if (!id.has(x.straat)) throw new Error(`Straat ${x.straat} staat niet in het bestand.`);
+      const k = { etage: '', tarief: null, notitie: '', vraag: '', binnen: 'nooit', binnenTarief: null, betaal: '', ritme: 4, tijd: '', status: 'actief', pauzeTot: null, reden: '', extra: {}, ...x, straat: id.get(x.straat), id: nieuwId(), plek: (i + 1) * 10 };
+      k.start = x.eerste ? plaats(x.eerste).ronde : eersteRonde(k.week, k.dag, vandaag);
+      if (bekend.has(sleutel(k))) al.push(k); else { bekend.add(sleutel(k)); klanten.push(k); }
+    });
+    const werk = (b.werk || []).filter(w => !(D.werk || []).some(o => o.week === w.week && o.dag === w.dag && o.titel === w.titel)).map(w => ({ tekst: '', ...w, id: nieuwId() }));
+    return { straten: straten.filter(s => klanten.some(k => k.straat === s.id)), klanten, al, werk };
+  }
+  const Reken = { leesBestand, todo, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
   if (typeof module !== 'undefined') module.exports = Reken; else wortel.Reken = Reken;
 })(typeof window === 'undefined' ? null : window);

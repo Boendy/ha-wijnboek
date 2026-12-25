@@ -102,3 +102,5 @@ textarea.in{height:auto;padding:12px 14px;margin-bottom:12px;resize:vertical}
 .label{display:inline-block;font-size:13px;border:1px solid var(--rand);border-radius:6px;padding:1px 7px;color:var(--zacht);margin-left:6px;font-weight:400}
 .keus{display:flex;gap:12px;align-items:center;min-height:54px;padding:8px 0;border-top:1px solid var(--lijn);cursor:pointer}.keus:first-child{border-top:0}.keus .n{flex:1}.keus small{display:block;color:var(--zacht);font-size:14px}.keus input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--zacht);background:var(--veld);cursor:pointer}.keus input:checked{border:7px solid var(--knop)}
 @media (max-width:360px){.dagkop b{font-size:17px}}
+.bestand{display:grid;place-items:center;position:relative;cursor:pointer}.bestand input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.todo{border-color:var(--accent);margin-bottom:18px}.todo h2{font-size:18px;color:var(--kopkleur);padding:8px 0 4px}.telt{flex:none;display:grid;place-items:center;min-width:42px;height:32px;padding:0 8px;border-radius:16px;background:var(--knop);color:#fff;font-size:15px;font-weight:700}
