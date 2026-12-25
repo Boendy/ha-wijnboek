@@ -1,4 +1,4 @@
-// Wat er nog ingevuld moet worden: bovenaan het overzicht, en per onderdeel één vraag per scherm.
+// Wat er nog ingevuld moet worden: bovenaan bij Vragen, en per onderdeel één vraag per scherm.
 'use strict';
 const TODO = {
   vraag: ['Vragen over klanten', 'Vraag'], tarief: ['Tarief ontbreekt', 'Tarief'], binnen: ['Prijs met binnen erbij ontbreekt', 'Prijs met binnen'],
