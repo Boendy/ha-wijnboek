@@ -14,7 +14,7 @@ const onthoud = bs => { beurtenNu.push(...bs); return bs; };
 
 function onderBeurt(b) {
   const k = b.k, r = [];
-  if (b.status === 'vervallen') return 'Overgeslagen';
+  if (b.status === 'vervallen') return b.notitie ? esc(b.notitie) : 'Overgeslagen';
   if (k.etage) r.push(`etage ${esc(k.etage)}`);
   if (b.binnen) r.push('ook binnen'); else if (k.binnen === 'soms') r.push('soms binnen');
   if (k.ritme > 4) r.push(RITME[k.ritme]);
@@ -81,15 +81,19 @@ function beurtBlad(b) {
   const naarKlant = `<button type="button" class="knopt" data-a="klant" data-v="${k.id}">Klant bekijken ›</button>`;
   if (b.status === 'vervallen') {
     const f = toon(`${kop('Overgeslagen', 'Sluit')}${titel}${FOUT}<button class="knop">Toch plannen</button>${naarKlant}`, () =>
-      bewaar(beurtZet(b, b.ronde !== null && b.op === R.datumVan(b.ronde, k.week, k.dag) ? null : R.kaal(b, { status: 'gepland' }))));
+      bewaar(beurtZet(b, b.ronde !== null && b.op === R.datumVan(b.ronde, k.week, k.dag) ? null : R.kaal(b, { status: 'gepland', notitie: '' }))));
     return f;
   }
   if (b.status === 'gepland') {
     const f = toon(`${kop('Beurt', 'Sluit')}${titel}${k.notitie ? `<p class="uitleg">${esc(k.notitie)}</p>` : ''}${FOUT}<button class="knop">Gedaan</button>
       <div class="acties"><button type="button" class="knop stil" id="b-plaats">Verplaatsen</button><button type="button" class="knop stil" id="b-over">Overslaan</button>
+      <button type="button" class="knop stil" id="b-weg" style="grid-column:span 2">Niet thuis</button>
       <button type="button" class="knop stil" id="b-eerder">Eerder in de route</button><button type="button" class="knop stil" id="b-later">Later in de route</button></div>${naarKlant}`, () => bewaar(vink(b)));
     f.querySelector('#b-plaats').onclick = () => verplaatsBlad(b);
-    f.querySelector('#b-over').onclick = () => { blad.close(); doe(() => metTerug(`${adres(k)} is overgeslagen.`, beurtZet(b, b.ronde === null ? null : R.kaal(b, { status: 'vervallen', bedrag: null })))); };
+    const over = (tekst, nieuw) => { blad.close(); doe(() => metTerug(`${adres(k)} ${tekst}.`, beurtZet(b, nieuw))); };
+    const vervalt = notitie => R.kaal(b, { status: 'vervallen', bedrag: null, notitie });
+    f.querySelector('#b-over').onclick = () => over('is overgeslagen', b.ronde === null ? null : vervalt(b.notitie));
+    f.querySelector('#b-weg').onclick = () => over('was niet thuis', vervalt('Niet thuis'));
     f.querySelector('#b-eerder').onclick = () => schuif(b, -1);
     f.querySelector('#b-later').onclick = () => schuif(b, 1);
     return f;

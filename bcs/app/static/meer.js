@@ -6,7 +6,7 @@ SCHERM.meer = () => {
   return `<div class="kop"><h1>Meer</h1></div>
   <div class="gkop"><span>Eigen kolommen bij een klant</span></div><div class="kaart">${D.velden.map(v => `<button class="rij" data-a="veld" data-v="${v.id}"><span class="n">${esc(v.titel)}<small>${TYPE[v.type]}</small></span><span class="pijl">›</span></button>`).join('')}<button class="rij knopt" data-a="veld">+ Kolom toevoegen</button></div>
   <div class="gkop"><span>Straten</span></div><div class="kaart">${D.straten.map(s => `<button class="rij" data-a="straat" data-v="${s.id}"><span class="n">${esc(s.afk)}<small>${esc([s.straat, s.plaats].filter(Boolean).join(', ') || 'Nog niet ingevuld')}</small></span><span class="lab">${aantal(D.klanten.filter(k => k.straat === s.id).length, 'klant', 'klanten')}</span><span class="pijl">›</span></button>`).join('')}<button class="rij knopt" data-a="straat">+ Straat toevoegen</button></div>
-  <div class="gkop"><span>App</span></div><div class="kaart"><button class="rij" data-a="geschiedenis"><span class="n">Wijzigingen terugdraaien</span><span class="pijl">›</span></button>
+  <div class="gkop"><span>App</span></div><div class="kaart"><button class="rij" data-a="inlezen"><span class="n">Klanten inlezen uit een bestand</span><span class="pijl">›</span></button><button class="rij" data-a="geschiedenis"><span class="n">Wijzigingen terugdraaien</span><span class="pijl">›</span></button>
   <button class="rij" data-a="thema"><span class="n">Donkere weergave</span><span class="lab">${Thema.nu() === 'dark' ? 'Aan' : 'Uit'}</span></button>
   ${vb ? '<button class="rij" data-a="wisvoorbeeld"><span class="n" style="color:var(--fout)">Voorbeeldklanten weghalen</span></button>' : ''}
   ${location.pathname.startsWith('/app/') ? '<a class="rij" href="/cdn-cgi/access/logout"><span class="n">Uitloggen</span></a>' : ''}</div>
@@ -32,6 +32,28 @@ ACTIE.straat = id => {
   });
   if (s && !gebruikt) f.querySelector('#s-weg').onclick = () => { blad.close(); doe(() => metTerug(`${s.afk} is verwijderd.`, zet('straten', s.id, null))); };
 };
+
+// ---------------------------------------------------------------- klanten inlezen
+ACTIE.inlezen = () => {
+  const f = toon(`${kop('Klanten inlezen')}<p class="uitleg">Kies het bestand. Je ziet eerst wat erin staat; er verandert nog niets.</p>
+    <label class="knop bestand"><span>Bestand kiezen</span><input type="file" accept=".json,application/json"></label>${FOUT}`);
+  f.querySelector('input').onchange = async e => {
+    try { inleesBlad(R.leesBestand({ ...D, straten: D.straten.filter(s => !s.voorbeeld), klanten: D.klanten.filter(k => !k.voorbeeld) }, await e.target.files[0].text(), nieuwId, D.vandaag)); } catch (err) { f.querySelector('.fout').textContent = err.message; }
+    e.target.value = '';
+  };
+};
+function inleesBlad({ straten, klanten, al }) {
+  const afk = new Map([...D.straten, ...straten].map(s => [s.id, s.afk])), voorbeeld_ = D.klanten.some(k => k.voorbeeld);
+  const rij = k => `<div class="rij"><span class="n"><span class="adres">${esc(afk.get(k.straat))} ${esc(k.huisnr)}</span><small>${DAGEN[k.dag - 1]}${k.tijd ? ` ${k.tijd}` : ''} · ${RITME[k.ritme]} · ${BETAAL[k.betaal]}${k.vraag ? `<br><span class="open_">${esc(k.vraag)}</span>` : ''}</small></span><span class="bed">${euro(k.tarief)}</span></div>`;
+  const deel_ = (t, xs) => xs.length ? `<div class="gkop"><span>${t}</span><span>${xs.length}</span></div><div class="kaart">${xs.map(rij).join('')}</div>` : '';
+  toon(`${kop('Klanten inlezen')}<p class="uitleg">${aantal(klanten.length, 'nieuwe klant', 'nieuwe klanten')}.${al.length ? ` ${aantal(al.length, 'klant staat', 'klanten staan')} er al in en ${al.length === 1 ? 'blijft' : 'blijven'} zoals ${al.length === 1 ? 'die is' : 'ze zijn'}.` : ''}${voorbeeld_ ? ' De voorbeeldklanten gaan weg.' : ''}</p>
+    ${FOUT}<button class="knop" ${klanten.length ? '' : 'disabled'}>Inlezen</button>${deel_('Nakijken', klanten.filter(k => k.vraag))}${deel_('Klopt volgens de notities', klanten.filter(k => !k.vraag))}`, async () => {
+    if (voorbeeld_) { await api('voorbeeld', 'DELETE'); await laad(); }
+    await bewaar(...straten.map(s => zet('straten', s.id, s)), ...klanten.map(k => zet('klanten', k.id, k)));
+    S.tab = 'klanten';
+    toast(`${aantal(klanten.length, 'klant', 'klanten')} ingelezen.`);
+  });
+}
 
 // ---------------------------------------------------------------- geschiedenis
 let logboek = [];

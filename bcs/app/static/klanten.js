@@ -38,7 +38,7 @@ SCHERM.klant = () => {
   return `<button class="knopt" data-a="tab" data-v="${S.terug}">‹ Terug</button><div class="kop"><div><h1>${esc(adres(k))}</h1><span class="lab">Klantnummer ${k.nr}</span></div><button class="knopt" data-a="wijzig" data-v="${k.id}">Wijzig</button></div>
   ${k.status === 'actief' ? '' : `<div class="let"><span><b>${statusTekst(k)}</b></span><button class="knopt" data-a="hervat" data-v="${k.id}">Weer actief</button></div>`}
   <div class="getallen"><div><b class="aantal">${bs.length}</b><span>${bs.length === 1 ? 'beurt' : 'beurten'}</span></div><div><b>${euro(R.som(bs))}</b><span>totaal</span></div><div><b>${euro(open)}</b><span>nog te betalen</span></div></div>
-  <div class="kaart">${rij('Adres', esc(adresVol(k)))}${rij('Etage', esc(k.etage))}${rij('Tarief', euro(k.tarief))}${rij('Binnen', k.binnen === 'nooit' ? 'Nee' : `${k.binnen === 'altijd' ? 'Altijd' : 'Soms'}${k.binnenTarief === null ? '' : `, dan ${euro(k.binnenTarief)}`}`)}
+  <div class="kaart">${rij('Adres', esc(adresVol(k)))}${rij('Etage', esc(k.etage))}${rij('Tarief', euro(k.tarief))}${rij('Binnen', k.binnen === 'nooit' ? 'Nee' : `${k.binnen === 'altijd' ? 'Altijd' : 'Soms'}, dan ${euro(R.prijs(k, true))}`)}
   ${rij('Betaalt met', BETAAL[k.betaal])}${rij('Planning', `Week ${k.week}, ${DAGEN[k.dag - 1].toLowerCase()}${k.tijd ? ` rond ${k.tijd}` : ''}<br>${RITME[k.ritme]}`)}${v ? `<button class="rij" data-a="beurt" data-v="${v.id}"><span class="n lab">Volgende beurt</span><span>${metDag(v.op)}</span><span class="pijl">›</span></button>` : ''}
   ${rij('Opmerking', esc(k.notitie))}${D.velden.map(x => k.extra[x.id] === undefined ? '' : rij(esc(x.titel), veldTekst(x, k.extra[x.id]))).join('')}</div>
   ${k.status === 'gestopt' ? '' : `<div class="acties"><button class="knop stil" data-a="afspraak" data-v="${k.id}">Losse afspraak</button><button class="knop stil" data-a="pauze" data-v="${k.id}">On hold of stop</button></div>`}
@@ -60,7 +60,7 @@ function klantBlad(k) {
     ${invoer('tarief', 'Tarief', veldEuro(n.tarief), 'inputmode="decimal" placeholder="Bijvoorbeeld 7 of 12,50"')}
     ${seg('betaal', 'Betaalt met', [['contant', 'Contant'], ['tikkie', 'Tikkie'], ['bank', 'Bank']], n.betaal)}
     ${seg('binnen', 'Ook binnen zemen', [['nooit', 'Nee'], ['soms', 'Soms'], ['altijd', 'Altijd']], n.binnen)}
-    <div id="k-binnen">${invoer('binnenTarief', 'Tarief met binnen erbij', veldEuro(n.binnenTarief), 'inputmode="decimal" placeholder="Leeg is hetzelfde tarief"')}</div>
+    <div id="k-binnen">${invoer('binnenTarief', 'Tarief met binnen erbij', veldEuro(n.binnenTarief), 'inputmode="decimal" placeholder="Leeg is dubbel tarief"')}</div>
     ${seg('ritme', 'Hoe vaak', [[4, '4 weken'], [8, '8 weken'], [12, '12 weken']], n.ritme)}
     ${seg('week', 'Week in de ronde', [1, 2, 3, 4].map(w => [w, w]), n.week)}
     <div class="twee">${keuzelijst('dag', 'Dag', DAGEN.map((d, i) => [i + 1, d]), n.dag)}${invoer('tijd', 'Tijd (mag leeg)', n.tijd, 'type="time"')}</div>

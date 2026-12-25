@@ -20,7 +20,7 @@ const VRAGEN = [
   ['Geld', [
     ['vraag-contant', 'Je vinkt een klant af die contant betaalt. Is die dan meteen betaald?', 'ja', [['ja', 'Ja, meteen betaald'], ['nee', 'Nee, dat vink ik apart af']]],
     ['vraag-tikkie', 'Iemand betaalt een Tikkie niet. Wat moet de app doen?', 'lijst', [['lijst', 'Alleen laten zien wie nog moet betalen'], ['week', 'Een seintje na een week'], ['tweeweken', 'Een seintje na twee weken']]],
-    ['vraag-binnen', 'Binnen zemen kost bij sommige klanten meer. Hoe wil je dat invullen?', 'klant', [['klant', 'Een vast bedrag per klant'], ['keer', 'Elke keer zelf het bedrag invullen']]],
+    ['vraag-binnen', 'Binnen zemen telt nu als dubbel tarief, tenzij je bij een klant iets anders invult. Is dat handig?', 'klant', [['klant', 'Een vast bedrag per klant'], ['keer', 'Elke keer zelf het bedrag invullen']]],
   ]],
   ['Verbeteringen', [
     ['idee-ochtend', 'Elke ochtend een berichtje met wie er vandaag aan de beurt is', '', 'janee'],

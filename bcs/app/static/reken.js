@@ -13,7 +13,8 @@
     return { ronde, week: Math.floor(rest / 7) + 1, dag: rest % 7 + 1 };
   }
   const beurtId = (klant, ronde) => `${klant.id}-r${ronde}`;
-  const prijs = (k, binnen = k.binnen === 'altijd') => binnen && k.binnenTarief !== null ? k.binnenTarief : k.tarief;
+  // Binnen kost meestal nog eens hetzelfde als buiten; een ander bedrag kan per klant ingevuld zijn
+  const prijs = (k, binnen = k.binnen === 'altijd') => !binnen ? k.tarief : k.binnenTarief === null ? k.tarief * 2 : k.binnenTarief;
   const aanDeBeurt = (k, ronde) => ronde >= k.start && (ronde - k.start) % (k.ritme / 4) === 0;
   const loopt = (k, op) => k.status === 'actief' || (k.status === 'hold' && !!k.pauzeTot && op >= k.pauzeTot);
 
@@ -37,7 +38,7 @@
   const klantVolgorde = (a, b) => (a.tijd || '99').localeCompare(b.tijd || '99') || a.plek - b.plek || a.straat.localeCompare(b.straat) || nummer(a) - nummer(b);
   const volgorde = (a, b) => a.op.localeCompare(b.op) || klantVolgorde(a.k, b.k);
   // Klanten van eens per 8 of 12 weken die deze ronde niet hoeven, met de datum waarop ze wel komen
-  const rust = (D, ronde, week) => D.klanten.filter(k => k.week === week && k.ritme > 4 && ronde > k.start && !aanDeBeurt(k, ronde) && loopt(k, datumVan(ronde, week, k.dag)))
+  const rust = (D, ronde, week) => D.klanten.filter(k => k.week === week && k.ritme > 4 && ronde > k.start - k.ritme / 4 && !aanDeBeurt(k, ronde) && loopt(k, datumVan(ronde, week, k.dag)))
     .map(k => { let r = ronde; while (!aanDeBeurt(k, r)) r++; return { k, op: datumVan(ronde, week, k.dag), weer: datumVan(r, week, k.dag) }; }).sort(volgorde);
 
   const som = xs => xs.reduce((t, x) => t + x.bedrag, 0);
@@ -79,6 +80,25 @@
     if (!/^\d{1,5}([.,]\d{1,2})?$/.test(s)) return null;
     return Math.round(Number(s.replace(',', '.')) * 100);
   }
-  const Reken = { ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
+  // Bestand met klanten omzetten naar wat de app bewaart. Wie er al in staat (zelfde straat, huisnummer en etage) slaat hij over,
+  // zodat je week voor week kunt inlezen. 'vraag' is iets om na te kijken en komt vooraan in de opmerking.
+  function leesBestand(D, tekst, nieuwId, vandaag) {
+    let b;
+    try { b = JSON.parse(tekst); } catch { b = null; }
+    if (!b || b.bcs !== 1 || !Array.isArray(b.straten) || !Array.isArray(b.klanten)) throw new Error('Dit is geen bestand met klanten voor BCS.');
+    const straten = [], klanten = [], al = [], id = new Map(D.straten.map(s => [s.afk, s.id]));
+    const sleutel = k => [k.straat, k.huisnr, k.etage || ''].join('|').toLowerCase(), bekend = new Set(D.klanten.filter(k => k.status !== 'gestopt').map(sleutel));
+    for (const s of b.straten) if (!id.has(s.afk)) { id.set(s.afk, nieuwId()); straten.push({ id: id.get(s.afk), afk: s.afk, straat: s.straat || '', plaats: s.plaats || '' }); }
+    b.klanten.forEach((x, i) => {
+      if (!id.has(x.straat)) throw new Error(`Straat ${x.straat} staat niet in het bestand.`);
+      const k = { etage: '', binnen: 'nooit', binnenTarief: null, betaal: '', ritme: 4, tijd: '', status: 'actief', pauzeTot: null, reden: '', extra: {}, ...x, straat: id.get(x.straat), id: nieuwId(), plek: (i + 1) * 10 };
+      k.start = x.eerste ? plaats(x.eerste).ronde : eersteRonde(k.week, k.dag, vandaag);
+      k.notitie = [x.vraag && `Nakijken: ${x.vraag}`, x.notitie].filter(Boolean).join(' ');
+      k.vraag = x.vraag || '';
+      if (bekend.has(sleutel(k))) al.push(k); else { bekend.add(sleutel(k)); klanten.push(k); }
+    });
+    return { straten: straten.filter(s => klanten.some(k => k.straat === s.id)), klanten, al };
+  }
+  const Reken = { leesBestand, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
   if (typeof module !== 'undefined') module.exports = Reken; else wortel.Reken = Reken;
 })(typeof window === 'undefined' ? null : window);
