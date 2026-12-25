@@ -62,7 +62,7 @@ function logTekst(l) {
   const x = l.erna || l.ervoor || {}, k = l.soort === 'beurten' && klant(x.klant);
   if (l.soort === 'klanten') return `Klant ${straat(x.straat).afk} ${x.huisnr}`;
   if (l.soort === 'beurten') return `Beurt ${k ? adres(k) : ''} op ${x.op ? kort(x.op) : ''}${x.status === 'gedaan' ? ', gedaan' : x.status === 'vervallen' ? ', overgeslagen' : ''}`;
-  return { straten: `Straat ${x.afk}`, velden: `Kolom ${x.titel}`, antwoorden: 'Antwoord op een vraag', ideeen: 'Idee', werk: `Ander werk ${x.titel}` }[l.soort];
+  return { straten: `Straat ${x.afk}`, velden: `Kolom ${x.titel}`, antwoorden: 'Antwoord op een vraag', ideeen: 'Idee', werk: `Ander werk ${x.titel}`, vragen: 'Vraag' }[l.soort];
 }
 SCHERM.geschiedenis = () => `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Wijzigingen</h1></div><p class="uitleg">De laatste 200. Terug zet dit onderdeel zoals het vóór die wijziging was.</p>
   ${logboek.length ? `<div class="kaart">${logboek.map(l => `<div class="rij"><span class="n">${esc(logTekst(l))}<small>${esc(l.actie)}, ${new Date(l.t * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}, ${esc(l.wie)}</small></span><button class="knopt" data-a="terugzetten" data-v="${l.id}">Terug</button></div>`).join('')}</div>` : '<p class="leeg">Er is nog niets gewijzigd.</p>'}`;

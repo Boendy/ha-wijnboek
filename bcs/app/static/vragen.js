@@ -32,37 +32,40 @@ const VRAGEN = [
   ]],
 ];
 const JANEE = [['ja', 'Ja, graag'], ['later', 'Later misschien'], ['nee', 'Nee, niet nodig']];
-const ALLEVRAGEN = VRAGEN.flatMap(([groep, vs]) => vs.map(([id, vraag, nu, keuzes]) => ({ id, groep, vraag, nu, keuzes: keuzes === 'janee' ? JANEE : keuzes })));
+const VASTEVRAGEN = VRAGEN.flatMap(([groep, vs]) => vs.map(([id, vraag, nu, keuzes]) => ({ id, groep, vraag, nu, keuzes: keuzes === 'janee' ? JANEE : keuzes })));
+// Vragen die niet in de code staan maar in de gegevens, omdat ze over echte klanten kunnen gaan. Ze komen bovenaan.
+const EIGEN = 'Over je klanten';
+const alleVragen = () => [...D.vragen.map(v => ({ id: v.id, groep: EIGEN, vraag: esc(v.vraag), nu: '', keuzes: v.keuzes.map((t, n) => [`k${n}`, esc(t)]) })), ...VASTEVRAGEN];
 const antwoord = id => D.antwoorden.find(a => a.id === id);
-const beantwoord = () => ALLEVRAGEN.filter(v => antwoord(v.id)).length;
-const antwoordTekst = v => { const a = antwoord(v.id), k = a && v.keuzes.find(x => x[0] === a.keuze); return a ? [k && k[1], a.tekst && `“${a.tekst}”`].filter(Boolean).map(esc).join('. ') : ''; };
+const beantwoord = () => alleVragen().filter(v => antwoord(v.id)).length;
+const antwoordTekst = v => { const a = antwoord(v.id), k = a && v.keuzes.find(x => x[0] === a.keuze); return a ? [k && k[1], a.tekst && `“${esc(a.tekst)}”`].filter(Boolean).join('. ') : ''; };
 
 SCHERM.vragen = () => {
-  const n = beantwoord(), ideeen = [...D.ideeen].sort((a, b) => a.klaar - b.klaar);
-  return `<div class="kop"><h1>Vragen</h1></div><p class="uitleg">Zo wordt de app zoals jij werkt. Kies bij elke vraag wat het best past. Je kunt altijd terugkomen en iets anders kiezen.</p>
-  <div class="tss lab"><span>${n} van ${ALLEVRAGEN.length} beantwoord</span></div><div class="voort" aria-hidden="true"><i style="width:${n / ALLEVRAGEN.length * 100}%"></i></div>
-  ${n < ALLEVRAGEN.length ? `<button class="knop" data-a="vraag" data-v="${ALLEVRAGEN.find(v => !antwoord(v.id)).id}">${n ? 'Verder met de vragen' : 'Begin met de vragen'}</button>` : '<p class="uitleg"><b>Alles is beantwoord. Dank je wel!</b></p>'}
-  ${VRAGEN.map(([g]) => `<div class="gkop"><span>${g}</span></div><div class="kaart">${ALLEVRAGEN.filter(v => v.groep === g).map(v => `<button class="rij" data-a="vraag" data-v="${v.id}"><span class="n">${v.vraag}${antwoord(v.id) ? `<small><b>${antwoordTekst(v)}</b></small>` : ''}</span><span class="pijl">${antwoord(v.id) ? '✓' : '›'}</span></button>`).join('')}</div>`).join('')}
+  const alle = alleVragen(), n = beantwoord(), ideeen = [...D.ideeen].sort((a, b) => a.klaar - b.klaar);
+  return `<div class="kop"><h1>Vragen</h1></div><p class="uitleg">Zo wordt de app zoals jij werkt. Kies bij elke vraag wat het best past. Je kunt altijd terugkomen en iets anders kiezen.</p>${todoKaart()}
+  <div class="tss lab"><span>${n} van ${alle.length} beantwoord</span></div><div class="voort" aria-hidden="true"><i style="width:${n / alle.length * 100}%"></i></div>
+  ${n < alle.length ? `<button class="knop" data-a="vraag" data-v="${alle.find(v => !antwoord(v.id)).id}">${n ? 'Verder met de vragen' : 'Begin met de vragen'}</button>` : '<p class="uitleg"><b>Alles is beantwoord. Dank je wel!</b></p>'}
+  ${[...new Set(alle.map(v => v.groep))].map(g => `<div class="gkop"><span>${g}</span></div><div class="kaart">${alle.filter(v => v.groep === g).map(v => `<button class="rij" data-a="vraag" data-v="${v.id}"><span class="n">${v.vraag}${antwoord(v.id) ? `<small><b>${antwoordTekst(v)}</b></small>` : ''}</span><span class="pijl">${antwoord(v.id) ? '✓' : '›'}</span></button>`).join('')}</div>`).join('')}
   <div class="gkop"><span>Eigen ideeën</span></div>${ideeen.length ? `<div class="kaart">${ideeen.map(i => `<button class="rij" data-a="idee" data-v="${i.id}"><span class="n">${esc(i.tekst)}${i.klaar ? '<small>Klaar</small>' : ''}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   <button class="knop stil" data-a="idee">Idee of verbetering opschrijven</button>
   ${n || D.ideeen.length ? '<button class="knop stil" data-a="meld" style="margin-top:10px">Laat weten dat ik klaar ben</button><p class="uitleg" style="margin-top:8px">Dan gaat er een seintje naar de maker van de app.</p>' : ''}`;
 };
 function vraagBlad(id) {
-  const i = ALLEVRAGEN.findIndex(v => v.id === id), v = ALLEVRAGEN[i], a = antwoord(id) || { keuze: '', tekst: '' };
-  const f = toon(`${kop(v.groep, 'Klaar')}<div class="lab">Vraag ${i + 1} van ${ALLEVRAGEN.length}</div><h1 style="font-size:22px;margin:4px 0 14px">${v.vraag}</h1>
+  const alle = alleVragen(), i = alle.findIndex(v => v.id === id), v = alle[i], a = antwoord(id) || { keuze: '', tekst: '' };
+  const f = toon(`${kop(v.groep, 'Klaar')}<div class="lab">Vraag ${i + 1} van ${alle.length}</div><h1 style="font-size:22px;margin:4px 0 14px">${v.vraag}</h1>
     <div class="kaart" role="radiogroup" aria-label="Antwoord">${v.keuzes.map(([w, t]) => `<label class="keus"><input type="radio" name="keuze" value="${w}" ${a.keuze === w ? 'checked' : ''}><span class="n">${t}${v.nu === w ? '<small>Zo werkt het nu</small>' : ''}</span></label>`).join('')}</div>
     <div class="f"><label for="f-tekst">Toelichting, of een ander antwoord (mag leeg)</label><textarea class="in" id="f-tekst" name="tekst" rows="3" maxlength="2000">${esc(a.tekst)}</textarea></div>
-    ${FOUT}<button class="knop">${i + 1 < ALLEVRAGEN.length ? 'Volgende' : 'Opslaan'}</button>
-    <div class="tss">${i ? '<button type="button" class="knopt" id="v-vorige">‹ Vorige</button>' : '<span></span>'}${i + 1 < ALLEVRAGEN.length ? '<button type="button" class="knopt" id="v-over">Sla over</button>' : ''}</div>`, async () => {
+    ${FOUT}<button class="knop">${i + 1 < alle.length ? 'Volgende' : 'Opslaan'}</button>
+    <div class="tss">${i ? '<button type="button" class="knopt" id="v-vorige">‹ Vorige</button>' : '<span></span>'}${i + 1 < alle.length ? '<button type="button" class="knopt" id="v-over">Sla over</button>' : ''}</div>`, async () => {
     const keuze = f.keuze.value, tekst = f.tekst.value.trim();
     if (!keuze && !tekst) throw new Error('Kies een antwoord of schrijf er iets bij.');
     if (keuze !== a.keuze || tekst !== a.tekst) await bewaar(zet('antwoorden', id, { keuze, tekst }));
-    if (i + 1 >= ALLEVRAGEN.length) return;
-    vraagBlad(ALLEVRAGEN[i + 1].id);
+    if (i + 1 >= alle.length) return;
+    vraagBlad(alle[i + 1].id);
     return 'open';
   });
-  if (i) f.querySelector('#v-vorige').onclick = () => vraagBlad(ALLEVRAGEN[i - 1].id);
-  if (i + 1 < ALLEVRAGEN.length) f.querySelector('#v-over').onclick = () => vraagBlad(ALLEVRAGEN[i + 1].id);
+  if (i) f.querySelector('#v-vorige').onclick = () => vraagBlad(alle[i - 1].id);
+  if (i + 1 < alle.length) f.querySelector('#v-over').onclick = () => vraagBlad(alle[i + 1].id);
 }
 ACTIE.vraag = vraagBlad;
 ACTIE.idee = id => {

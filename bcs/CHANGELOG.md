@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.1
+
+- Vragen over klanten kunnen nu ook in de Vragen-tab staan, bovenaan. Daar zie je ook wat er nog ingevuld moet worden.
+
 ## 0.2.0
 
 - Klanten inlezen uit een bestand (bij Meer), met eerst een overzicht van wat erin staat. Wie er al in staat blijft zoals hij is.
