@@ -11,12 +11,20 @@ function todoKaart() {
   const wie = s => t[s].slice(0, 3).map(x => esc(todoLabel(s, x))).join(', ') + (t[s].length > 3 ? ` en nog ${t[s].length - 3}` : '');
   return `<section class="kaart todo"><h2>Nog in te vullen</h2>${rijen.map(s => `<button class="rij" data-a="todo" data-v="${s}"><span class="telt">${t[s].length}</span><span class="n">${TODO[s][0]}<small>${wie(s)}</small></span><span class="pijl">›</span></button>`).join('')}</section>`;
 }
+const todoOpen = () => Object.values(R.todo(D)).reduce((n, xs) => n + xs.length, 0);
+ACTIE.todoverder = () => { const t = R.todo(D); todoBlad(Object.keys(TODO).find(s => t[s].length), 0); };
 ACTIE.todo = soort => todoBlad(soort, 0);
 
 // Opent het volgende punt en geeft 'open' terug, of niets als er geen meer is. 'over' is hoeveel er zijn overgeslagen.
 function todoBlad(soort, over) {
   const xs = R.todo(D)[soort], x = xs[over];
-  if (x === undefined) { if (!xs.length) toast('Dit onderdeel is helemaal ingevuld.'); if (blad.open) blad.close(); return; }
+  if (x === undefined) { // klaar met dit onderdeel: meteen door met het volgende
+    const verder = !xs.length && Object.keys(TODO).find(s => R.todo(D)[s].length);
+    if (verder) return todoBlad(verder, 0);
+    if (!xs.length) toast('Alles is ingevuld.');
+    if (blad.open) blad.close();
+    return;
+  }
   const isKlant = !['straat', 'week'].includes(soort), nog = xs.length - over;
   const bij = isKlant ? `<p class="uitleg">${esc(adresVol(x))}<br>Week ${x.week}, ${DAGEN[x.dag - 1].toLowerCase()} · ${RITME[x.ritme]} · ${euro(R.prijs(x))}${x.notitie ? `<br>${esc(x.notitie)}` : ''}</p>` : '';
   const begin = `${kop(TODO[soort][1], 'Klaar')}<div class="lab">${nog === 1 ? 'Dit is de laatste' : `Nog ${nog}`}</div><h1 style="margin:4px 0 6px">${esc(todoLabel(soort, x))}</h1>${bij}`;
@@ -55,9 +63,9 @@ function todoBlad(soort, over) {
 // Afvinken kan pas als het bedrag bekend is
 function bedragBlad(b) {
   const k = b.k, veld = b.binnen ? 'binnenTarief' : 'tarief';
-  const f = toon(`${kop('Bedrag invullen')}<h1>${esc(adres(k))}</h1><p class="uitleg">Het ${b.binnen ? 'tarief met binnen erbij' : 'tarief'} is nog niet bekend. Vul het in, dan staat de beurt op gedaan.</p>${invoer('bedrag', 'Bedrag', '', 'inputmode="decimal"')}${schakelaar('vast', 'Voortaan dit bedrag', true)}${FOUT}<button class="knop">Gedaan</button>`, () => {
+  const f = toon(`${kop('Bedrag invullen')}<h1>${esc(adres(k))}</h1><p class="uitleg">Het ${b.binnen ? 'tarief met binnen erbij' : 'tarief'} ${b.binnen && k.binnen === 'soms' ? 'verschilt per keer' : 'is nog niet bekend'}. Vul het in, dan staat de beurt op gedaan.</p>${invoer('bedrag', 'Bedrag', b.binnen ? veldEuro(k.binnenTarief) : '', 'inputmode="decimal"')}${b.binnen && k.binnen === 'soms' ? '' : schakelaar('vast', 'Voortaan dit bedrag', true)}${FOUT}<button class="knop">Gedaan</button>`, () => {
     const bedrag = leesBedrag(f.bedrag.value);
-    return bewaar(...(f.vast.checked ? [zet('klanten', k.id, { ...k, [veld]: bedrag })] : []), vink({ ...b, bedrag }));
+    return metTerug(`${adres(k)} is gedaan.`, ...(f.vast && f.vast.checked ? [zet('klanten', k.id, { ...k, [veld]: bedrag })] : []), vink({ ...b, bedrag }));
   });
   return 'open';
 }

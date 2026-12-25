@@ -1,6 +1,6 @@
 // Start: kop, menu en wat er gebeurt bij een tik.
 'use strict';
-const ONDER = { klant: 'klanten', open: 'financieel', gemist: 'financieel', rapport: 'financieel', geschiedenis: 'meer' };
+const ONDER = { klant: 'klanten', open: 'financieel', gemist: 'financieel', rapport: 'financieel', jaar: 'financieel', adressen: 'klanten', geschiedenis: 'meer' };
 function teken() {
   const actief = ONDER[S.tab] || S.tab, n = D ? D.klanten.filter(k => k.status === 'actief').length : 0;
   $('#top').innerHTML = `<div><img src="${document.querySelector('link[rel=icon]').getAttribute('href')}" alt=""><span class="n"><b>BCS</b><small>${D ? aantal(n, 'actieve klant', 'actieve klanten') : ''}</small></span>
@@ -22,6 +22,8 @@ ACTIE.nieuw = () => {
   if (!D.klanten.length) { klantBlad(); return; }
   toon(`${kop('Toevoegen')}<div class="kaart"><button type="button" class="rij" data-a="nieuweklant"><span class="n">Nieuwe klant<small>Komt vanzelf terug in de ronde</small></span><span class="pijl">›</span></button>
     <button type="button" class="rij" data-a="afspraak"><span class="n">Extra beurt<small>Eén keer, voor een klant die er al in staat</small></span><span class="pijl">›</span></button>
+    <button type="button" class="rij" data-a="vakantie"><span class="n">Vakantie<small>Beurten vervallen of schuiven door</small></span><span class="pijl">›</span></button>
+    <button type="button" class="rij" data-a="adres"><span class="n">Leeg of kaartje<small>Een adres dat nog geen klant is</small></span><span class="pijl">›</span></button>
     <button type="button" class="rij" data-a="werk"><span class="n">Ander werk<small>Vaste uren bij een andere baan</small></span><span class="pijl">›</span></button></div>`);
 };
 document.addEventListener('click', e => {

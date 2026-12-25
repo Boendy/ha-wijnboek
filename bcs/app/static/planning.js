@@ -87,14 +87,14 @@ ACTIE.beurt = id => { const b = zoekBeurt(id); if (b) beurtBlad(b); };
 
 function beurtBlad(b) {
   const k = b.k, titel = `<h1>${esc(adres(k))}</h1><p class="uitleg">${esc(adresVol(k))}<br>${dagVan(b.op)} ${lang(b.op)}, ${euro(b.bedrag)}</p>`;
-  const naarKlant = `<button type="button" class="knopt" data-a="klant" data-v="${k.id}">Klant bekijken ›</button>`;
+  const naarKlant = priveKnop(k) + `<button type="button" class="knopt" data-a="klant" data-v="${k.id}">Klant bekijken ›</button>`;
   if (b.status === 'vervallen') {
     const f = toon(`${kop('Overgeslagen', 'Sluit')}${titel}${FOUT}<button class="knop">Toch plannen</button>${naarKlant}`, () =>
       bewaar(beurtZet(b, b.ronde !== null && b.op === R.datumVan(b.ronde, k.week, k.dag) ? null : R.kaal(b, { status: 'gepland', notitie: '' }))));
     return f;
   }
   if (b.status === 'gepland') {
-    const f = toon(`${kop('Beurt', 'Sluit')}${titel}${k.notitie ? `<p class="uitleg">${esc(k.notitie)}</p>` : ''}${FOUT}<div class="duim"><button class="knop">Gedaan</button>
+    const f = toon(`${kop('Beurt', 'Sluit')}${titel}${k.notitie ? `<p class="uitleg">${esc(k.notitie)}</p>` : ''}${FOUT}<div class="duim"><button class="knop">Gedaan</button>${k.binnen === 'soms' ? '<button type="button" class="knop stil" id="b-binnen" style="margin-top:10px">Gedaan, ook binnen</button>' : ''}
       <div class="acties"><button type="button" class="knop stil" id="b-weg">Niet thuis</button><button type="button" class="knop stil" id="b-over">Overslaan</button>
       <button type="button" class="knop stil" id="b-plaats" style="grid-column:span 2">Andere dag</button></div></div>
       <div class="acties">      <button type="button" class="knop stil" id="b-eerder">Eerder in de route</button><button type="button" class="knop stil" id="b-later">Later in de route</button></div>${naarKlant}`, () => b.bedrag === null ? bedragBlad(b) : metTerug(`${adres(k)} is gedaan.`, vink(b)));
@@ -102,7 +102,12 @@ function beurtBlad(b) {
     const over = (tekst, nieuw) => { blad.close(); doe(() => metTerug(`${adres(k)} ${tekst}.`, beurtZet(b, nieuw))); };
     const vervalt = notitie => R.kaal(b, { status: 'vervallen', bedrag: null, notitie });
     f.querySelector('#b-over').onclick = () => over('is overgeslagen', b.ronde === null ? null : vervalt(b.notitie));
-    f.querySelector('#b-weg').onclick = () => over('was niet thuis', vervalt('Niet thuis'));
+    if (f.querySelector('#b-binnen')) f.querySelector('#b-binnen').onclick = () => bedragBlad({ ...b, binnen: true, bedrag: null });
+    f.querySelector('#b-weg').onclick = () => {
+      const g = toon(`${kop('Niet thuis')}<div class="duim">${titel}${FOUT}<button type="button" class="knop" id="n-over">Overslaan tot de volgende ronde</button><button type="button" class="knop stil" id="n-inhaal" style="margin-top:10px">Inhalen op een andere dag</button></div>`);
+      g.querySelector('#n-over').onclick = () => over('was niet thuis', vervalt('Niet thuis'));
+      g.querySelector('#n-inhaal').onclick = () => verplaatsBlad(b);
+    };
     f.querySelector('#b-eerder').onclick = () => schuif(b, -1);
     f.querySelector('#b-later').onclick = () => schuif(b, 1);
     return f;
@@ -167,6 +172,18 @@ function afspraakBlad(k) {
   f.wie.onchange = vul;
   vul();
 }
+ACTIE.vakantie = () => {
+  const f = toon(`${kop('Vakantie')}<div class="twee">${invoer('van', 'Van', D.vandaag, `type="date" min="${D.vandaag}"`)}${invoer('tot', 'Tot en met', R.plus(D.vandaag, 6), `type="date" min="${D.vandaag}"`)}</div>
+    ${seg('wat', 'Wat gebeurt er met de beurten', [['vervalt', 'Vervallen'], ['schuift', 'Doorschuiven']], 'vervalt')}<p class="uitleg" id="v-uitleg"></p>${FOUT}<button class="knop">Vakantie invoeren</button>`, () => {
+    const xs = lijst();
+    if (!xs.length) throw new Error('In deze dagen staat niets gepland.');
+    return metTerug(`${aantal(xs.length, 'beurt', 'beurten')} ${f.wat.value === 'schuift' ? 'doorgeschoven' : 'vervallen'}.`, ...xs.map(x => beurtZet(x.b, x.nieuw)));
+  });
+  const lijst = () => f.van.value >= D.vandaag && f.tot.value >= f.van.value && R.verschil(f.van.value, f.tot.value) < 84 ? R.vakantie(D, f.van.value, f.tot.value, f.wat.value === 'schuift') : [];
+  const uitleg = () => { const xs = lijst(); f.querySelector('#v-uitleg').textContent = !xs.length ? 'In deze dagen staat niets gepland.' : f.wat.value === 'schuift' ? `${aantal(xs.length, 'beurt gaat', 'beurten gaan')} ${aantal(R.verschil(xs[0].b.op, xs[0].nieuw.op) / 7, 'week', 'weken')} later. De volgende ronde blijft zoals hij is.` : `${aantal(xs.length, 'beurt vervalt', 'beurten vervallen')}. Daarna gaat alles gewoon door.`; };
+  f.oninput = uitleg;
+  uitleg();
+};
 // Vaste uren bij een andere baan
 ACTIE.werk = id => {
   const w = D.werk.find(x => x.id === id) || { titel: '', tekst: '', week: S.week || 1, dag: 1 };

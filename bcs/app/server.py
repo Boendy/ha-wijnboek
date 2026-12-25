@@ -207,7 +207,7 @@ def wis_voorbeeld():
     with _lock, con:
         weg = {r["id"] for r in con.execute("SELECT id, data FROM items WHERE soort='klanten'") if json.loads(r["data"]).get("voorbeeld")}
         beurten = {r["id"] for r in con.execute("SELECT id, data FROM items WHERE soort='beurten'") if json.loads(r["data"])["klant"] in weg}
-        nodig = {json.loads(r["data"])["straat"] for r in con.execute("SELECT id, data FROM items WHERE soort='klanten'") if r["id"] not in weg}
+        nodig = {json.loads(r["data"])["straat"] for r in con.execute("SELECT id, data FROM items WHERE soort IN ('klanten','adressen')") if r["id"] not in weg}
         straten = {r["id"] for r in con.execute("SELECT id, data FROM items WHERE soort='straten'")
                    if json.loads(r["data"]).get("voorbeeld") and r["id"] not in nodig}
         for soort, ids in (("klanten", weg), ("beurten", beurten), ("straten", straten)):
@@ -284,7 +284,7 @@ def schone_klant(b):
          "status": _keuze(b.get("status"), ("actief", "hold", "gestopt"), "Kies een status."),
          "pauzeTot": _datum(b.get("pauzeTot")) if b.get("status") == "hold" else None,
          "pauzeOk": b.get("pauzeOk") is True and b.get("status") == "hold",
-         "reden": _tekst(b.get("reden"), 200), "notitie": _tekst(b.get("notitie"), 1000), "vraag": _tekst(b.get("vraag"), 300),
+         "reden": _tekst(b.get("reden"), 200), "prive": _tekst(b.get("prive"), 500), "notitie": _tekst(b.get("notitie"), 1000), "vraag": _tekst(b.get("vraag"), 300),
          "extra": {i: v if type(v) in (bool, int) else _tekst(v, 300) for i, v in extra.items() if v not in (None, "")}}
     return k | ({"voorbeeld": True} if b.get("voorbeeld") is True else {})
 
@@ -322,6 +322,12 @@ def schone_vraag(b):
     return {"vraag": _tekst(b.get("vraag"), 300, "Schrijf eerst de vraag op."), "keuzes": [_tekst(k, 100, "Een antwoord is leeg.") for k in keuzes]}
 
 
+def schoon_adres(b):
+    """Een adres zonder klant: leeg, kaartje gebracht of een nieuwe bewoner."""
+    return {"straat": _tekst(b.get("straat"), 60, "Kies een straat."), "huisnr": _tekst(b.get("huisnr"), 12, "Vul een huisnummer in."),
+            "soort": _keuze(b.get("soort"), ("leeg", "kaartje", "nieuw"), "Kies wat er is."), "op": _datum(b.get("op")), "notitie": _tekst(b.get("notitie"), 300)}
+
+
 def schoon_werk(b):
     """Vaste uren bij een andere baan: staat in de planning, telt niet mee in de inkomsten."""
     return {"titel": _tekst(b.get("titel"), 40, "Vul in waar je werkt."), "tekst": _tekst(b.get("tekst"), 80),
@@ -330,7 +336,7 @@ def schoon_werk(b):
 
 SCHOON = {"straten": schone_straat, "klanten": schone_klant, "beurten": schone_beurt, "velden": schoon_veld,
           "antwoorden": schoon_antwoord, "ideeen": schoon_idee, "werk": schoon_werk,
-          "vragen": schone_vraag}
+          "vragen": schone_vraag, "adressen": schoon_adres}
 
 
 # ---------------------------------------------------------------- Telegram

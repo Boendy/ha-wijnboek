@@ -25,7 +25,7 @@ test('wie niet aan de beurt is staat bij rust, met de volgende datum', () => {
 test('on hold en gestopt', () => {
   const van = '2027-01-01', tot = '2027-02-28';
   assert.equal(R.beurten(D([k({ status: 'hold' })]), van, tot).length, 0);
-  assert.deepEqual(ops(R.beurten(D([k({ status: 'hold', pauzeTot: '2027-02-01' })]), van, tot)), ['2027-02-09']);
+  assert.deepEqual(ops(R.beurten(D([k({ status: 'hold', pauzeTot: '2027-02-01', pauzeOk: true })]), van, tot)), ['2027-02-09']);
   const gedaan = { id: 'klant1-r13', klant: 'klant1', ronde: 13, op: '2027-01-12', status: 'gedaan', bedrag: 700, betaald: null };
   const los = { id: 'los001', klant: 'klant1', ronde: null, op: '2027-01-20', status: 'gepland', bedrag: 500 };
   assert.deepEqual(ops(R.beurten(D([k({ status: 'gestopt' })], [gedaan, los]), van, tot)), ['2027-01-12']);
@@ -81,7 +81,7 @@ test('een onbekend bedrag blijft onbekend en telt als nul', () => {
 });
 test('todo: alles wat ontbreekt, zonder gestopte klanten', () => {
   const d = { straten: [{ id: 's', straat: 'Testplein', plaats: '' }], antwoorden: [{ id: 'geen-week-4' }],
-    klanten: [k({ tarief: null, betaal: '' }), k({ id: 'b', binnen: 'soms', vraag: 'Klopt dit?' }), k({ id: 'c', tarief: null, status: 'gestopt', week: 2 })] };
+    klanten: [k({ tarief: null, betaal: '' }), k({ id: 'b', binnen: 'altijd', vraag: 'Klopt dit?' }), k({ id: 'c', tarief: null, status: 'gestopt', week: 2 })] };
   const t = R.todo(d), ids = xs => xs.map(x => x.id || x);
   assert.deepEqual([ids(t.vraag), ids(t.tarief), ids(t.binnen), ids(t.betaal), ids(t.straat), t.week], [['b'], ['klant1'], ['b'], ['klant1'], ['s'], [2, 3]]);
   assert.deepEqual(R.todo({ straten: [], antwoorden: [], klanten: [] }).week, []);
@@ -106,4 +106,14 @@ test('pauze: melding vanaf twee weken ervoor, tot er een afspraak is', () => {
   assert.deepEqual([bijna(p, '2027-01-05'), bijna(p, '2027-01-06'), bijna(p, '2027-02-01'), bijna({ ...p, pauzeOk: true }, '2027-01-10'), bijna({ ...p, pauzeTot: null }, '2027-01-10')], [0, 1, 1, 0, 0]);
   assert.deepEqual(R.naPauze(p, '2027-01-20'), { ronde: 14, op: '2027-02-09' });
   assert.deepEqual(R.naPauze(k({ ritme: 8, start: 13 }), '2027-01-20'), { ronde: 15, op: '2027-03-09' });
+});
+test('na een pauze komt een klant pas terug met een nieuwe afspraak', () => {
+  assert.equal(R.beurten(D([k({ status: 'hold', pauzeTot: '2027-02-01' })]), '2027-01-01', '2027-02-28').length, 0);
+});
+test('vakantie: vervallen of hele weken doorschuiven, gedane beurten blijven', () => {
+  const d = D([k(), k({ id: 'klant2', dag: 4 })], [{ id: 'klant1-r13', klant: 'klant1', ronde: 13, op: '2027-01-12', status: 'gedaan', bedrag: 700 }]);
+  assert.deepEqual(R.vakantie(d, '2027-01-11', '2027-01-17', false).map(x => [x.b.id, x.nieuw.status, x.nieuw.notitie]), [['klant2-r13', 'vervallen', 'Vakantie']]);
+  assert.deepEqual(R.vakantie(d, '2027-01-11', '2027-01-17', true).map(x => x.nieuw.op), ['2027-01-21']);
+  assert.deepEqual(R.vakantie(d, '2027-01-11', '2027-01-20', true).map(x => x.nieuw.op), ['2027-01-28']);
+  assert.equal(R.som(R.jaar(d, '2027')), 700);
 });

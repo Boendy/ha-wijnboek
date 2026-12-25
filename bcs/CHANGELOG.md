@@ -1,5 +1,16 @@
 # Wijzigingen
 
+## 0.4.0
+
+- Ook binnen gedaan? Dan vul je het bedrag per keer in.
+- Niet thuis: kies elke keer tussen overslaan en inhalen.
+- Een klant op pauze komt pas terug als je zelf een nieuwe afspraak maakt.
+- Vakantie invoeren: de beurten vervallen of schuiven door.
+- Jaaroverzicht bij Financieel.
+- Privé-opmerking bij een klant, pas te lezen na een extra tik.
+- Lijst met adressen zonder klant: leeg, kaartje gebracht of nieuwe bewoner.
+- Bij Vragen ga je met één knop alle open punten langs.
+
 ## 0.3.0
 
 - Twee weken voordat een pauze afloopt staat er een melding op het overzicht, om een nieuwe afspraak te maken.
