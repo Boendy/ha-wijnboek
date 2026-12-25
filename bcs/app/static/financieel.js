@@ -38,7 +38,7 @@ function vooruit() {
   ${bs.some(b => b.status === 'gepland' && b.bedrag === null) ? '<p class="lab mid open_" style="margin-bottom:14px">Er ontbreken nog tarieven, dus het wordt meer.</p>' : ''}<div class="kaart">${weken.map(([w, van, g]) => `<button class="rij" data-a="naarweek" data-v="${r}-${w}"><span class="n">Week ${w}<small>${kort(van)} t/m ${kort(R.plus(van, 6))} · ${aantal(g.gedaan.length + g.straks.length, 'klant', 'klanten')}</small></span><span class="streep"><i style="width:${g.verwacht / hoogst * 100}%"></i></span><span class="bed" style="min-width:64px">${euro(g.verwacht)}</span><span class="pijl">›</span></button>`).join('')}</div>
   <p class="uitleg">Klanten van 1x per 8 of 12 weken tellen alleen mee in de ronde waarin ze aan de beurt zijn. Wie op pauze staat telt niet mee.</p>`;
 }
-SCHERM.financieel = () => `${finTabs()}${openKaart()}${gemistKaart()}${S.kant === 'maand' ? perMaand() : vooruit()}`;
+SCHERM.financieel = () => `${finTabs()}${openKaart()}${gemistKaart()}${S.kant === 'maand' ? `${perMaand()}<button class="knop stil" data-a="tab" data-v="jaar" style="margin-top:10px">Jaaroverzicht</button>` : vooruit()}`;
 ACTIE.kant = v => { S.kant = v; teken(); };
 ACTIE.maand = v => { S.maand = R.maandPlus(S.maand, Number(v)); teken(); };
 ACTIE.ronde = v => { S.vooruit += Number(v); teken(); };
@@ -67,10 +67,30 @@ SCHERM.rapport = () => {
   <button class="knop stil" data-a="deel">Rapport delen</button>
   ${dagen.map(d => { const g = bs.filter(b => b.op === d); return `<div class="gkop"><span>${dagVan(d)} ${lang(d)}</span><span>${euro(R.som(g))}</span></div><div class="kaart">${g.map(b => `<button class="rij" data-a="klant" data-v="${b.klant}"><span class="n"><span class="adres">${esc(adres(b.k))}</span><small>${BETAAL[b.betaal]}${b.binnen ? ' · ook binnen' : ''} · ${b.betaald ? 'betaald' : '<span class="open_">nog betalen</span>'}</small></span><span class="bed">${euro(b.bedrag)}</span><span class="pijl">›</span></button>`).join('')}</div>`; }).join('')}`;
 };
-ACTIE.deel = () => doe(async () => {
+ACTIE.deel = () => {
   const bs = rapportBeurten();
-  const tekst = [`BCS, ${maandTekst(S.maand)}`, `${aantal(bs.length, 'beurt', 'beurten')}, samen ${euro(R.som(bs))}`, '', ...bs.map(b => `${datum(b.op)}  ${adres(b.k)}  ${euro(b.bedrag)}  ${BETAAL[b.betaal]}${b.betaald ? '' : ' (nog betalen)'}`)].join('\n');
+  deelTekst( [`BCS, ${maandTekst(S.maand)}`, `${aantal(bs.length, 'beurt', 'beurten')}, samen ${euro(R.som(bs))}`, '', ...bs.map(b => `${datum(b.op)}  ${adres(b.k)}  ${euro(b.bedrag)}  ${BETAAL[b.betaal]}${b.betaald ? '' : ' (nog betalen)'}`)].join('\n'));
+};
+const deelTekst = tekst => doe(async () => {
   if (navigator.share) { try { await navigator.share({ text: tekst }); } catch (e) { if (e.name !== 'AbortError') throw new Error('Delen lukt hier niet.'); } return; }
   try { await navigator.clipboard.writeText(tekst); } catch { throw new Error('Kopiëren lukt hier niet.'); }
   toast('Het rapport is gekopieerd.');
 });
+
+// Jaaroverzicht, voor de belasting: wat er in een kalenderjaar gedaan en betaald is
+const jaarCijfers = () => {
+  const bs = R.jaar(D, S.jaar), deel_ = v => bs.filter(b => b.betaal === v);
+  return { bs, maanden: MND.map((m, i) => [m, bs.filter(b => Number(b.op.slice(5, 7)) === i + 1)]).filter(x => x[1].length), wijze: ['contant', 'tikkie', 'bank', ''].map(v => [v, deel_(v)]).filter(x => x[1].length), open: bs.filter(b => !b.betaald) };
+};
+SCHERM.jaar = () => {
+  S.jaar ||= D.vandaag.slice(0, 4);
+  const c = jaarCijfers(), rij = (n, g) => `<div class="rij"><span class="n">${n}<small>${aantal(g.length, 'beurt', 'beurten')}</small></span><span class="bed">${euro(R.som(g))}</span></div>`;
+  return `${terugFin}${pijlen('jaar', `<h1>${S.jaar}</h1>`, true, S.jaar < D.vandaag.slice(0, 4))}<div class="lab mid">Verdiend in ${S.jaar}</div><div class="groot mid">${euro(R.som(c.bs))}</div><p class="lab mid" style="margin-bottom:14px">${aantal(c.bs.length, 'beurt', 'beurten')}${c.open.length ? `, waarvan ${euro(R.som(c.open))} nog niet betaald` : ''}</p>
+  ${c.bs.length ? `<button class="knop stil" data-a="deeljaar">Jaaroverzicht delen</button><div class="gkop"><span>Per maand</span></div><div class="kaart">${c.maanden.map(([m, g]) => rij(groot(m), g)).join('')}</div><div class="gkop"><span>Per betaalwijze</span></div><div class="kaart">${c.wijze.map(([v, g]) => rij(BETAAL[v], g)).join('')}</div>` : ''}
+  <p class="uitleg">Telt alleen beurten die in BCS zijn afgevinkt, op de dag dat je er was.</p>`;
+};
+ACTIE.jaar = v => { S.jaar = String(Number(S.jaar) + Number(v)); teken(); };
+ACTIE.deeljaar = () => {
+  const c = jaarCijfers(), regel = (n, g) => `${n}: ${euro(R.som(g))} (${aantal(g.length, 'beurt', 'beurten')})`;
+  deelTekst([`BCS, jaaroverzicht ${S.jaar}`, regel('Verdiend', c.bs), `Nog niet betaald: ${euro(R.som(c.open))}`, '', ...c.maanden.map(([m, g]) => regel(groot(m), g)), '', ...c.wijze.map(([v, g]) => regel(BETAAL[v], g))].join('\n'));
+};

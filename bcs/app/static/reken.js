@@ -16,7 +16,7 @@
   // null: nog niet bekend. De app gokt nooit een bedrag.
   const prijs = (k, binnen = k.binnen === 'altijd') => binnen ? k.binnenTarief : k.tarief;
   const aanDeBeurt = (k, ronde) => ronde >= k.start && (ronde - k.start) % (k.ritme / 4) === 0;
-  const loopt = (k, op) => k.status === 'actief' || (k.status === 'hold' && !!k.pauzeTot && op >= k.pauzeTot);
+  const loopt = (k, op) => k.status === 'actief' || (k.status === 'hold' && !!k.pauzeOk && !!k.pauzeTot && op >= k.pauzeTot); // na een pauze pas weer als de nieuwe afspraak gemaakt is;
 
   // Pauzes die binnen twee weken aflopen, of al voorbij zijn, zonder nieuwe afspraak
   const pauzeBijna = (klanten, vandaag) => klanten.filter(k => k.status === 'hold' && k.pauzeTot && !k.pauzeOk && plus(k.pauzeTot, -14) <= vandaag).sort((a, b) => a.pauzeTot.localeCompare(b.pauzeTot));
@@ -55,7 +55,7 @@
     const mee = D.klanten.filter(k => k.status !== 'gestopt').sort((a, b) => a.week - b.week || a.dag - b.dag || klantVolgorde(a, b)), nu = mee.filter(k => k.status === 'actief');
     const echt = mee.some(k => !k.voorbeeld);
     return {
-      vraag: mee.filter(k => k.vraag), tarief: nu.filter(k => k.tarief === null && k.binnen !== 'altijd'), binnen: nu.filter(k => k.binnen !== 'nooit' && k.binnenTarief === null),
+      vraag: mee.filter(k => k.vraag), tarief: nu.filter(k => k.tarief === null && k.binnen !== 'altijd'), binnen: nu.filter(k => k.binnen === 'altijd' && k.binnenTarief === null),
       betaal: nu.filter(k => !k.betaal), straat: D.straten.filter(s => mee.some(k => k.straat === s.id) && (s.vraag || !s.straat || !s.plaats)),
       week: echt ? [1, 2, 3, 4].filter(w => !mee.some(k => k.week === w) && !D.antwoorden.some(a => a.id === `geen-week-${w}`)) : [],
     };
@@ -70,6 +70,7 @@
   }
   const maandEind = m => { const [j, n] = m.split('-').map(Number); return new Date(Date.UTC(j, n, 0)).toISOString().slice(0, 10); };
   const maandPlus = (m, n) => { const [j, k] = m.split('-').map(Number); return new Date(Date.UTC(j, k - 1 + n, 1)).toISOString().slice(0, 7); };
+  const jaar = (D, j) => beurten(D, j + '-01-01', j + '-12-31').filter(b => b.status === 'gedaan');
   const maand = (D, m) => beurten(D, m + '-01', maandEind(m));
   const ronde = (D, r) => beurten(D, datumVan(r, 1), datumVan(r, 4, 7));
   const openstaand = D => D.beurten.filter(b => b.status === 'gedaan' && !b.betaald).map(b => ({ ...b, k: D.klanten.find(k => k.id === b.klant) })).filter(b => b.k).sort((a, b) => a.op.localeCompare(b.op));
@@ -92,6 +93,12 @@
     if (p.ronde === b.ronde) return { klant, beurt: weg };
     if (p.ronde > b.ronde) return { klant: { ...klant, start: p.ronde }, beurt: kaal(b, { status: 'vervallen', bedrag: null }) };
     return { klant: { ...klant, start: Math.max(0, p.ronde + b.k.ritme / 4) }, beurt: weg, los: kaal(b, { ronde: null, op, status: 'gepland', bedrag: null }) };
+  }
+  // Vakantie: alles wat in die dagen gepland staat vervalt, of schuift zoveel hele weken op als de vakantie duurt
+  function vakantie(D, van, tot, schuift) {
+    const dagen = Math.ceil((verschil(van, tot) + 1) / 7) * 7;
+    return beurten(D, van, tot).filter(b => b.status === 'gepland').map(b => ({ b, nieuw: schuift
+      ? kaal(b, { op: plus(b.op, dagen), bedrag: b.vast ? b.vast.bedrag : null }) : kaal(b, { status: 'vervallen', bedrag: null, notitie: 'Vakantie' }) }));
   }
   // Eerste ronde waarin deze week en dag nog moet komen
   function eersteRonde(week, dag, vandaag) { const r = Math.max(0, plaats(vandaag).ronde); return datumVan(r, week, dag) >= vandaag ? r : r + 1; }
@@ -118,6 +125,6 @@
     const werk = (b.werk || []).filter(w => !(D.werk || []).some(o => o.week === w.week && o.dag === w.dag && o.titel === w.titel)).map(w => ({ tekst: '', ...w, id: nieuwId() }));
     return { straten: straten.filter(s => klanten.some(k => k.straat === s.id)), klanten, al, werk };
   }
-  const Reken = { pauzeBijna, naPauze, leesBestand, todo, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
+  const Reken = { vakantie, jaar, pauzeBijna, naPauze, leesBestand, todo, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
   if (typeof module !== 'undefined') module.exports = Reken; else wortel.Reken = Reken;
 })(typeof window === 'undefined' ? null : window);

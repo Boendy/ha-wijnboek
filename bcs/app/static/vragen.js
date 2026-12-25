@@ -5,7 +5,7 @@
 const VRAGEN = [
   ['Afspraken', [
     ['vraag-start', 'Klopt het dat week 1 weer begint op 11 januari 2027?', '', [['ja', 'Ja, dat klopt'], ['nee', 'Nee, zie mijn toelichting']]],
-    ['vraag-nietthuis', 'Een klant kan een keer niet. Wat doe je dan meestal?', 'overslaan', [['overslaan', 'Overslaan tot de volgende ronde'], ['inhalen', 'Inhalen op een andere dag'], ['vragen', 'Dat verschilt, vraag het elke keer']]],
+    ['vraag-nietthuis', 'Een klant kan een keer niet. Wat doe je dan meestal?', 'vragen', [['overslaan', 'Overslaan tot de volgende ronde'], ['inhalen', 'Inhalen op een andere dag'], ['vragen', 'Dat verschilt, vraag het elke keer']]],
     ['vraag-verplaatsen', 'Je verplaatst een klant naar een andere dag. Wat wil je dan?', 'vragen', [['een', 'Altijd alleen voor deze keer'], ['vragen', 'De app vraagt: deze keer of voortaan']]],
     ['vraag-vakantie', 'Je gaat een week op vakantie. Wat gebeurt er met die klanten?', '', [['vervalt', 'De week vervalt, daarna gaat alles gewoon door'], ['schuift', 'Alles schuift een week op'], ['kies', 'Ik kies per klant']]],
     ['vraag-volgorde', 'In welke volgorde wil je de klanten van een dag zien?', 'route', [['route', 'In de volgorde die ik zelf bepaal'], ['nummer', 'Op huisnummer'], ['tijd', 'Alleen op tijd']]],
@@ -13,14 +13,14 @@ const VRAGEN = [
   ['Klanten', [
     ['vraag-nieuweklant', 'Wat vul je meteen in bij een nieuwe klant?', 'alles', [['kort', 'Alleen adres, tarief en dag. De rest later'], ['alles', 'Alles in één keer']]],
     ['vraag-stopt', 'Een klant stopt. Wat wil je dan bewaren?', 'bewaar', [['bewaar', 'Alles, in een lijst met gestopte klanten'], ['weg', 'Niets, de klant mag helemaal weg']]],
-    ['vraag-hold', 'Een klant staat even op pauze. Hoe start die weer?', 'datum', [['datum', 'Vanzelf, op een datum die ik kies'], ['zelf', 'Ik zet hem zelf weer aan'], ['herinner', 'De app vraagt het na een tijdje']]],
+    ['vraag-hold', 'Een klant staat even op pauze. Hoe start die weer?', 'zelf', [['datum', 'Vanzelf, op een datum die ik kies'], ['zelf', 'Ik zet hem zelf weer aan'], ['herinner', 'De app vraagt het na een tijdje']]],
     ['vraag-leeg', 'Je houdt nu ook leegstaande woningen bij, en waar je een kaartje bracht. Moet dat in de app?', '', [['ja', 'Ja, dat gebruik ik'], ['nee', 'Nee, niet meer nodig'], ['later', 'Later misschien']]],
     ['vraag-contact', 'Wil je een telefoonnummer bij een klant, zodat je meteen kunt bellen of appen?', '', [['ja', 'Ja'], ['nee', 'Nee, dat staat al in mijn telefoon']]],
   ]],
   ['Geld', [
     ['vraag-contant', 'Je vinkt een klant af die contant betaalt. Is die dan meteen betaald?', 'ja', [['ja', 'Ja, meteen betaald'], ['nee', 'Nee, dat vink ik apart af']]],
     ['vraag-tikkie', 'Iemand betaalt een Tikkie niet. Wat moet de app doen?', 'lijst', [['lijst', 'Alleen laten zien wie nog moet betalen'], ['week', 'Een seintje na een week'], ['tweeweken', 'Een seintje na twee weken']]],
-    ['vraag-binnen', 'Binnen zemen kost bij sommige klanten meer. Hoe wil je dat invullen?', 'klant', [['klant', 'Een vast bedrag per klant'], ['keer', 'Elke keer zelf het bedrag invullen']]],
+    ['vraag-binnen', 'Binnen zemen kost bij sommige klanten meer. Hoe wil je dat invullen?', 'keer', [['klant', 'Een vast bedrag per klant'], ['keer', 'Elke keer zelf het bedrag invullen']]],
   ]],
   ['Verbeteringen', [
     ['idee-ochtend', 'Elke ochtend een berichtje met wie er vandaag aan de beurt is', '', 'janee'],
@@ -44,7 +44,7 @@ SCHERM.vragen = () => {
   const alle = alleVragen(), n = beantwoord(), ideeen = [...D.ideeen].sort((a, b) => a.klaar - b.klaar);
   return `<div class="kop"><h1>Vragen</h1></div><p class="uitleg">Zo wordt de app zoals jij werkt. Kies bij elke vraag wat het best past. Je kunt altijd terugkomen en iets anders kiezen.</p>${todoKaart()}
   <div class="tss lab"><span>${n} van ${alle.length} beantwoord</span></div><div class="voort" aria-hidden="true"><i style="width:${n / alle.length * 100}%"></i></div>
-  ${n < alle.length ? `<button class="knop" data-a="vraag" data-v="${alle.find(v => !antwoord(v.id)).id}">${n ? 'Verder met de vragen' : 'Begin met de vragen'}</button>` : '<p class="uitleg"><b>Alles is beantwoord. Dank je wel!</b></p>'}
+  ${n < alle.length ? `<button class="knop" data-a="vraag" data-v="${alle.find(v => !antwoord(v.id)).id}">${n ? 'Verder met de vragen' : 'Begin met de vragen'}</button>` : todoOpen() ? `<button class="knop" data-a="todoverder">Verder met de klanten (nog ${todoOpen()})</button>` : '<p class="uitleg"><b>Alles is beantwoord. Dank je wel!</b></p>'}
   ${[...new Set(alle.map(v => v.groep))].map(g => `<div class="gkop"><span>${g}</span></div><div class="kaart">${alle.filter(v => v.groep === g).map(v => `<button class="rij" data-a="vraag" data-v="${v.id}"><span class="n">${v.vraag}${antwoord(v.id) ? `<small><b>${antwoordTekst(v)}</b></small>` : ''}</span><span class="pijl">${antwoord(v.id) ? '✓' : '›'}</span></button>`).join('')}</div>`).join('')}
   <div class="gkop"><span>Eigen ideeën</span></div>${ideeen.length ? `<div class="kaart">${ideeen.map(i => `<button class="rij" data-a="idee" data-v="${i.id}"><span class="n">${esc(i.tekst)}${i.klaar ? '<small>Klaar</small>' : ''}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   <button class="knop stil" data-a="idee">Idee of verbetering opschrijven</button>

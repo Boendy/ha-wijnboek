@@ -156,6 +156,8 @@ class Test(unittest.TestCase):
 
     def test_vragen_en_seintje(self):
         self.assertEqual(samen(zet("antwoorden", "vraag-leeg", {"keuze": "", "tekst": ""}))[0], 400)
+        self.assertEqual(samen(zet("adressen", "adres001", {"straat": "s1", "huisnr": "1", "soort": "x"}))[0], 400)
+        self.assertEqual(samen(zet("adressen", "adres001", {"straat": "s1", "huisnr": "1", "soort": "leeg"}))[0], 200)
         self.assertEqual(samen(zet("vragen", "eigen001", {"vraag": "Klopt dit?", "keuzes": ["Ja", ""]}))[0], 400)
         self.assertEqual(samen(zet("vragen", "eigen001", {"vraag": "Klopt dit?", "keuzes": ["Ja", "Nee"]}))[0], 200)
         self.assertEqual(samen(zet("werk", "werk001", {"titel": "Baan", "week": 5, "dag": 1}))[0], 400)
