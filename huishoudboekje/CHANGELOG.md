@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.21.1
 
 - De knop "Verbeteren" staat nu direct onder de contractmeldingen en valt meer op: blauw, met het aantal in een rondje.
 
