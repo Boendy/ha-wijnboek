@@ -12,3 +12,7 @@ Kleine app die de Huis 3D-dashboardkaart uit een privé-repo naar `/config/www/h
 ## Poen
 
 Huishoudboekje met vaste lasten, contracten en spaarpotjes op één plek, alleen voor wie je toelaat. Zie [huishoudboekje/DOCS.md](huishoudboekje/DOCS.md).
+
+## BCS
+
+Planning, klanten en inkomsten voor een glazenwasser, alleen voor wie je toelaat. Zie [bcs/DOCS.md](bcs/DOCS.md).
