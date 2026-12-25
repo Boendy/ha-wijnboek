@@ -21,7 +21,8 @@ ACTIE.prive = () => { Prive.zet(!Prive.aan()); teken(); };
 ACTIE.nieuw = () => {
   if (!D.klanten.length) { klantBlad(); return; }
   toon(`${kop('Toevoegen')}<div class="kaart"><button type="button" class="rij" data-a="nieuweklant"><span class="n">Nieuwe klant<small>Komt vanzelf terug in de ronde</small></span><span class="pijl">›</span></button>
-    <button type="button" class="rij" data-a="afspraak"><span class="n">Losse afspraak<small>Eén keer, voor een klant die er al in staat</small></span><span class="pijl">›</span></button></div>`);
+    <button type="button" class="rij" data-a="afspraak"><span class="n">Losse afspraak<small>Eén keer, voor een klant die er al in staat</small></span><span class="pijl">›</span></button>
+    <button type="button" class="rij" data-a="werk"><span class="n">Ander werk<small>Vaste uren bij een andere baan</small></span><span class="pijl">›</span></button></div>`);
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');

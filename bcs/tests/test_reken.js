@@ -75,8 +75,16 @@ test('bedragen lezen en maanden', () => {
   assert.equal(R.maandPlus('2026-12', 1), '2027-01');
   assert.equal(R.maandEind('2027-02'), '2027-02-28');
 });
-test('binnen is dubbel tarief, tenzij er een eigen bedrag staat', () => {
-  assert.deepEqual([R.prijs(k(), true), R.prijs(k({ binnenTarief: 1000 }), true), R.prijs(k({ binnen: 'soms' })), R.prijs(k({ binnen: 'altijd' }))], [1400, 1000, 700, 1400]);
+test('een onbekend bedrag blijft onbekend en telt als nul', () => {
+  assert.deepEqual([R.prijs(k(), true), R.prijs(k({ binnenTarief: 1000 }), true), R.prijs(k({ binnen: 'soms' })), R.prijs(k({ tarief: null }))], [null, 1000, 700, null]);
+  assert.equal(R.som(R.beurten(D([k({ tarief: null }), k({ id: 'klant2' })]), '2027-01-12', '2027-01-12')), 700);
+});
+test('todo: alles wat ontbreekt, zonder gestopte klanten', () => {
+  const d = { straten: [{ id: 's', straat: 'Testplein', plaats: '' }], antwoorden: [{ id: 'geen-week-4' }],
+    klanten: [k({ tarief: null, betaal: '' }), k({ id: 'b', binnen: 'soms', vraag: 'Klopt dit?' }), k({ id: 'c', tarief: null, status: 'gestopt', week: 2 })] };
+  const t = R.todo(d), ids = xs => xs.map(x => x.id || x);
+  assert.deepEqual([ids(t.vraag), ids(t.tarief), ids(t.binnen), ids(t.betaal), ids(t.straat), t.week], [['b'], ['klant1'], ['b'], ['klant1'], ['s'], [2, 3]]);
+  assert.deepEqual(R.todo({ straten: [], antwoorden: [], klanten: [] }).week, []);
 });
 test('wie volgende ronde begint staat nu al bij rust', () => {
   assert.deepEqual(R.rust(D([k({ ritme: 8, start: 14 })]), 13, 1).map(x => x.weer), ['2027-02-09']);
@@ -88,7 +96,7 @@ test('bestand inlezen: straten koppelen, dubbele overslaan, eerste beurt', () =>
   const lees = (d, ks) => R.leesBestand(d, JSON.stringify({ bcs: 1, straten: [{ afk: 'TES' }], klanten: ks }), id, V);
   const leeg = { straten: [], klanten: [] }, u = lees(leeg, [x(), x(), x({ huisnr: '2', ritme: 8, eerste: '2027-02-09', vraag: 'Tarief?', notitie: 'Bellen' })]);
   assert.deepEqual([u.straten.length, u.klanten.length, u.al.length], [1, 2, 1]);
-  assert.deepEqual(u.klanten.map(y => [y.start, y.notitie]), [[13, ''], [14, 'Nakijken: Tarief? Bellen']]);
+  assert.deepEqual(u.klanten.map(y => [y.start, y.notitie, y.vraag, y.betaal]), [[13, '', '', ''], [14, 'Bellen', 'Tarief?', '']]);
   assert.equal(lees({ straten: u.straten, klanten: u.klanten }, [x()]).klanten.length, 0);
   assert.throws(() => R.leesBestand(leeg, '{}', id, V), /geen bestand/);
   assert.throws(() => lees(leeg, [x({ straat: 'X' })]), /Straat X/);

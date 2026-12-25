@@ -21,15 +21,19 @@ function onderBeurt(b) {
   if (b.ronde === null) r.push('losse afspraak');
   else if (b.vast && b.status === 'gepland') r.push('verplaatst');
   if (b.status === 'gedaan') r.push(b.betaald ? 'betaald' : `<span class="open_">nog betalen</span>`);
-  return [BETAAL[b.betaal || k.betaal], ...r].join(' · ') + (k.notitie ? `<br>${esc(k.notitie)}` : '') + (b.notitie ? `<br>${esc(b.notitie)}` : '');
+  const wijze = b.betaal || k.betaal;
+  return [wijze ? BETAAL[wijze] : `<span class="open_">${BETAAL['']}</span>`, ...r].join(' · ') + (k.notitie ? `<br>${esc(k.notitie)}` : '') + (b.notitie ? `<br>${esc(b.notitie)}` : '');
 }
 const beurtRij = b => `<div class="beurt ${b.status === 'vervallen' ? 'weg_' : ''}"><button class="tik" data-a="tik" data-v="${b.id}" aria-pressed="${b.status === 'gedaan'}" aria-label="${esc(adres(b.k))} gedaan"><span class="vink">${b.status === 'gedaan' ? '✓' : ''}</span></button>
   <button class="rij" data-a="beurt" data-v="${b.id}"><span class="n"><span class="adres">${esc(adres(b.k))}</span><small>${onderBeurt(b)}</small></span><span class="bed">${euro(b.bedrag)}</span></button></div>`;
 const rustRij = x => `<div class="beurt rust"><span class="tik"></span><button class="rij" data-a="klant" data-v="${x.k.id}"><span class="n"><span class="adres">${esc(adres(x.k))}</span><small>Deze ronde niet, weer op ${lang(x.weer)}</small></span></button></div>`;
 
+const werkOp = op => { const p = R.plaats(op); return D.werk.filter(w => w.week === p.week && w.dag === p.dag); };
+const werkTekst = w => esc([w.titel, w.tekst].filter(Boolean).join(', '));
 function dagKaart(op, bs, rust) {
   const t = R.totaal(bs, D.vandaag), tel = bs.filter(b => b.status !== 'vervallen'), alles = [...bs, ...rust].sort((a, b) => R.klantVolgorde(a.k, b.k));
-  let vorig = null, html = '';
+  const werk = werkOp(op);
+  let vorig = null, html = werk.map(w => `<button class="rij" data-a="werk" data-v="${w.id}"><span class="n"><span class="adres">${esc(w.titel)}</span><small>${esc(w.tekst) || 'Ander werk'}</small></span><span class="pijl">›</span></button>`).join('');
   for (const x of alles) {
     const blok = `${x.k.tijd}|${x.k.straat}`, s = straat(x.k.straat);
     if (blok !== vorig) html += `<div class="blok"><b>${esc(s.straat || s.afk)}</b><span>${x.k.tijd ? `vanaf ${x.k.tijd}` : ''}</span></div>`;
@@ -37,19 +41,19 @@ function dagKaart(op, bs, rust) {
     html += x.weer ? rustRij(x) : beurtRij(x);
   }
   const open = S.open[op] ?? S.auto === op;
-  return `<section class="kaart"><button class="dagkop" data-a="dag" data-v="${op}" aria-expanded="${open}"><span class="n"><b>${dagVan(op)}</b>${op === D.vandaag ? '<span class="label">vandaag</span>' : ''}<small>${lang(op)} · ${aantal(tel.length, 'klant', 'klanten')}${t.gedaan.length ? `, ${t.gedaan.length} gedaan` : ''}</small></span><span class="bed">${euro(R.som(tel))}</span><span class="pijl">›</span></button>${open ? html : ''}</section>`;
+  return `<section class="kaart"><button class="dagkop" data-a="dag" data-v="${op}" aria-expanded="${open}"><span class="n"><b>${dagVan(op)}</b>${op === D.vandaag ? '<span class="label">vandaag</span>' : ''}<small>${lang(op)}${alles.length ? ` · ${aantal(tel.length, 'klant', 'klanten')}${t.gedaan.length ? `, ${t.gedaan.length} gedaan` : ''}` : ''}${werk.length ? `<br>${werk.map(werkTekst).join('<br>')}` : ''}</small></span>${alles.length ? `<span class="bed">${euro(R.som(tel))}</span>` : ''}<span class="pijl">›</span></button>${open ? html : ''}</section>`;
 }
 SCHERM.overzicht = () => {
   if (!S.week) naarNu();
   const van = R.datumVan(S.ronde, S.week), tot = R.plus(van, 6), nu = R.plaats(D.vandaag);
   if (!D.klanten.length) return leegScherm();
-  const bs = onthoud(R.beurten(D, van, tot)), rust = R.rust(D, S.ronde, S.week), t = R.totaal(bs, D.vandaag), tel = bs.filter(b => b.status !== 'vervallen');
-  const dagen = [...new Set([...bs, ...rust].map(b => b.op))].sort();
-  S.auto = dagen.includes(D.vandaag) ? D.vandaag : dagen.find(d => d > D.vandaag) || dagen[0];
-  return `<div class="weken" role="group" aria-label="Kies een week">${[1, 2, 3, 4].map(w => `<button data-a="week" data-v="${w}" class="${nu.ronde === S.ronde && nu.week === w ? 'nu' : ''}" ${w === S.week ? 'aria-current="page"' : ''}>Week ${w}<small>${kort(R.datumVan(S.ronde, w))}</small></button>`).join('')}</div>
+  const bs = onthoud(R.beurten(D, van, tot)), rust = R.rust(D, S.ronde, S.week), t = R.totaal(bs, D.vandaag), tel = bs.filter(b => b.status !== 'vervallen'), onbekend = tel.filter(b => b.bedrag === null).length;
+  const metKlant = [...new Set([...bs, ...rust].map(b => b.op))].sort(), dagen = [0, 1, 2, 3, 4, 5, 6].map(i => R.plus(van, i)).filter(d => metKlant.includes(d) || werkOp(d).length);
+  S.auto = metKlant.includes(D.vandaag) ? D.vandaag : metKlant.find(d => d > D.vandaag) || metKlant[0];
+  return `${todoKaart()}<div class="weken" role="group" aria-label="Kies een week">${[1, 2, 3, 4].map(w => `<button data-a="week" data-v="${w}" class="${nu.ronde === S.ronde && nu.week === w ? 'nu' : ''}" ${w === S.week ? 'aria-current="page"' : ''}>Week ${w}<small>${kort(R.datumVan(S.ronde, w))}</small></button>`).join('')}</div>
   <div class="blader"><button data-a="blader" data-v="-1" aria-label="Vorige week" ${kanTerug() ? '' : 'disabled'}>${ICOON.links}</button><span><h1>Week ${S.week}</h1><small>${lang(van)} t/m ${lang(tot)}${nu.ronde === S.ronde && nu.week === S.week ? ', deze week' : ''}</small></span><button data-a="blader" data-v="1" aria-label="Volgende week">${ICOON.rechts}</button></div>
   <div class="tss lab"><span>${t.gedaan.length} van ${aantal(tel.length, 'klant', 'klanten')} gedaan</span><span>${euro(t.verdiend)} van ${euro(R.som(tel))}</span></div>
-  <div class="voort" aria-hidden="true"><i style="width:${tel.length ? t.gedaan.length / tel.length * 100 : 0}%"></i></div>
+  ${onbekend ? `<p class="lab open_">${aantal(onbekend, 'tarief ontbreekt', 'tarieven ontbreken')} nog in dit totaal</p>` : ''}<div class="voort" aria-hidden="true"><i style="width:${tel.length ? t.gedaan.length / tel.length * 100 : 0}%"></i></div>
   ${dagen.map(d => dagKaart(d, bs.filter(b => b.op === d), rust.filter(x => x.op === d))).join('') || '<p class="leeg">Deze week staat er nog niets gepland. Tik op de plusknop om een klant of afspraak toe te voegen.</p>'}
   ${nu.ronde !== S.ronde || nu.week !== S.week ? '<button class="knop stil" data-a="nu">Naar deze week</button>' : ''}`;
 };
@@ -64,11 +68,16 @@ ACTIE.dag = v => { S.open[v] = !(S.open[v] ?? S.auto === v); teken(); };
 
 // ---------------------------------------------------------------- afvinken
 const beurtZet = (b, item) => zet('beurten', b.id, item);
-const vink = b => b.status === 'gedaan' ? beurtZet(b, R.nietGedaan(b)) : beurtZet(b, R.alsGedaan(b, D.vandaag));
+const vink = b => {
+  if (b.status === 'gedaan') return beurtZet(b, R.nietGedaan(b));
+  if (b.bedrag === null) throw new Error(`Vul eerst het tarief in van ${adres(b.k)}.`);
+  return beurtZet(b, R.alsGedaan(b, D.vandaag));
+};
 ACTIE.tik = id => {
   const b = zoekBeurt(id);
   if (!b) return;
   if (b.status === 'vervallen') { beurtBlad(b); return; }
+  if (b.status === 'gepland' && b.bedrag === null) { bedragBlad(b); return; }
   doe(async () => {
     const vroeg = b.status === 'gepland' && b.op > D.vandaag;
     if (vroeg) await metTerug(`${adres(b.k)} is vandaag gedaan.`, vink(b)); else await bewaar(vink(b));
@@ -88,7 +97,7 @@ function beurtBlad(b) {
     const f = toon(`${kop('Beurt', 'Sluit')}${titel}${k.notitie ? `<p class="uitleg">${esc(k.notitie)}</p>` : ''}${FOUT}<button class="knop">Gedaan</button>
       <div class="acties"><button type="button" class="knop stil" id="b-plaats">Verplaatsen</button><button type="button" class="knop stil" id="b-over">Overslaan</button>
       <button type="button" class="knop stil" id="b-weg" style="grid-column:span 2">Niet thuis</button>
-      <button type="button" class="knop stil" id="b-eerder">Eerder in de route</button><button type="button" class="knop stil" id="b-later">Later in de route</button></div>${naarKlant}`, () => bewaar(vink(b)));
+      <button type="button" class="knop stil" id="b-eerder">Eerder in de route</button><button type="button" class="knop stil" id="b-later">Later in de route</button></div>${naarKlant}`, () => b.bedrag === null ? bedragBlad(b) : bewaar(vink(b)));
     f.querySelector('#b-plaats').onclick = () => verplaatsBlad(b);
     const over = (tekst, nieuw) => { blad.close(); doe(() => metTerug(`${adres(k)} ${tekst}.`, beurtZet(b, nieuw))); };
     const vervalt = notitie => R.kaal(b, { status: 'vervallen', bedrag: null, notitie });
@@ -158,6 +167,16 @@ function afspraakBlad(k) {
   f.wie.onchange = vul;
   vul();
 }
+// Vaste uren bij een andere baan
+ACTIE.werk = id => {
+  const w = D.werk.find(x => x.id === id) || { titel: '', tekst: '', week: S.week || 1, dag: 1 };
+  const f = toon(`${kop(w.id ? 'Ander werk wijzigen' : 'Ander werk')}<p class="uitleg">Komt elke ronde terug in je planning. Telt niet mee in je inkomsten.</p>
+    ${invoer('titel', 'Waar', w.titel, 'maxlength="40" placeholder="Bijvoorbeeld WZH"')}${invoer('tekst', 'Uren (mag leeg)', w.tekst, 'maxlength="80" placeholder="Bijvoorbeeld 07.30 tot 16.00"')}
+    ${seg('week', 'Week in de ronde', [1, 2, 3, 4].map(x => [x, x]), w.week)}${keuzelijst('dag', 'Dag', DAGEN.map((d, i) => [i + 1, d]), w.dag)}
+    ${FOUT}<button class="knop">Opslaan</button>${w.id ? '<button type="button" class="weg" id="w-weg">Verwijderen</button>' : ''}`, () =>
+    bewaar(zet('werk', w.id || nieuwId(), { titel: f.titel.value, tekst: f.tekst.value, week: Number(f.week.value), dag: Number(f.dag.value) })));
+  if (w.id) f.querySelector('#w-weg').onclick = () => { blad.close(); doe(() => metTerug(`${w.titel} is weggehaald.`, zet('werk', w.id, null))); };
+};
 // Vegen naar de vorige of volgende week
 let veeg = null;
 $('#scherm').addEventListener('touchstart', e => { veeg = S.tab === 'overzicht' && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });

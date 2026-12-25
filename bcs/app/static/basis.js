@@ -26,7 +26,7 @@ const SCHERM = {}; // tab -> functie die html geeft
 const ACTIE = {};  // data-a -> functie(waarde, knop)
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const euro = c => (c < 0 ? '− ' : '') + '€ ' + (Math.abs(c) / 100).toLocaleString('nl-NL', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const euro = c => c === null ? '€ ?' : (c < 0 ? '− ' : '') + '€ ' + (Math.abs(c) / 100).toLocaleString('nl-NL', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const veldEuro = c => c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', ',').replace(',00', '');
 const deel = d => d.split('-').map(Number);
 const kort = d => { const [, m, g] = deel(d); return `${g} ${m === 3 ? 'mrt' : MND[m - 1].slice(0, 3)}`; };

@@ -42,15 +42,16 @@ ACTIE.inlezen = () => {
     e.target.value = '';
   };
 };
-function inleesBlad({ straten, klanten, al }) {
+function inleesBlad({ straten, klanten, al, werk }) {
   const afk = new Map([...D.straten, ...straten].map(s => [s.id, s.afk])), voorbeeld_ = D.klanten.some(k => k.voorbeeld);
-  const rij = k => `<div class="rij"><span class="n"><span class="adres">${esc(afk.get(k.straat))} ${esc(k.huisnr)}</span><small>${DAGEN[k.dag - 1]}${k.tijd ? ` ${k.tijd}` : ''} · ${RITME[k.ritme]} · ${BETAAL[k.betaal]}${k.vraag ? `<br><span class="open_">${esc(k.vraag)}</span>` : ''}</small></span><span class="bed">${euro(k.tarief)}</span></div>`;
+  const rij = k => `<div class="rij"><span class="n"><span class="adres">${esc(afk.get(k.straat))} ${esc(k.huisnr)}</span><small>${DAGEN[k.dag - 1]}${k.tijd ? ` ${k.tijd}` : ''} · ${RITME[k.ritme]} · ${BETAAL[k.betaal]}${k.vraag ? `<br><span class="open_">${esc(k.vraag)}</span>` : ''}</small></span><span class="bed">${euro(R.prijs(k))}</span></div>`;
   const deel_ = (t, xs) => xs.length ? `<div class="gkop"><span>${t}</span><span>${xs.length}</span></div><div class="kaart">${xs.map(rij).join('')}</div>` : '';
-  toon(`${kop('Klanten inlezen')}<p class="uitleg">${aantal(klanten.length, 'nieuwe klant', 'nieuwe klanten')}.${al.length ? ` ${aantal(al.length, 'klant staat', 'klanten staan')} er al in en ${al.length === 1 ? 'blijft' : 'blijven'} zoals ${al.length === 1 ? 'die is' : 'ze zijn'}.` : ''}${voorbeeld_ ? ' De voorbeeldklanten gaan weg.' : ''}</p>
-    ${FOUT}<button class="knop" ${klanten.length ? '' : 'disabled'}>Inlezen</button>${deel_('Nakijken', klanten.filter(k => k.vraag))}${deel_('Klopt volgens de notities', klanten.filter(k => !k.vraag))}`, async () => {
+  toon(`${kop('Klanten inlezen')}<p class="uitleg">${aantal(klanten.length, 'nieuwe klant', 'nieuwe klanten')}.${al.length ? ` ${aantal(al.length, 'klant staat', 'klanten staan')} er al in en ${al.length === 1 ? 'blijft' : 'blijven'} zoals ${al.length === 1 ? 'die is' : 'ze zijn'}.` : ''}${voorbeeld_ ? ' De voorbeeldklanten gaan weg.' : ''}${werk.length ? ` Ook ${aantal(werk.length, 'dag', 'dagen')} ander werk.` : ''}</p>
+    ${FOUT}<button class="knop" ${klanten.length || werk.length ? '' : 'disabled'}>Inlezen</button>${deel_('Met een vraag', klanten.filter(k => k.vraag))}${deel_('Overige klanten', klanten.filter(k => !k.vraag))}`, async () => {
     if (voorbeeld_) { await api('voorbeeld', 'DELETE'); await laad(); }
-    await bewaar(...straten.map(s => zet('straten', s.id, s)), ...klanten.map(k => zet('klanten', k.id, k)));
-    S.tab = 'klanten';
+    await bewaar(...straten.map(s => zet('straten', s.id, s)), ...klanten.map(k => zet('klanten', k.id, k)), ...werk.map(w => zet('werk', w.id, w)));
+    naarNu();
+    S.tab = 'overzicht';
     toast(`${aantal(klanten.length, 'klant', 'klanten')} ingelezen.`);
   });
 }
@@ -61,7 +62,7 @@ function logTekst(l) {
   const x = l.erna || l.ervoor || {}, k = l.soort === 'beurten' && klant(x.klant);
   if (l.soort === 'klanten') return `Klant ${straat(x.straat).afk} ${x.huisnr}`;
   if (l.soort === 'beurten') return `Beurt ${k ? adres(k) : ''} op ${x.op ? kort(x.op) : ''}${x.status === 'gedaan' ? ', gedaan' : x.status === 'vervallen' ? ', overgeslagen' : ''}`;
-  return { straten: `Straat ${x.afk}`, velden: `Kolom ${x.titel}`, antwoorden: 'Antwoord op een vraag', ideeen: 'Idee' }[l.soort];
+  return { straten: `Straat ${x.afk}`, velden: `Kolom ${x.titel}`, antwoorden: 'Antwoord op een vraag', ideeen: 'Idee', werk: `Ander werk ${x.titel}` }[l.soort];
 }
 SCHERM.geschiedenis = () => `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Wijzigingen</h1></div><p class="uitleg">De laatste 200. Terug zet dit onderdeel zoals het vóór die wijziging was.</p>
   ${logboek.length ? `<div class="kaart">${logboek.map(l => `<div class="rij"><span class="n">${esc(logTekst(l))}<small>${esc(l.actie)}, ${new Date(l.t * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })}, ${esc(l.wie)}</small></span><button class="knopt" data-a="terugzetten" data-v="${l.id}">Terug</button></div>`).join('')}</div>` : '<p class="leeg">Er is nog niets gewijzigd.</p>'}`;

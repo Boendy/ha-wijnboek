@@ -37,30 +37,33 @@ SCHERM.klant = () => {
   const jaren = [...new Set(bs.map(b => b.op.slice(0, 4)))];
   return `<button class="knopt" data-a="tab" data-v="${S.terug}">‹ Terug</button><div class="kop"><div><h1>${esc(adres(k))}</h1><span class="lab">Klantnummer ${k.nr}</span></div><button class="knopt" data-a="wijzig" data-v="${k.id}">Wijzig</button></div>
   ${k.status === 'actief' ? '' : `<div class="let"><span><b>${statusTekst(k)}</b></span><button class="knopt" data-a="hervat" data-v="${k.id}">Weer actief</button></div>`}
+  ${k.vraag ? `<div class="let"><span><b>${esc(k.vraag)}</b></span><button class="knopt" data-a="vraagklaar" data-v="${k.id}">Klopt zo</button></div>` : ''}
   <div class="getallen"><div><b class="aantal">${bs.length}</b><span>${bs.length === 1 ? 'beurt' : 'beurten'}</span></div><div><b>${euro(R.som(bs))}</b><span>totaal</span></div><div><b>${euro(open)}</b><span>nog te betalen</span></div></div>
-  <div class="kaart">${rij('Adres', esc(adresVol(k)))}${rij('Etage', esc(k.etage))}${rij('Tarief', euro(k.tarief))}${rij('Binnen', k.binnen === 'nooit' ? 'Nee' : `${k.binnen === 'altijd' ? 'Altijd' : 'Soms'}, dan ${euro(R.prijs(k, true))}`)}
+  <div class="kaart">${rij('Adres', esc(adresVol(k)))}${rij('Etage', esc(k.etage))}${rij('Tarief', k.tarief === null && k.binnen === 'altijd' ? '' : k.tarief === null ? '<span class="open_">nog invullen</span>' : euro(k.tarief))}${rij('Binnen', k.binnen === 'nooit' ? 'Nee' : `${k.binnen === 'altijd' ? 'Altijd' : 'Soms'}, ${k.binnenTarief === null ? '<span class="open_">prijs nog invullen</span>' : `dan ${euro(k.binnenTarief)}`}`)}
   ${rij('Betaalt met', BETAAL[k.betaal])}${rij('Planning', `Week ${k.week}, ${DAGEN[k.dag - 1].toLowerCase()}${k.tijd ? ` rond ${k.tijd}` : ''}<br>${RITME[k.ritme]}`)}${v ? `<button class="rij" data-a="beurt" data-v="${v.id}"><span class="n lab">Volgende beurt</span><span>${metDag(v.op)}</span><span class="pijl">›</span></button>` : ''}
   ${rij('Opmerking', esc(k.notitie))}${D.velden.map(x => k.extra[x.id] === undefined ? '' : rij(esc(x.titel), veldTekst(x, k.extra[x.id]))).join('')}</div>
   ${k.status === 'gestopt' ? '' : `<div class="acties"><button class="knop stil" data-a="afspraak" data-v="${k.id}">Losse afspraak</button><button class="knop stil" data-a="pauze" data-v="${k.id}">On hold of stop</button></div>`}
   <div class="gkop"><span>Geschiedenis</span></div>
   ${jaren.map(j => { const g = bs.filter(b => b.op.startsWith(j)); return `<div class="gkop"><span>${j}, ${aantal(g.length, 'beurt', 'beurten')}</span><span>${euro(R.som(g))}</span></div><div class="kaart">${g.map(b => `<button class="rij" data-a="beurt" data-v="${b.id}"><span class="n">${datum(b.op)}<small>${BETAAL[b.betaal]}${b.binnen ? ' · ook binnen' : ''} · ${b.betaald ? 'betaald' : '<span class="open_">nog betalen</span>'}${b.notitie ? ` · ${esc(b.notitie)}` : ''}</small></span><span class="bed">${euro(b.bedrag)}</span><span class="pijl">›</span></button>`).join('')}</div>`; }).join('') || '<p class="leeg">Nog geen beurten. Vink je er een af in het overzicht, dan staat hij hier.</p>'}`;
 };
+ACTIE.vraagklaar = id => doe(() => metTerug('De vraag is afgehandeld.', zet('klanten', id, { ...klant(id), vraag: '' })));
 ACTIE.wijzig = id => klantBlad(klant(id));
 ACTIE.nieuweklant = () => klantBlad();
 ACTIE.afspraak = id => afspraakBlad(klant(id));
 ACTIE.hervat = id => doe(() => metTerug(`${adres(klant(id))} is weer actief.`, zet('klanten', id, { ...klant(id), status: 'actief', pauzeTot: null, reden: '' })));
 
 const NIEUWESTRAAT = '+nieuw';
-function klantBlad(k) {
-  const n = k || { straat: D.straten.length ? D.straten[0].id : NIEUWESTRAAT, huisnr: '', etage: '', tarief: null, binnen: 'nooit', binnenTarief: null, betaal: 'contant', ritme: 4, week: S.week || 1, dag: Math.min(5, R.plaats(D.vandaag).dag), tijd: '', notitie: '', extra: {}, plek: 0, start: 0, status: 'actief', pauzeTot: null, reden: '' };
+// verder: na het bewaren door naar het volgende punt van 'Nog in te vullen'; de vraag is dan afgehandeld
+function klantBlad(k, verder) {
+  const n = k || { straat: D.straten.length ? D.straten[0].id : NIEUWESTRAAT, huisnr: '', etage: '', tarief: null, binnen: 'nooit', binnenTarief: null, betaal: '', ritme: 4, week: S.week || 1, dag: Math.min(5, R.plaats(D.vandaag).dag), tijd: '', notitie: '', extra: {}, plek: 0, start: 0, status: 'actief', pauzeTot: null, reden: '' };
   const f = toon(`${kop(k ? 'Klant wijzigen' : 'Nieuwe klant')}
-    ${keuzelijst('straat', 'Straat', [...D.straten.map(s => [s.id, s.straat ? `${s.afk}, ${s.straat}` : s.afk]), [NIEUWESTRAAT, 'Nieuwe straat…']], n.straat)}
+    ${verder && n.vraag ? `<div class="let"><span><b>${esc(n.vraag)}</b></span></div>` : ''}${keuzelijst('straat', 'Straat', [...D.straten.map(s => [s.id, s.straat ? `${s.afk}, ${s.straat}` : s.afk]), [NIEUWESTRAAT, 'Nieuwe straat…']], n.straat)}
     <div id="k-straat"><div class="twee">${invoer('afk', 'Afkorting', '', 'maxlength="8" placeholder="Bijvoorbeeld KER"')}${invoer('plaats', 'Plaats', D.straten.length ? D.straten[0].plaats : '', 'maxlength="60"')}</div>${invoer('vol', 'Hele straat', '', 'maxlength="80" placeholder="Bijvoorbeeld Kerkstraat"')}</div>
     <div class="twee">${invoer('huisnr', 'Huisnummer', n.huisnr, 'maxlength="12"')}${invoer('etage', 'Etage (mag leeg)', n.etage, 'maxlength="12"')}</div>
-    ${invoer('tarief', 'Tarief', veldEuro(n.tarief), 'inputmode="decimal" placeholder="Bijvoorbeeld 7 of 12,50"')}
+    ${invoer('tarief', 'Tarief (mag later)', veldEuro(n.tarief), 'inputmode="decimal" placeholder="Bijvoorbeeld 7 of 12,50"')}
     ${seg('betaal', 'Betaalt met', [['contant', 'Contant'], ['tikkie', 'Tikkie'], ['bank', 'Bank']], n.betaal)}
     ${seg('binnen', 'Ook binnen zemen', [['nooit', 'Nee'], ['soms', 'Soms'], ['altijd', 'Altijd']], n.binnen)}
-    <div id="k-binnen">${invoer('binnenTarief', 'Tarief met binnen erbij', veldEuro(n.binnenTarief), 'inputmode="decimal" placeholder="Leeg is dubbel tarief"')}</div>
+    <div id="k-binnen">${invoer('binnenTarief', 'Tarief met binnen erbij', veldEuro(n.binnenTarief), 'inputmode="decimal" placeholder="Mag later"')}</div>
     ${seg('ritme', 'Hoe vaak', [[4, '4 weken'], [8, '8 weken'], [12, '12 weken']], n.ritme)}
     ${seg('week', 'Week in de ronde', [1, 2, 3, 4].map(w => [w, w]), n.week)}
     <div class="twee">${keuzelijst('dag', 'Dag', DAGEN.map((d, i) => [i + 1, d]), n.dag)}${invoer('tijd', 'Tijd (mag leeg)', n.tijd, 'type="time"')}</div>
@@ -88,13 +91,14 @@ function klantBlad(k) {
     // Zelfde schema als eerst? Dan blijft de start staan, zodat oude beurten kloppen
     const zelfde = k && ritme === k.ritme && k.start <= eerste && (eerste - k.start) % (ritme / 4) === 0;
     const anderBlok = !k || k.week !== week || k.dag !== dag || k.tijd !== f.tijd.value || k.straat !== sid;
-    const item = { ...n, straat: sid, huisnr: f.huisnr.value, etage: f.etage.value, tarief: leesBedrag(f.tarief.value), binnen: f.binnen.value, binnenTarief: f.binnen.value === 'nooit' ? null : leesBedrag(f.binnenTarief.value, true),
+    const item = { ...n, straat: sid, huisnr: f.huisnr.value, etage: f.etage.value, tarief: leesBedrag(f.tarief.value, true), binnen: f.binnen.value, binnenTarief: f.binnen.value === 'nooit' ? null : leesBedrag(f.binnenTarief.value, true),
       betaal: f.betaal.value, ritme, week, dag, tijd: f.tijd.value, start: zelfde ? k.start : eerste, notitie: f.notitie.value, extra,
-      plek: anderBlok ? Math.max(0, ...D.klanten.filter(x => x.week === week && x.dag === dag && x.tijd === f.tijd.value).map(x => x.plek)) + 10 : n.plek };
+      vraag: verder ? '' : n.vraag, plek: anderBlok ? Math.max(0, ...D.klanten.filter(x => x.week === week && x.dag === dag && x.tijd === f.tijd.value).map(x => x.plek)) + 10 : n.plek };
     const id = k ? k.id : nieuwId();
     const dubbel = D.klanten.find(x => x.id !== id && x.status !== 'gestopt' && x.straat === sid && x.huisnr.toLowerCase() === item.huisnr.trim().toLowerCase() && x.etage === item.etage);
     if (dubbel && f.dataset.dubbel !== dubbel.id) { f.dataset.dubbel = dubbel.id; throw new Error(`${adres(dubbel)} staat er al als klant ${dubbel.nr}. Tik nog een keer op Opslaan als dit toch een andere klant is.`); }
     await bewaar(...wijzigingen, zet('klanten', id, item));
+    if (verder) return verder();
     if (!k) toast(`${adres(klant(id))} is klant ${klant(id).nr}.`);
   });
   const pas = () => {

@@ -260,7 +260,8 @@ VELDSOORTEN = ("tekst", "janee", "datum", "bedrag")
 
 
 def schone_straat(b):
-    s = {"afk": _tekst(b.get("afk"), 8, "Vul een afkorting in.").upper(), "straat": _tekst(b.get("straat"), 80), "plaats": _tekst(b.get("plaats"), 60)}
+    s = {"afk": _tekst(b.get("afk"), 8, "Vul een afkorting in.").upper(), "straat": _tekst(b.get("straat"), 80), "plaats": _tekst(b.get("plaats"), 60),
+         "vraag": _tekst(b.get("vraag"), 300)}
     return s | ({"voorbeeld": True} if b.get("voorbeeld") is True else {})
 
 
@@ -272,7 +273,7 @@ def schone_klant(b):
     if not isinstance(extra, dict) or len(extra) > 60 or not all(re.fullmatch(ITEM_ID, k) for k in extra):
         raise ValueError("De eigen kolommen kloppen niet.")
     k = {"straat": _tekst(b.get("straat"), 60, "Kies een straat."), "huisnr": _tekst(b.get("huisnr"), 12, "Vul een huisnummer in."),
-         "etage": _tekst(b.get("etage"), 12), "tarief": _centen(b.get("tarief")),
+         "etage": _tekst(b.get("etage"), 12), "tarief": _centen(b.get("tarief"), leeg=True),
          "binnen": _keuze(b.get("binnen"), ("nooit", "soms", "altijd"), "Kies of er ook binnen gezeemd wordt."),
          "binnenTarief": _centen(b.get("binnenTarief"), leeg=True),
          "betaal": _keuze(b.get("betaal") or "", BETAAL, "Kies een betaalwijze."),
@@ -282,7 +283,7 @@ def schone_klant(b):
          "start": _getal(b.get("start"), 0, 5000, "Kies wanneer de eerste beurt is."),
          "status": _keuze(b.get("status"), ("actief", "hold", "gestopt"), "Kies een status."),
          "pauzeTot": _datum(b.get("pauzeTot")) if b.get("status") == "hold" else None,
-         "reden": _tekst(b.get("reden"), 200), "notitie": _tekst(b.get("notitie"), 1000),
+         "reden": _tekst(b.get("reden"), 200), "notitie": _tekst(b.get("notitie"), 1000), "vraag": _tekst(b.get("vraag"), 300),
          "extra": {i: v if type(v) in (bool, int) else _tekst(v, 300) for i, v in extra.items() if v not in (None, "")}}
     return k | ({"voorbeeld": True} if b.get("voorbeeld") is True else {})
 
@@ -313,8 +314,14 @@ def schoon_idee(b):
     return {"tekst": _tekst(b.get("tekst"), 2000, "Schrijf eerst je idee op."), "klaar": b.get("klaar") is True}
 
 
+def schoon_werk(b):
+    """Vaste uren bij een andere baan: staat in de planning, telt niet mee in de inkomsten."""
+    return {"titel": _tekst(b.get("titel"), 40, "Vul in waar je werkt."), "tekst": _tekst(b.get("tekst"), 80),
+            "week": _getal(b.get("week"), 1, 4, "Kies een week."), "dag": _getal(b.get("dag"), 1, 7, "Kies een dag.")}
+
+
 SCHOON = {"straten": schone_straat, "klanten": schone_klant, "beurten": schone_beurt, "velden": schoon_veld,
-          "antwoorden": schoon_antwoord, "ideeen": schoon_idee}
+          "antwoorden": schoon_antwoord, "ideeen": schoon_idee, "werk": schoon_werk}
 
 
 # ---------------------------------------------------------------- Telegram

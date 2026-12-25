@@ -3,7 +3,9 @@
 ## 0.2.0
 
 - Klanten inlezen uit een bestand (bij Meer), met eerst een overzicht van wat erin staat. Wie er al in staat blijft zoals hij is.
-- Binnen zemen kost standaard dubbel tarief. Een ander bedrag vul je per klant in.
+- Bovenaan het overzicht staat wat er nog ingevuld moet worden: vragen, tarieven, betaalwijzen, straten en lege weken. Je loopt ze één voor één langs.
+- De app gokt niets meer: een onbekend tarief, betaalwijze of prijs met binnen erbij blijft open tot je het invult.
+- Ander werk in de planning, met de uren erbij. Telt niet mee in de inkomsten.
 - Nieuwe knop "Niet thuis" bij een beurt.
 - Klanten van 1x per 8 of 12 weken zie je ook grijs staan in de ronde vóór hun eerste beurt.
 
