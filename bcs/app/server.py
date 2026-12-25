@@ -283,6 +283,7 @@ def schone_klant(b):
          "start": _getal(b.get("start"), 0, 5000, "Kies wanneer de eerste beurt is."),
          "status": _keuze(b.get("status"), ("actief", "hold", "gestopt"), "Kies een status."),
          "pauzeTot": _datum(b.get("pauzeTot")) if b.get("status") == "hold" else None,
+         "pauzeOk": b.get("pauzeOk") is True and b.get("status") == "hold",
          "reden": _tekst(b.get("reden"), 200), "notitie": _tekst(b.get("notitie"), 1000), "vraag": _tekst(b.get("vraag"), 300),
          "extra": {i: v if type(v) in (bool, int) else _tekst(v, 300) for i, v in extra.items() if v not in (None, "")}}
     return k | ({"voorbeeld": True} if b.get("voorbeeld") is True else {})

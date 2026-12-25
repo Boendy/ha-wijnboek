@@ -3,7 +3,7 @@
 Object.assign(S, { zoek: '', groep: 'actief', klant: null });
 const gedaanVan = k => D.beurten.filter(b => b.klant === k.id && b.status === 'gedaan').sort((a, b) => b.op.localeCompare(a.op));
 const volgende = k => R.beurten({ ...D, klanten: [k], beurten: D.beurten.filter(b => b.klant === k.id) }, D.vandaag, R.plus(D.vandaag, 200)).find(b => b.status === 'gepland');
-const statusTekst = k => k.status === 'gestopt' ? `Gestopt${k.reden ? `: ${esc(k.reden)}` : ''}` : k.status === 'hold' ? `On hold${k.pauzeTot ? ` tot ${lang(k.pauzeTot)}` : ''}${k.reden ? `: ${esc(k.reden)}` : ''}` : '';
+const statusTekst = k => k.status === 'gestopt' ? `Gestopt${k.reden ? `: ${esc(k.reden)}` : ''}` : k.status === 'hold' ? `Pauze${k.pauzeTot ? ` tot ${lang(k.pauzeTot)}` : ''}${k.reden ? `: ${esc(k.reden)}` : ''}` : '';
 const groepVan = k => k.status === 'hold' && R.loopt(k, D.vandaag) ? 'actief' : k.status; // de pauze is voorbij
 
 function klantLijst() {
@@ -17,12 +17,12 @@ function klantLijst() {
     vorig = k.straat;
     return `${begin}<button class="rij" data-a="klant" data-v="${k.id}"><span class="n"><span class="adres">${esc(adres(k))}</span><small>Nr ${k.nr} · ${statusTekst(k) || `week ${k.week}, ${DAGEN[k.dag - 1].toLowerCase()}`} · ${laatste ? `laatst ${datum(laatste.op)}` : 'nog geen beurt'}</small></span><span class="bed">${euro(R.prijs(k))}</span><span class="pijl">›</span></button>`;
   }).join('');
-  return html ? html + '</div>' : `<p class="leeg">${z ? 'Niets gevonden.' : S.groep === 'actief' ? 'Nog geen klanten. Tik op de plusknop om er een toe te voegen.' : S.groep === 'hold' ? 'Er staat niemand on hold.' : 'Er zijn nog geen klanten gestopt.'}</p>`;
+  return html ? html + '</div>' : `<p class="leeg">${z ? 'Niets gevonden.' : S.groep === 'actief' ? 'Nog geen klanten. Tik op de plusknop om er een toe te voegen.' : S.groep === 'hold' ? 'Er staat niemand op pauze.' : 'Er zijn nog geen klanten gestopt.'}</p>`;
 }
 SCHERM.klanten = () => {
   const tel = g => D.klanten.filter(k => groepVan(k) === g).length;
   return `<div class="kop"><h1>Klanten</h1></div><div class="f"><input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoek op straat, nummer of opmerking" aria-label="Zoeken" value="${esc(S.zoek)}"></div>
-  <div class="seg f">${[['actief', 'Actief'], ['hold', 'On hold'], ['gestopt', 'Gestopt']].map(([v, n]) => `<button data-a="groep" data-v="${v}" ${S.groep === v ? 'aria-current="page"' : ''}>${n} (${tel(v)})</button>`).join('')}</div><div id="lijst">${klantLijst()}</div>`;
+  <div class="seg f">${[['actief', 'Actief'], ['hold', 'Pauze'], ['gestopt', 'Gestopt']].map(([v, n]) => `<button data-a="groep" data-v="${v}" ${S.groep === v ? 'aria-current="page"' : ''}>${n} (${tel(v)})</button>`).join('')}</div><div id="lijst">${klantLijst()}</div>`;
 };
 ACTIE.groep = v => { S.groep = v; S.zoek = ''; teken(); };
 ACTIE.klant = id => { if (blad.open) blad.close(); if (S.tab !== 'klant') S.terug = S.tab; S.klant = id; naar('klant'); };
@@ -42,7 +42,7 @@ SCHERM.klant = () => {
   <div class="kaart">${rij('Adres', esc(adresVol(k)))}${rij('Etage', esc(k.etage))}${rij('Tarief', k.tarief === null && k.binnen === 'altijd' ? '' : k.tarief === null ? '<span class="open_">nog invullen</span>' : euro(k.tarief))}${rij('Binnen', k.binnen === 'nooit' ? 'Nee' : `${k.binnen === 'altijd' ? 'Altijd' : 'Soms'}, ${k.binnenTarief === null ? '<span class="open_">prijs nog invullen</span>' : `dan ${euro(k.binnenTarief)}`}`)}
   ${rij('Betaalt met', BETAAL[k.betaal])}${rij('Planning', `Week ${k.week}, ${DAGEN[k.dag - 1].toLowerCase()}${k.tijd ? ` rond ${k.tijd}` : ''}<br>${RITME[k.ritme]}`)}${v ? `<button class="rij" data-a="beurt" data-v="${v.id}"><span class="n lab">Volgende beurt</span><span>${metDag(v.op)}</span><span class="pijl">›</span></button>` : ''}
   ${rij('Opmerking', esc(k.notitie))}${D.velden.map(x => k.extra[x.id] === undefined ? '' : rij(esc(x.titel), veldTekst(x, k.extra[x.id]))).join('')}</div>
-  ${k.status === 'gestopt' ? '' : `<div class="acties"><button class="knop stil" data-a="afspraak" data-v="${k.id}">Losse afspraak</button><button class="knop stil" data-a="pauze" data-v="${k.id}">On hold of stop</button></div>`}
+  ${k.status === 'gestopt' ? '' : `<div class="acties"><button class="knop stil" data-a="afspraak" data-v="${k.id}">Extra beurt</button><button class="knop stil" data-a="pauze" data-v="${k.id}">Pauze of stoppen</button></div>`}
   <div class="gkop"><span>Geschiedenis</span></div>
   ${jaren.map(j => { const g = bs.filter(b => b.op.startsWith(j)); return `<div class="gkop"><span>${j}, ${aantal(g.length, 'beurt', 'beurten')}</span><span>${euro(R.som(g))}</span></div><div class="kaart">${g.map(b => `<button class="rij" data-a="beurt" data-v="${b.id}"><span class="n">${datum(b.op)}<small>${BETAAL[b.betaal]}${b.binnen ? ' · ook binnen' : ''} · ${b.betaald ? 'betaald' : '<span class="open_">nog betalen</span>'}${b.notitie ? ` · ${esc(b.notitie)}` : ''}</small></span><span class="bed">${euro(b.bedrag)}</span><span class="pijl">›</span></button>`).join('')}</div>`; }).join('') || '<p class="leeg">Nog geen beurten. Vink je er een af in het overzicht, dan staat hij hier.</p>'}`;
 };
@@ -50,7 +50,24 @@ ACTIE.vraagklaar = id => doe(() => metTerug('De vraag is afgehandeld.', zet('kla
 ACTIE.wijzig = id => klantBlad(klant(id));
 ACTIE.nieuweklant = () => klantBlad();
 ACTIE.afspraak = id => afspraakBlad(klant(id));
-ACTIE.hervat = id => doe(() => metTerug(`${adres(klant(id))} is weer actief.`, zet('klanten', id, { ...klant(id), status: 'actief', pauzeTot: null, reden: '' })));
+ACTIE.hervat = id => doe(() => metTerug(`${adres(klant(id))} is weer actief.`, zet('klanten', id, { ...klant(id), status: 'actief', pauzeTot: null, pauzeOk: false, reden: '' })));
+
+// Een pauze loopt bijna af: melding op het overzicht, tot er een afspraak is of de pauze langer duurt
+const pauzeKaart = () => R.pauzeBijna(D.klanten, D.vandaag).map(k => `<button class="let" data-a="pauzeklaar" data-v="${k.id}"><span><b>${esc(adres(k))}: pauze ${k.pauzeTot > D.vandaag ? `tot ${lang(k.pauzeTot)}` : 'is voorbij'}</b><span class="kl">Tik om een nieuwe afspraak te maken</span></span><span class="pijl">›</span></button>`).join('');
+ACTIE.pauzeklaar = id => {
+  const k = klant(id), begin = k.pauzeTot > D.vandaag ? k.pauzeTot : D.vandaag, eerste = R.naPauze(k, begin);
+  const f = toon(`${kop('Nieuwe afspraak', 'Later')}<div class="duim"><h1>${esc(adres(k))}</h1><p class="uitleg">${esc(adresVol(k))}<br>Pauze tot ${lang(k.pauzeTot)}${k.reden ? `, ${esc(k.reden)}` : ''}</p>
+    ${invoer('op', 'Eerste beurt', eerste.op, `type="date" min="${D.vandaag}"`)}<p class="uitleg">Volgens de vaste ronde is dat ${metDag(eerste.op)}. Daarna gaat de ronde gewoon door.</p>
+    ${FOUT}<button class="knop">Afspraak vastzetten</button><div class="acties"><button type="button" class="knop stil" id="p-langer">Langer pauze</button><button type="button" class="knop stil" id="p-stop">Klant stopt</button></div></div>`, () => {
+    const op = f.op.value;
+    if (!op || op < D.vandaag) throw new Error('Kies een datum vanaf vandaag.');
+    const tot = op < begin ? op : begin, b = R.naPauze(k, tot), bid = R.beurtId(k, b.ronde), w = [zet('klanten', id, { ...k, pauzeTot: tot, pauzeOk: true })];
+    if (op !== b.op) w.push(zet('beurten', bid, { klant: id, ronde: b.ronde, op, van: null, status: 'gepland', bedrag: null, binnen: k.binnen === 'altijd', betaal: k.betaal, betaald: null, notitie: '' }));
+    return metTerug(`${adres(k)} staat op ${metDag(op)}.`, ...w);
+  });
+  f.querySelector('#p-langer').onclick = () => ACTIE.pauze(id);
+  f.querySelector('#p-stop').onclick = () => { ACTIE.pauze(id); const s = blad.querySelector('[value=gestopt]'); s.checked = true; s.form.onchange(); };
+};
 
 const NIEUWESTRAAT = '+nieuw';
 // verder: na het bewaren door naar het volgende punt van 'Nog in te vullen'; de vraag is dan afgehandeld
@@ -115,12 +132,12 @@ function klantBlad(k, verder) {
 }
 ACTIE.pauze = id => {
   const k = klant(id);
-  const f = toon(`${kop('On hold of stop')}<p class="uitleg">${esc(adres(k))}. De geschiedenis blijft altijd bewaard.</p>
-    ${seg('soort', 'Wat gebeurt er', [['hold', 'Even on hold'], ['gestopt', 'Klant stopt']], 'hold')}
-    <div id="p-tot">${invoer('tot', 'Weer starten op (mag leeg)', '', `type="date" min="${D.vandaag}"`)}</div>
+  const f = toon(`${kop('Pauze of stoppen')}<p class="uitleg">${esc(adres(k))}. De geschiedenis blijft altijd bewaard.</p>
+    ${seg('soort', 'Wat gebeurt er', [['hold', 'Even pauze'], ['gestopt', 'Klant stopt']], 'hold')}
+    <div id="p-tot">${invoer('tot', 'Pauze tot (mag leeg)', k.pauzeTot > D.vandaag ? k.pauzeTot : '', `type="date" min="${D.vandaag}"`)}<p class="uitleg">Twee weken van tevoren zie je een melding op het overzicht, om een nieuwe afspraak te maken. Zonder datum krijg je geen melding.</p></div>
     ${invoer('reden', 'Reden (mag leeg)', '', 'maxlength="200" placeholder="Bijvoorbeeld verhuisd"')}${FOUT}<button class="knop">Opslaan</button>`, () => {
     const hold = f.soort.value === 'hold';
-    return metTerug(`${adres(k)} is ${hold ? 'on hold gezet' : 'gestopt'}.`, zet('klanten', id, { ...k, status: f.soort.value, pauzeTot: hold ? f.tot.value || null : null, reden: f.reden.value }));
+    return metTerug(`${adres(k)} is ${hold ? 'op pauze gezet' : 'gestopt'}.`, zet('klanten', id, { ...k, status: f.soort.value, pauzeTot: hold ? f.tot.value || null : null, pauzeOk: false, reden: f.reden.value }));
   });
   f.onchange = () => { f.querySelector('#p-tot').hidden = f.soort.value !== 'hold'; };
 };

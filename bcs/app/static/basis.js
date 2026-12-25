@@ -74,7 +74,7 @@ function toast(tekst, knop, actie) {
   if (knop) t.querySelector('button').onclick = () => { t.className = ''; actie(); };
   t.className = 'aan';
   clearTimeout(toastTijd);
-  toastTijd = setTimeout(() => { t.className = ''; }, knop ? 8000 : 4000);
+  toastTijd = setTimeout(() => { t.className = ''; }, knop ? 6000 : 3000);
 }
 let bezig = false;
 async function doe(werk) { // voor acties buiten een formulier; een dubbele tik telt één keer

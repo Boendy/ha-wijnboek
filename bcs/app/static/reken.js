@@ -18,7 +18,16 @@
   const aanDeBeurt = (k, ronde) => ronde >= k.start && (ronde - k.start) % (k.ritme / 4) === 0;
   const loopt = (k, op) => k.status === 'actief' || (k.status === 'hold' && !!k.pauzeTot && op >= k.pauzeTot);
 
-  // Alle beurten van en met 'van' t/m 'tot'. Wat vastligt (gedaan, verplaatst, overgeslagen, losse afspraak) komt uit D.beurten,
+  // Pauzes die binnen twee weken aflopen, of al voorbij zijn, zonder nieuwe afspraak
+  const pauzeBijna = (klanten, vandaag) => klanten.filter(k => k.status === 'hold' && k.pauzeTot && !k.pauzeOk && plus(k.pauzeTot, -14) <= vandaag).sort((a, b) => a.pauzeTot.localeCompare(b.pauzeTot));
+  // Eerste vaste beurt vanaf een datum
+  function naPauze(k, vanaf) {
+    let r = Math.max(k.start, plaats(vanaf).ronde);
+    while (!aanDeBeurt(k, r) || datumVan(r, k.week, k.dag) < vanaf) r++;
+    return { ronde: r, op: datumVan(r, k.week, k.dag) };
+  }
+
+  // Alle beurten van en met 'van' t/m 'tot'. Wat vastligt (gedaan, verplaatst, overgeslagen, extra beurt) komt uit D.beurten,
   // de rest volgt uit het vaste schema van de klant.
   function beurten(D, van, tot) {
     const klant = new Map(D.klanten.map(k => [k.id, k])), vast = new Set(D.beurten.map(b => b.id)), uit = [];
@@ -75,7 +84,7 @@
   }
   // Verplaatsen voor vast: week en dag van de klant veranderen. Blijft de beurt in dezelfde ronde, dan volgt hij vanzelf mee.
   // Later, over de grens van een ronde: de oude beurt vervalt en het schema begint in de nieuwe ronde.
-  // Eerder, over de grens: in die ronde is al een beurt geweest, dus deze wordt een losse afspraak en het schema gaat daarna door.
+  // Eerder, over de grens: in die ronde is al een beurt geweest, dus deze wordt een extra beurt en het schema gaat daarna door.
   // 'beurt' is de vaste regel voor de oude plek (null: weghalen, undefined: niets doen), 'los' een extra afspraak.
   function verplaatsVoorgoed(b, op) {
     const p = plaats(op), klant = { ...b.k, week: p.week, dag: p.dag }, weg = b.vast ? null : undefined;
@@ -109,6 +118,6 @@
     const werk = (b.werk || []).filter(w => !(D.werk || []).some(o => o.week === w.week && o.dag === w.dag && o.titel === w.titel)).map(w => ({ tekst: '', ...w, id: nieuwId() }));
     return { straten: straten.filter(s => klanten.some(k => k.straat === s.id)), klanten, al, werk };
   }
-  const Reken = { leesBestand, todo, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
+  const Reken = { pauzeBijna, naPauze, leesBestand, todo, ANKER, plus, verschil, datumVan, plaats, beurtId, prijs, aanDeBeurt, loopt, beurten, klantVolgorde, rust, som, totaal, maand, maandPlus, maandEind, ronde, openstaand, alsGedaan, nietGedaan, kaal, verplaatsVoorgoed, eersteRonde, centen };
   if (typeof module !== 'undefined') module.exports = Reken; else wortel.Reken = Reken;
 })(typeof window === 'undefined' ? null : window);

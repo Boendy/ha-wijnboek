@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.3.0
+
+- Twee weken voordat een pauze afloopt staat er een melding op het overzicht, om een nieuwe afspraak te maken.
+- Duidelijkere namen: "Extra beurt" in plaats van losse afspraak, "Pauze" in plaats van on hold.
+- Grotere knoppen om buiten met één duim te bedienen, en elke tik op Gedaan is meteen terug te draaien.
+
 ## 0.2.2
 
 - "Nog in te vullen" staat alleen nog bij Vragen, niet meer op het overzicht.
