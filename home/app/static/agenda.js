@@ -26,8 +26,8 @@ async function haalWeken(ma) { // met twee weken eromheen, zodat verder vegen me
 function dagVak(lijst, d, half) {
   const as = lijst.filter(a => a.op <= d && a.eindOp >= d);
   return `<div class="dg ${half ? 'half' : ''} ${d === D.vandaag ? 'nu' : ''} ${S.doel && S.doel.dag === d ? 'doel' : ''}"><button class="dk" data-a="nieuweafspraak" data-v="${d}" aria-label="Afspraak toevoegen op ${metDag(d)}">${kort(d)}</button>${as.map(a => {
-    const k = kleur(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
-    return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}"><i style="background:${esc(k)};color:${inkt(k)}">${label}</i> ${esc(a.titel)}</button>`;
+    const ks = kleuren(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
+    return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}">${ks.length > 1 ? `<i class="lagen" style="--lagen:${esc(lagen(ks))}">${label}</i>` : `<i style="background:${esc(ks[0])};color:${inkt(ks[0])}">${label}</i>`} ${esc(a.titel)}</button>`;
   }).join('')}</div>`;
 }
 SCHERM.agenda = () => {

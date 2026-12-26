@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.2.4
+
+- Ook de groten hebben een eigen kleur (blauw en oranje, aan te passen met `kleur` in de instellingen).
+- Gaat een afspraak over meer mensen, dan staan hun kleuren in laagjes. "Kids" en "kinderen" betekent alle kinderen.
+
 ## 0.2.3
 
 - Een toets zonder oefenmoment staat bij Taken in plaats van bovenaan het overzicht.

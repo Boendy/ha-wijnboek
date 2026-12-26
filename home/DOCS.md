@@ -27,7 +27,7 @@ Via het adres van buiten bewaart home de app, de laatst opgehaalde afspraken en 
 
 | Optie | Uitleg |
 |---|---|
-| `personen` | Wie erin mag: `naam` (zoals in de agenda), `ha_gebruiker` (id), `email` (voor Cloudflare Access) en `melding` (`notify.mobile_app_...`). De naam later wijzigen maakt er een andere persoon van |
+| `personen` | Wie erin mag: `naam` (zoals in de agenda), `ha_gebruiker` (id), `email` (voor Cloudflare Access) `kleur` (`#rrggbb`) en `melding` (`notify.mobile_app_...`). De naam later wijzigen maakt er een andere persoon van |
 | `kinderen` | `naam` (zoals in de agenda) en `kleur` (`#rrggbb`) |
 | `adres` | Adres van buiten, zodat een melding de app opent |
 | `cf_team_domain`, `cf_aud` | Van de Access-applicatie. Leeg: toegang van buiten staat uit |
