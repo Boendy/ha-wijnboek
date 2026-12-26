@@ -281,7 +281,7 @@ class Test(unittest.TestCase):
             return [a["id"] for a in call("alles")[1]["afspraken"]]
         self.assertNotIn("v1", alle())
         self.assertEqual([a["id"] for a in call("zoek", {"q": "beug cafe"})[1]["afspraken"]], ["v1"])
-        self.assertEqual({a["id"] for a in call("zoek", {"q": "BEUGEL"}, ANNA)[1]["afspraken"]}, {"v1", "v2"})
+        self.assertEqual({a["id"] for a in call("zoek", {"q": "BEUGEL"}, ANNA)[1]["afspraken"]}, {"v1"})
         self.assertIn("v3", [a["id"] for a in call("zoek", {"q": "beugel"})[1]["afspraken"]])
         self.assertEqual([a["id"] for a in call(f"dagen?van={ver}&tot={dag(406)}", wie=ANNA)[1]["afspraken"]], ["v1"])
         self.assertEqual(call(f"dagen?van={ver}&tot={dag(600)}")[0], 400)

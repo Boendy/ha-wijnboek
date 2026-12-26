@@ -97,13 +97,13 @@ ACTIE.zoek = () => {
     const q = veld.value.trim(), woorden = kaal(q).split(/\s+/), mijn = ++beurt;
     clearTimeout(klok);
     if (q.length < 2) { gevonden = []; uit.innerHTML = '<p class="uitleg" style="margin-top:14px">Zoek op een naam, een woord of een plek. Een deel van een woord mag ook.</p>'; return; }
-    const hier = D.afspraken.filter(a => !a.vervallen && woorden.every(w => kaal(`${a.titel} ${a.plek}`).includes(w)));
+    const hier = D.afspraken.filter(a => !a.vervallen && a.eindOp >= D.bereik[0] && woorden.every(w => kaal(`${a.titel} ${a.plek}`).includes(w)));
     vul(hier, 'Ook verder weg kijken…');
     klok = setTimeout(async () => {
       let ver = [], stand;
       try {
         ({ afspraken: ver } = await api('zoek', { q }));
-        stand = `${hier.length + ver.length ? '' : 'Niets gevonden. '}Gezocht van drie jaar terug tot twee jaar vooruit.`;
+        stand = `${hier.length + ver.length ? '' : 'Niets gevonden. '}Gezocht van drie maanden terug tot twee jaar vooruit.`;
       } catch (e) { stand = `Verder weg zoeken lukt nu niet. ${esc(e.message.replace(' Er is niets opgeslagen.', ''))}`; }
       if (mijn !== beurt || !f.isConnected) return;
       const al = new Set(hier.map(ref));

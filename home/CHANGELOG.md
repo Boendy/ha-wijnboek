@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.1
+
+- Zoeken kijkt drie maanden terug in plaats van drie jaar, en nog steeds twee jaar vooruit. Het gewone ophalen bij Google vraagt een kortere periode op.
+
 ## 0.2.0
 
 - Zoeken in de weekagenda: op een naam, een woord of een plek, van drie jaar terug tot twee jaar vooruit.
