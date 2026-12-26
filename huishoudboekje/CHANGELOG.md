@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Betaalmaand: nieuwe keuze "Geen vaste maand", voor kosten zoals onderhoud of een reparatie. Poen vraagt dan niet meer naar een maand.
+- Komt zo'n rekening, dan tik je in het potje op "betaald" en vul je in wat het kostte. Je kunt dat ook meer keren per jaar doen.
+- Een teruggezette back-up onthoudt nu ook dat je akkoord was met een lagere inleg van een potje.
+
 ## 0.21.1
 
 - De knop "Verbeteren" staat nu direct onder de contractmeldingen en valt meer op: blauw, met het aantal in een rondje.

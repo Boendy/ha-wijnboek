@@ -105,6 +105,11 @@ const { id: _, ...spKaal } = sp;
 assert.deepStrictEqual(R.schoonItem('potjes', spKaal, []), spKaal);
 assert.deepStrictEqual(Object.keys(R.schoonItem('potjes', { naam: 'x', posten: [], saldo: null, saldoOp: null }, [])), ['naam', 'posten', 'saldo', 'saldoOp']);
 for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inleg: 1.5 }, { saldo: null }]) assert.throws(() => R.schoonItem('potjes', { ...spKaal, ...fout }, []), /beschadigd/);
+assert.deepStrictEqual(R.schoonItem('potjes', { ...spKaal, laag: 8300 }, []), { ...spKaal, laag: 8300 }); // akkoord met een te lage inleg blijft bewaard
+// Geen vaste maand: blijft bewaard, maar niet samen met een maand of bij kosten per maand
+{ const f = { naam: 'Onderhoud', bedrag: 60000, freq: 'jaar', categorie: 'Jaarlasten', maand: null, contract: null, wisselend: true };
+  assert.deepStrictEqual(R.schoonItem('posten', f, []), f);
+  for (const x of [{ maand: 3 }, { freq: 'maand' }, { wisselend: 'ja' }]) for (const g of [R.controleer({ ...f, ...x }, []), R.schoonItem('posten', { ...f, ...x }, [])]) assert(!('wisselend' in g)); }
 // Kosten zonder potje: alleen kwartaal en jaar, niet wat al in een potje zit of bewust zonder potje is
 { const p = (id, bedrag, freq, categorie = 'Jaarlasten', meer = {}) => ({ id, naam: id, bedrag, freq, categorie, maand: null, contract: null, ...meer });
   const ps = [p('a', 12000, 'jaar'), p('b', 9000, 'kwartaal', 'Wonen'), p('c', 5000, 'maand', 'Wonen'), p('d', 6000, 'jaar', 'Sparen'), p('e', 6000, 'jaar', 'Inkomen'), p('f', 6000, 'jaar', 'Overig', { zelf: true }), p('g', 6000, 'jaar'), p('h', 0, 'jaar')];

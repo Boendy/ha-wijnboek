@@ -283,7 +283,8 @@
     const categorie = schoneCategorie(p.categorie, categorieen);
     const c = p.contract;
     if (c && c.start && c.eind && c.eind <= c.start) throw new Error('De einddatum moet na de startdatum liggen.');
-    return { ...p, categorie, naam: p.naam.trim().slice(0, 80), maand: p.freq === 'maand' ? null : p.maand };
+    const { wisselend, ...rest } = p, maand = p.freq === 'maand' ? null : p.maand;
+    return { ...rest, categorie, naam: p.naam.trim().slice(0, 80), maand, ...(wisselend === true && p.freq !== 'maand' && !maand ? { wisselend: true } : {}) }; // wisselend: komt op geen vast moment
   }
 
   // Controleert een item uit een back-upbestand en laat onbekende velden weg. Zelfde regels als SCHOON in server.py.
@@ -297,7 +298,7 @@
       const c = i.contract;
       if (!PER[i.freq] || !(i.maand == null || (Number.isInteger(i.maand) && i.maand >= 1 && i.maand <= 12)) || (c && ![0, 1, 2, 3].includes(c.opzeg))) mis();
       return controleer({ naam, bedrag: i.bedrag, freq: i.freq, categorie: i.categorie, maand: i.maand ?? null,
-        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg, ...(c.vrij === true && !c.eind ? { vrij: true } : {}) } : null, ...(!c && i.geenContract === true ? { geenContract: true } : {}), ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}) }, categorieen);
+        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg, ...(c.vrij === true && !c.eind ? { vrij: true } : {}) } : null, ...(!c && i.geenContract === true ? { geenContract: true } : {}), ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}), wisselend: i.wisselend }, categorieen);
     }
     if (soort === 'potjes') {
       if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
@@ -306,7 +307,7 @@
       const id = x => typeof x === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(x), b = i.betaald;
       if (pot.saldo === null || !pot.saldoOp || !Number.isInteger(i.dag) || !((i.dag >= 1 && i.dag <= 28) || i.dag === 31) || !id(i.rekening)
         || !b || typeof b !== 'object' || !Object.entries(b).every(([k, v]) => id(k) && /^\d{4}-(0[1-9]|1[0-2])$/.test(v))) mis();
-      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b }, ...(i.doel ? { doel: centen(i.doel) } : {}),
+      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b }, ...(i.laag ? { laag: centen(i.laag) } : {}), ...(i.doel ? { doel: centen(i.doel) } : {}),
         ...(i.eind ? { eind: dag(i.eind) } : {}), ...(i.vanaf ? { vanaf: { op: dag(i.vanaf.op), bedrag: centen(i.vanaf.bedrag) } } : {}) };
     }
     if (soort === 'rekeningen') {

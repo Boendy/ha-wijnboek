@@ -163,6 +163,13 @@ class Test(unittest.TestCase):
             self.assertEqual(next(p for p in call("alles")[1]["posten"] if p["id"] == f"zelfpost{i}").get("zelf", False), blijft)
             self.assertEqual(call("samen", "POST", {"zet": [{"soort": "posten", "id": f"zelfpost{i}", "versie": 1, "item": None}]})[0], 200)
 
+    def test_5_geen_vaste_maand(self):
+        for i, (extra, blijft) in enumerate((({}, True), ({"maand": 3}, False), ({"freq": "maand"}, False), ({"wisselend": "ja"}, False))):
+            item = {**POST, "freq": "jaar", "maand": None, "wisselend": True, **extra}
+            self.assertEqual(call(f"posten/wisselpost{i}", "PUT", {"versie": None, "item": item})[0], 200)
+            self.assertEqual(next(p for p in call("alles")[1]["posten"] if p["id"] == f"wisselpost{i}").get("wisselend", False), blijft)
+            self.assertEqual(call("samen", "POST", {"zet": [{"soort": "posten", "id": f"wisselpost{i}", "versie": 1, "item": None}]})[0], 200)
+
     def test_5_contractvelden(self):
         c = {"start": None, "eind": None, "opzeg": 1}
         for i, (extra, contract, geen) in enumerate((({"contract": {**c, "vrij": True}}, {**c, "vrij": True}, False), ({"contract": {**c, "eind": "2027-01-01", "vrij": True}}, {**c, "eind": "2027-01-01"}, False),
