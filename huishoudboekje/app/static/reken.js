@@ -322,7 +322,7 @@
       const id = x => typeof x === 'string' && /^[A-Za-z0-9_-]{6,60}$/.test(x), b = i.betaald;
       if (pot.saldo === null || !pot.saldoOp || !Number.isInteger(i.dag) || !((i.dag >= 1 && i.dag <= 28) || i.dag === 31) || !id(i.rekening)
         || !b || typeof b !== 'object' || !Object.entries(b).every(([k, v]) => id(k) && /^\d{4}-(0[1-9]|1[0-2])$/.test(v))) mis();
-      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b }, ...(i.laag ? { laag: centen(i.laag) } : {}), ...(i.doel ? { doel: centen(i.doel) } : {}),
+      return { ...pot, inleg: centen(i.inleg), maandelijks: centen(i.maandelijks), dag: i.dag, rekening: i.rekening, betaald: { ...b }, ...(i.laag ? { laag: centen(i.laag) } : {}), ...(i.vrij === true ? { vrij: true } : {}), ...(i.doel ? { doel: centen(i.doel) } : {}),
         ...(i.eind ? { eind: dag(i.eind) } : {}), ...(i.vanaf ? { vanaf: { op: dag(i.vanaf.op), bedrag: centen(i.vanaf.bedrag) } } : {}) };
     }
     if (soort === 'rekeningen') {

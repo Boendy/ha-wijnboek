@@ -13,7 +13,7 @@ const alleenPotjes = r => Math.abs(vrijOp(r)) < 100; // er staat geen ander spaa
 // Dingen die bij elkaar horen gaan in één keer naar de server: alles of niets
 const samen = async zet => api('samen', 'POST', { zet: await Promise.all(zet.map(async x => ({ ...x, item: x.item && await inpakken(x.soort, x.id, stempel(x.soort, x.id, x.item)) }))) });
 const rekeningZet = (r, erbij = 0) => ({ soort: 'rekeningen', id: r.id, versie: r.versie, item: R.legVast(r, D.potjes, D.vandaag, erbij) });
-const zonderLeeg = ({ doel, eind, laag, ...pot }) => ({ ...pot, ...(doel ? { doel } : {}), ...(eind ? { eind } : {}), ...(laag ? { laag } : {}) });
+const zonderLeeg = ({ doel, eind, laag, vrij, ...pot }) => ({ ...pot, ...(vrij ? { vrij: true } : {}), ...(doel ? { doel } : {}), ...(eind ? { eind } : {}), ...(laag ? { laag } : {}) });
 const potZet = (pot, nieuw) => ({ soort: 'potjes', id: pot.id, versie: pot.versie, item: zonderLeeg({ ...inhoud(pot), ...nieuw }) });
 // Nieuw saldo voor een potje; 'erbij' is wat er daardoor op de rekening zelf bij komt of af gaat
 const begin_ = pot => pot.vanaf || { op: pot.saldoOp, bedrag: pot.saldo }; // begin van de lijn in de grafiek

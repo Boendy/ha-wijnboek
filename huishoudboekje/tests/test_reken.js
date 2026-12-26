@@ -106,6 +106,7 @@ assert.deepStrictEqual(R.schoonItem('potjes', spKaal, []), spKaal);
 assert.deepStrictEqual(Object.keys(R.schoonItem('potjes', { naam: 'x', posten: [], saldo: null, saldoOp: null }, [])), ['naam', 'posten', 'saldo', 'saldoOp']);
 for (const fout of [{ dag: 30 }, { rekening: '../x' }, { betaald: null }, { inleg: 1.5 }, { saldo: null }]) assert.throws(() => R.schoonItem('potjes', { ...spKaal, ...fout }, []), /beschadigd/);
 assert.deepStrictEqual(R.schoonItem('potjes', { ...spKaal, laag: 8300 }, []), { ...spKaal, laag: 8300 }); // akkoord met een te lage inleg blijft bewaard
+assert.deepStrictEqual(R.schoonItem('potjes', { ...spKaal, vrij: true }, []), { ...spKaal, vrij: true });
 // Geen vaste maand: blijft bewaard, maar niet samen met een maand of bij kosten per maand
 { const f = { naam: 'Onderhoud', bedrag: 60000, freq: 'jaar', categorie: 'Jaarlasten', maand: null, contract: null, wisselend: true };
   assert.deepStrictEqual(R.schoonItem('posten', f, []), f);

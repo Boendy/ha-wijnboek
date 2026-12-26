@@ -401,6 +401,8 @@ def schoon_potje(b):
             p["eind"] = _datum(b["eind"], "einddatum")
         if b.get("laag"):  # bewust minder inleg dan de rekeningen kosten: akkoord zolang er niet meer dan dit nodig is
             p["laag"] = _centen(b["laag"])
+        if b.get("vrij") is True:  # spaarpotje zonder doel: telt als vrij spaargeld
+            p["vrij"] = True
         if isinstance(b.get("vanaf"), dict):  # waar de grafiek begint
             p["vanaf"] = {"op": _datum(b["vanaf"].get("op"), "begindatum"), "bedrag": _centen(b["vanaf"].get("bedrag"))}
             if not p["vanaf"]["op"]:
