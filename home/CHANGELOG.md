@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.6
+
+- De schakelaar "Blijven herinneren tot het gedaan is" staat alleen nog bij een taak als er voor iemand meldingen zijn ingesteld.
+
 ## 0.2.5
 
 - De iPhone biedt bij tekstvelden niet meer aan om een contact automatisch in te vullen. Dat geldt voor alle velden, ook voor zoeken en "Wat is er nodig?".
