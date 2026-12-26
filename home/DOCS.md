@@ -17,6 +17,8 @@ Gewoon is wat zich herhaalt: een reeks in Google, of dezelfde tekst op dezelfde 
 
 Schoolzaken om 08:00 in de gezinsagenda telt home als "die dag", niet als echte tijd.
 
+home bewaart de agenda van 35 dagen terug tot 200 dagen vooruit. Weken daarbuiten haalt de weekagenda op bij Google zodra je ernaartoe gaat. Zoeken kijkt van drie jaar terug tot twee jaar vooruit.
+
 ## Instellingen
 
 | Optie | Uitleg |

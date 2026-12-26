@@ -12,6 +12,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import unicodedata
 import urllib.request
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,7 +35,8 @@ HA_WS = os.environ.get("HOME_HA_WS", "ws://supervisor/core/websocket")
 INGRESS_IP = os.environ.get("HOME_INGRESS_IP", "172.30.32.2")
 TIK = float(os.environ.get("HOME_TIK", "30"))  # hoe vaak de achtergrond kijkt, in seconden
 SYNC_ELKE = 180
-TERUG, VOORUIT = 35, 200  # dagen van de agenda die home bijhoudt
+TERUG, VOORUIT = 35, 200  # dagen van de agenda die home bijhoudt; andere weken komen los van Google
+ZOEK_TERUG, ZOEK_VOORUIT, ZOEK_VERS = 3 * 366, 2 * 366, 1800  # dagen waarin zoeken kijkt, en hoeveel seconden dat bewaard blijft
 MAX_BODY = 256 * 1024
 MAX_TAKEN = 5000
 BEWAAR_DAGEN, BEWAAR_UPDATES, BEWAAR_KLAAR = 14, 5, 60
@@ -72,6 +74,8 @@ jwks = jwt.PyJWKClient(os.environ.get("HOME_CERTS", f"https://{TEAM}/cdn-cgi/acc
 
 _lock = threading.RLock()       # database
 _google_lock = threading.Lock()  # één ding tegelijk met Google, zodat ophalen en wegschrijven elkaar niet kruisen
+_zoek_lock = threading.Lock()    # twee keer tegelijk zoeken haalt het maar één keer op
+_archief = {}                    # agenda -> (wanneer opgehaald, afspraken), alleen om in te zoeken
 _wek = threading.Event()
 
 
@@ -216,9 +220,14 @@ def gezinsagenda():
 
 
 def lees_afspraken(wie=None):
-    """Alle afspraken met wat home erin herkent. Met wie: alleen wat die mag zien."""
+    """Alle bewaarde afspraken met wat home erin herkent. Met wie: alleen wat die mag zien."""
     with _lock:
         rijen = [json.loads(r["data"]) for r in con.execute("SELECT data FROM afspraken")]
+    return herkend(rijen, wie)
+
+
+def herkend(rijen, wie=None):
+    with _lock:
         onthouden = {r["sleutel"]: bool(r["gewoon"]) for r in con.execute("SELECT * FROM gewoon")}
     van = {a["id"]: a["van"] for a in agendas()}
     rijen = [{**a, "van": van[a["agenda"]]} for a in rijen if a["agenda"] in van and (wie is None or van[a["agenda"]] in ("", wie))]
@@ -234,21 +243,48 @@ def lees_afspraak(ref, wie):
     cal, eid = ref
     if not mag_zien(cal, wie):
         raise ValueError("Deze afspraak is er niet meer.")
-    a = next((a for a in lees_afspraken(wie) if a["agenda"] == cal and a["id"] == eid), None)
-    if not a:
-        raise ValueError("Deze afspraak is er niet meer.")
-    return a
+    def zoek():
+        return next((a for a in lees_afspraken(wie) if a["agenda"] == cal and a["id"] == eid), None)
+
+    if a := zoek():
+        return a
+    with _google_lock:  # buiten de bewaarde periode: van Google, en vanaf nu bewaard zodat er een taak aan kan hangen
+        try:
+            e = google().haal(cal, eid)
+        except GoogleFout as fout:
+            if fout.code not in (404, 410):
+                raise
+            e = {}
+        if e.get("status") not in (None, "cancelled") and not e.get("recurrence"):
+            bewaar_afspraak(cal, e)
+    if a := zoek():
+        return a
+    raise ValueError("Deze afspraak is er niet meer.")
 
 
 def bewaar_afspraak(cal, e):
     a = herken.uit_google(e, cal)
     with _lock, con:
         con.execute("INSERT OR REPLACE INTO afspraken VALUES(?,?,?)", (cal, a["id"], json.dumps(a, ensure_ascii=False)))
+    _archief.pop(cal, None)
     return a
 
 
-def haal_agenda(cal):
-    van, tot = nu() - timedelta(days=TERUG), nu() + timedelta(days=VOORUIT)
+def bewaar_tot():
+    """Tot wanneer home de agenda bijhoudt. Hangt er een taak aan een latere afspraak, dan tot voorbij die afspraak."""
+    laatste = nu().date() + timedelta(days=VOORUIT)
+    with _lock:
+        dagen = {(r["agenda"], r["id"]): json.loads(r["data"])["op"] for r in con.execute("SELECT * FROM afspraken")}
+    for t in lees_taken():
+        if t["status"] in ("open", "gevraagd"):
+            for d in (t["op"], dagen.get(tuple(t["afspraak"] or ()))):
+                if d:
+                    laatste = max(laatste, date.fromisoformat(d) + timedelta(days=31))
+    return datetime.combine(laatste, nu().timetz())
+
+
+def haal_agenda(cal, van=None, tot=None):
+    van, tot = van or nu() - timedelta(days=TERUG), tot or bewaar_tot()
     ruw = [herken.uit_google(e, cal) for e in google().lijst(cal, van.isoformat(), tot.isoformat())]
     ruw = [a for a in ruw if a]
     # Een vervallen training telt alleen als de reeks daarna nog doorgaat; anders is de hele reeks gestopt.
@@ -272,6 +308,51 @@ def bewaar_agenda(cal, afspraken):
     with _lock, con:
         con.execute("DELETE FROM afspraken WHERE agenda=?", (cal,))
         con.executemany("INSERT OR REPLACE INTO afspraken VALUES(?,?,?)", [(cal, a["id"], json.dumps(a, ensure_ascii=False)) for a in afspraken])
+
+
+def bereik():
+    """De dagen die home zelf heeft, met een dag speling omdat het ophalen niet precies om middernacht gebeurt."""
+    d = nu().date()
+    return (d - timedelta(days=TERUG - 2)).isoformat(), (d + timedelta(days=VOORUIT - 2)).isoformat()
+
+
+def dagen_van_google(van, tot, wie):
+    """Afspraken in een periode die home niet bijhoudt, rechtstreeks van Google."""
+    if tot < van or date.fromisoformat(tot) - date.fromisoformat(van) > timedelta(days=62):
+        raise ValueError("Deze periode is te lang.")
+    # vier weken ruimer, want daaraan ziet home of iets gewoon is
+    begin, eind = op_tijd(van, "00:00") - timedelta(days=28), op_tijd(tot, "23:59") + timedelta(days=28)
+    rijen = [a for x in agendas() if x["van"] in ("", wie) for a in haal_agenda(x["id"], begin, eind)]
+    return [{**a, "voorstel": []} for a in herkend(rijen, wie) if a["op"] <= tot and a["eindOp"] >= van]
+
+
+def kaal(tekst):
+    return unicodedata.normalize("NFKD", tekst).encode("ascii", "ignore").decode().lower()
+
+
+def zoek_verder(q, wie):
+    """Zoekt buiten de dagen die home bijhoudt. Van een reeks alleen de dichtstbijzijnde keer ervoor en erna."""
+    woorden, (van, tot) = kaal(_tekst(q, 80)).split(), bereik()
+    if not woorden:
+        return []
+    rijen = []
+    for x in agendas():
+        if x["van"] not in ("", wie):
+            continue
+        with _zoek_lock:
+            t, lijst = _archief.get(x["id"], (0, None))
+            if lijst is None or t < time.time() - ZOEK_VERS:
+                lijst = haal_agenda(x["id"], nu() - timedelta(days=ZOEK_TERUG), nu() + timedelta(days=ZOEK_VOORUIT))
+                _archief[x["id"]] = (time.time(), lijst)
+        rijen += [a for a in lijst if not a["vervallen"] and not van <= a["op"] <= tot and all(w in kaal(f"{a['titel']} {a['plek']}") for w in woorden)]
+    uit, gehad = [], set()
+    for a in sorted((a for a in rijen if a["op"] > tot), key=lambda a: a["op"]) + sorted((a for a in rijen if a["op"] < van), key=lambda a: a["op"], reverse=True):
+        reeks = (a["reeks"], a["op"] > tot)
+        if a["reeks"] and reeks in gehad:
+            continue
+        gehad.add(reeks)
+        uit.append(a)
+    return [{**a, "voorstel": []} for a in herkend(uit[:200], wie)]
 
 
 def sync():
@@ -443,6 +524,7 @@ def uit_google_weg(ref):
                 raise
         with _lock, con:
             con.execute("DELETE FROM afspraken WHERE agenda=? AND id=?", ref)
+        _archief.pop(ref[0], None)
 
 
 def wijzig_titel(ref, hoe):
@@ -691,6 +773,7 @@ def wijzig_reeks(cal, rid, body, schuif=0):
         with _lock:
             oud = {a["id"]: _oorsprong(a) for a in lees_afspraken() if a["agenda"] == cal and rid in (a["id"], a["reeks"])}
         google().wijzig(cal, rid, body)
+        _archief.pop(cal, None)
         afspraken = haal_agenda(cal)
         nieuw = {_oorsprong(a): a["id"] for a in afspraken if rid in (a["id"], a["reeks"])}
         with _lock:
@@ -724,6 +807,7 @@ def afspraak_bewaren(b, wie):
             if not herhaal:
                 bewaar_afspraak(cal, e)
         if herhaal:
+            _archief.pop(cal, None)
             sync()  # de losse keren komen van Google
         else:
             with _lock:
@@ -800,6 +884,7 @@ def afspraak_terug(b, wie):
         if not e.get("recurrence"):
             bewaar_afspraak(ref[0], e)
     if e.get("recurrence"):
+        _archief.pop(ref[0], None)
         sync()
 
 
@@ -1022,7 +1107,7 @@ def alles(wie):
         if a["soort"] == "feestje" and a["wie"] and (*ref, "kopen") not in weg and not any(t["afspraak"] == list(ref) and t["soort"] == "kopen" for t in taken):
             a["voorstel"].append("kopen")
     g = instel("google")
-    return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "personen": [{"id": i, "naam": p["naam"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
+    return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
             "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie),
             "bezet": {t["id"]: bezet_rond(t, wie) for t in taken if t["wie"] == wie and t["status"] == "gevraagd" and t["op"]},
             "koppeling": {"email": g and g["client_email"], "agendas": agendas(), "sync": instel("sync")}}
@@ -1201,6 +1286,9 @@ class Handler(BaseHTTPRequestHandler):
             if p == "oefenplan":
                 q = parse_qs(urlparse(self.path).query)
                 return {"momenten": oefenplan(_ref([q["agenda"][0], q["id"][0]], wie), wie)}
+            if p == "dagen":
+                q = parse_qs(urlparse(self.path).query)
+                return {"afspraken": dagen_van_google(_dag(q["van"][0], "Kies een dag."), _dag(q["tot"][0], "Kies een dag."), wie)}
             if p == "reeks":
                 q = parse_qs(urlparse(self.path).query)
                 return reeks_info(_ref([q["agenda"][0], q["id"][0]], wie))
@@ -1261,6 +1349,8 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if p == "sync":
             return sync()
+        if p == "zoek":
+            return {"afspraken": zoek_verder(b.get("q"), wie)}
         return False
 
     def do_GET(self):

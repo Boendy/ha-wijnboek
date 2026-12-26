@@ -9,6 +9,7 @@ const ICOON = {
   agenda: lijn('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
   taken: lijn('<path d="M4 6l2 2 3-4M4 16l2 2 3-4M12 7h8M12 17h8"/>'),
   meer: lijn('<path d="M4 7h16M4 12h16M4 17h16"/>'), plus: lijn('<path d="M12 5v14M5 12h14"/>'),
+  zoek: lijn('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'), omlaag: lijn('<path d="M6 9l6 6 6-6"/>'),
   links: lijn('<path d="M15 5l-7 7 7 7"/>'), rechts: lijn('<path d="M9 5l7 7-7 7"/>'),
   zon: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
   maan: lijn('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),
@@ -17,7 +18,7 @@ const ICOON = {
 const GEENVUL = 'autocomplete="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"';
 
 let D = null;
-const S = { tab: 'overzicht', week: 0, van: null }; // wat er op het scherm staat
+const S = { tab: 'overzicht', week: 0, doel: null, van: null }; // wat er op het scherm staat
 const SCHERM = {}; // tab -> functie die html geeft
 const ACTIE = {};  // data-a -> functie(waarde, knop)
 
@@ -42,7 +43,9 @@ const anderen = () => D.personen.filter(p => p.id !== D.wie);
 const naamVan = id => (D.personen.find(p => p.id === id) || { naam: 'Wie kan' }).naam;
 const ref = a => `${a.agenda}\n${a.id}`;
 const refLijst = a => [a.agenda, a.id];
-const afspraak = r => D.afspraken.find(a => ref(a) === r);
+const afspraak = r => { // eerst wat home bijhoudt, dan een week van verder weg of iets uit het zoeken
+  for (const lijst of [D.afspraken, ...[...VER.values()].map(w => w.lijst), gevonden]) { const a = lijst.find(x => ref(x) === r); if (a) return a; }
+};
 const taak = id => D.taken.find(t => t.id === id);
 const takenBij = a => D.taken.filter(t => t.afspraak && t.afspraak.join('\n') === ref(a));
 const kopVan = titel => titel.split('|')[0].trim();

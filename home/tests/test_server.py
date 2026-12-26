@@ -272,6 +272,32 @@ class Test(unittest.TestCase):
         call("afspraak/terug", {"afspraak": [G, eid]})
         self.assertIn(eid, [a["id"] for a in call("alles")[1]["afspraken"]])
 
+    def test_ver_weg(self):
+        ver, oud = dag(400), dag(-300)
+        for i, titel, op in (("v1", "Bo beugel | Café Zuid", ver), ("v2", "Bo beugel", oud)):
+            self.zet(G, nep.event(i, titel, op, "10:00", "10:30"))
+        self.zet(PRIVE, nep.event("v3", "Beugel geheim", ver, "10:00", "10:30"))
+        def alle():
+            return [a["id"] for a in call("alles")[1]["afspraken"]]
+        self.assertNotIn("v1", alle())
+        self.assertEqual([a["id"] for a in call("zoek", {"q": "beug cafe"})[1]["afspraken"]], ["v1"])
+        self.assertEqual({a["id"] for a in call("zoek", {"q": "BEUGEL"}, ANNA)[1]["afspraken"]}, {"v1", "v2"})
+        self.assertIn("v3", [a["id"] for a in call("zoek", {"q": "beugel"})[1]["afspraken"]])
+        self.assertEqual([a["id"] for a in call(f"dagen?van={ver}&tot={dag(406)}", wie=ANNA)[1]["afspraken"]], ["v1"])
+        self.assertEqual(call(f"dagen?van={ver}&tot={dag(600)}")[0], 400)
+        # wijzigen kan, en daarna vindt zoeken de nieuwe naam
+        self.assertEqual(call("afspraak", {"afspraak": [G, "v1"], "titel": "Bo ortho", "op": dag(401), "tijd": "10:00", "eind": "10:30"})[0], 200)
+        self.assertEqual([a["op"] for a in call("zoek", {"q": "ortho"})[1]["afspraken"]], [dag(401)])
+        # een taak bij een afspraak ver weg blijft staan als home opnieuw ophaalt
+        tid = call("taak", {"wat": "Iets kopen", "soort": "kopen", "wie": "tom", "afspraak": [G, "v1"], "op": dag(2)})[1]["id"]
+        for _ in range(2):
+            call("sync", {})
+        self.assertIn(tid, self.taken())
+        self.assertIn("v1", alle())
+        call("afspraak/weg", {"afspraak": [G, "v1"]})
+        self.assertNotIn(tid, self.taken())
+        self.assertEqual(call("zoek", {"q": "ortho"})[1]["afspraken"], [])
+
     def test_hoort_erbij(self):
         self.zet(G, nep.event("bieb", "Fien bieb", dag(2), "15:00", "16:00"))
         def anders():

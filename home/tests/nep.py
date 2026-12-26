@@ -3,7 +3,7 @@ import json
 import threading
 from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 from websockets.exceptions import ConnectionClosed
@@ -64,7 +64,9 @@ class Google(BaseHTTPRequestHandler):
         if len(pad) == 2:
             return self.antwoord(200, {"summary": f"Agenda {pad[1]}"})
         if len(pad) == 3 and self.command == "GET":
-            return self.antwoord(200, {"items": [x for e in cal.values() for x in losse_keren(e)]})
+            q = {k: v[0][:10] for k, v in parse_qs(urlparse(self.path).query).items()}
+            begin = lambda x: next(iter((x.get("start") or x["originalStartTime"]).values()))[:10]
+            return self.antwoord(200, {"items": [x for e in cal.values() for x in losse_keren(e) if q["timeMin"] <= begin(x) <= q["timeMax"]]})
         if self.command == "POST":
             Google.teller += 1
             e = {"id": f"nieuw{Google.teller}", "status": "confirmed", **b}

@@ -9,7 +9,7 @@ function teken() {
   const knop = (t, tekst) => `<button data-a="tab" data-v="${t}" class="${S.tab === t ? 'aan' : ''}" ${S.tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${tekst}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('agenda', 'Agenda')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('taken', 'Taken')}${knop('meer', 'Meer')}</div>`;
 }
-ACTIE.tab = tab => { $('#toast').className = ''; S.tab = tab; teken(); scrollTo(0, 0); };
+ACTIE.tab = tab => { $('#toast').className = ''; if (tab === 'agenda' && S.tab === tab) S.week = 0; S.doel = null; S.tab = tab; teken(); scrollTo(0, 0); };
 ACTIE.sluit = () => blad.close();
 ACTIE.nieuw = () => {
   if (!D.koppeling.agendas.some(a => !a.van)) { ACTIE.nieuwetaak(); return; }

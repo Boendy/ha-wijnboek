@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- Zoeken in de weekagenda: op een naam, een woord of een plek, van drie jaar terug tot twee jaar vooruit.
+- Tik op de maand boven de weekagenda om naar een dag in een andere maand of een ander jaar te springen. "Vandaag" brengt je terug.
 - Afspraak wijzigen met één tik: "Wijzig" rechtsboven, en meteen na het opslaan.
 - Herhalen: elke dag, week, twee weken, maand of jaar, met een laatste dag als je wilt. Ook voor een afspraak die er al staat.
 - Een reeks wijzigen: alleen deze keer of alle keren. Verwijderen: alleen deze keer of ook alle volgende.
