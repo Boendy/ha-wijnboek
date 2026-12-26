@@ -57,8 +57,10 @@ dialog{border:0;padding:0;color:inherit;background:var(--verloop) top/100% 3px n
 dialog.boven{inset:0 0 auto;top:var(--onder);transform:translateY(-100%);margin:0 auto;max-height:calc(var(--hoog) - 8px)}
 dialog:focus{outline:0}
 dialog::backdrop{background:rgba(4,26,53,.55)}
-dialog .chs+.fout:empty,#n-fout:empty{display:none}
-.erbij{display:flex;gap:8px;margin-bottom:14px}.erbij .in{flex:1}.erbij .knop{width:auto;min-height:48px;padding:0 16px;white-space:nowrap}#n-vast{padding-top:12px}#n-vast:empty{padding:0;margin:0 0 12px}#n-veel:empty{display:none}
+dialog .fout:empty{min-height:0;margin:0}
+.reden{color:var(--let)}.vraagrij{display:flex;gap:8px;margin-bottom:10px}.vraagrij .knop{flex:1}.vraagrij #a-zelf{flex:0 0 34%}
+.krap .kop{margin-bottom:2px}.krap h1{font-size:21px;margin-bottom:10px!important}.krap .f{margin-bottom:0}.krap .f>.l{display:none}.krap .dagk{margin:12px 4px 6px}.krap .kaart{margin-bottom:6px}.krap .chs{gap:6px;margin-bottom:10px}.krap button.ch{padding:0 11px;font-size:15px}.krap .rij{min-height:44px;padding:4px 0}.krap .schak{margin-bottom:0}#n-taken .n{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#n-taken small{margin:0;white-space:nowrap}
+.erbij{display:flex;gap:8px;margin-bottom:10px}.erbij .in{flex:1}.erbij .knop{width:auto;min-height:48px;padding:0 16px;white-space:nowrap}#n-vast{padding-top:8px}#n-vast:empty{padding:0;margin:0 0 12px}#n-veel:empty{display:none}
 dialog form{padding:14px 20px calc(22px + env(safe-area-inset-bottom))}
 dialog .kop{display:grid;grid-template-columns:1fr auto 1fr;font-size:16px}dialog .kop>:first-child{justify-self:start}dialog .kop>:last-child{justify-self:end}
 [hidden]{display:none!important}

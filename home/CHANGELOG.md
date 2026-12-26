@@ -2,8 +2,9 @@
 
 ## 0.2.2
 
+- Het blad van een afspraak is een stuk korter, zodat je op een telefoon minder schuift: "Kan jij?" en "Ik doe het" naast elkaar, de keuzes op één regel. "Iets kopen" en gewoon "Oefenen" vragen gaat via "Wat is er nodig?"; bij een toets staat Oefenen er nog wel, en "Ik doe het" opent daar meteen de oefenmomenten.
 - "Wat is er nodig?" bij een afspraak: vaste knoppen voor oppas en vrij nemen, een invulveld, en de zes dingen die jullie het vaakst gebruiken. Eén tik zet het bij jouw taken; tik daarna op de taak om hem te wijzigen of aan een ander te geven.
-- De knop "Kan jij?" is even groot als de andere knoppen, en rustiger als iemand het al doet.
+- De knop "Kan jij?" is wit als iemand het al doet.
 
 ## 0.2.1
 
