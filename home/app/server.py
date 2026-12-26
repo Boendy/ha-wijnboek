@@ -46,6 +46,8 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 
 # soort taak -> hoeveel dagen vooraf het herinneren begint
 VOORLOOP = {"taak": 1, "kopen": 3, "regelen": 7, "oppas": 14, "vrij": 14, "tas": 1, "oefenen": 0, "brengen": 0, "halen": 0, "erbij": 0, "doen": 0}
+NODIG = ("taak", "kopen", "regelen", "tas")  # wat je zelf bij een afspraak zet; oppas en vrij nemen hebben een vaste knop
+BEGIN = ("Tas klaarzetten", "Cadeautje kopen", "Vervoer regelen", "Eten meenemen", "Afmelden", "Betalen")  # tot er genoeg eigen woorden zijn
 RIJ = tuple(herken.DOET)  # staat in de titel van de afspraak: '| Naam brengt'
 STANDAARD = {"avond": "19:30", "stilVan": "22:00", "stilTot": "08:00", "huiswerk": False, "toets": True, "anders": True}
 
@@ -145,6 +147,7 @@ CREATE TABLE IF NOT EXISTS afspraken(agenda TEXT NOT NULL, id TEXT NOT NULL, dat
 CREATE TABLE IF NOT EXISTS instel(sleutel TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS gewoon(sleutel TEXT PRIMARY KEY, gewoon INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS overgeslagen(agenda TEXT, id TEXT, soort TEXT, PRIMARY KEY(agenda, id, soort));
+CREATE TABLE IF NOT EXISTS gebruikt(sleutel TEXT PRIMARY KEY, wat TEXT NOT NULL, n INTEGER NOT NULL, laatst INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS gestuurd(sleutel TEXT PRIMARY KEY, t INTEGER NOT NULL, later INTEGER);
 CREATE TABLE IF NOT EXISTS knoppen(code TEXT PRIMARY KEY, wie TEXT NOT NULL, soort TEXT NOT NULL, ref TEXT NOT NULL, t INTEGER NOT NULL);
 """)
@@ -572,6 +575,22 @@ def _persoon(v):
     return v or None
 
 
+def tel(t, erbij):
+    """Houdt bij wat jullie het vaakst bij een afspraak zetten. Uit een privéagenda telt niet mee, want deze lijst ziet iedereen."""
+    if not t["afspraak"] or t["soort"] not in NODIG or t["afspraak"][0] not in {a["id"] for a in agendas() if not a["van"]}:
+        return
+    with _lock, con:
+        con.execute("INSERT INTO gebruikt VALUES(?,?,?,?) ON CONFLICT(sleutel) DO UPDATE SET n=n+?, wat=excluded.wat, laatst=max(laatst, excluded.laatst)",
+                    (t["wat"].lower(), t["wat"], max(erbij, 0), int(time.time()), erbij))
+        con.execute("DELETE FROM gebruikt WHERE n<=0")
+
+
+def veel_gebruikt():
+    with _lock:
+        eigen = [r["wat"] for r in con.execute("SELECT wat FROM gebruikt ORDER BY n DESC, laatst DESC LIMIT 6")]
+    return (eigen + [w for w in BEGIN if w.lower() not in {e.lower() for e in eigen}])[:6]
+
+
 def taak_maken(b, wie):
     """Nieuwe taak of een wijziging. Voor een ander is het eerst een vraag."""
     oud = lees_taak(b["id"]) if b.get("id") else None
@@ -606,6 +625,8 @@ def taak_maken(b, wie):
         taak_naar_google(t, gezinsagenda())
     t["volgende"] = eerste(t)
     schrijf_taak(t)
+    if not oud:
+        tel(t, 1)
     _wek.set()
     return t["id"]
 
@@ -699,6 +720,8 @@ def taak_weg(tid, wie):
     if t["afspraak"] and t["soort"] in RIJ and t["status"] == "open":
         wijzig_titel(t["afspraak"], lambda s: herken.eraf(s, f"{PERSONEN[t['wie']]['naam']} {herken.DOET[t['soort']]}"))
     wis_taak(tid)
+    if t["status"] != "klaar":  # toch niet nodig, of een tikfout
+        tel(t, -1)
 
 
 def verzet(tid, minuten_later):
@@ -1107,7 +1130,7 @@ def alles(wie):
             a["voorstel"].append("kopen")
     g = instel("google")
     return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
-            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie),
+            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "veel": veel_gebruikt(),
             "bezet": {t["id"]: bezet_rond(t, wie) for t in taken if t["wie"] == wie and t["status"] == "gevraagd" and t["op"]},
             "koppeling": {"email": g and g["client_email"], "agendas": agendas(), "sync": instel("sync")}}
 

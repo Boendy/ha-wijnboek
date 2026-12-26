@@ -2,6 +2,7 @@
 
 ## 0.2.2
 
+- "Wat is er nodig?" bij een afspraak: vaste knoppen voor oppas en vrij nemen, een invulveld, en de zes dingen die jullie het vaakst gebruiken. Eén tik zet het bij jouw taken; tik daarna op de taak om hem te wijzigen of aan een ander te geven.
 - De knop "Kan jij?" is even groot als de andere knoppen, en rustiger als iemand het al doet.
 
 ## 0.2.1
