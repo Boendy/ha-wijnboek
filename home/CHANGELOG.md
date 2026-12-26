@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.5
+
+- De iPhone biedt bij tekstvelden niet meer aan om een contact automatisch in te vullen. Dat geldt voor alle velden, ook voor zoeken en "Wat is er nodig?".
+
 ## 0.2.4
 
 - Ook de groten hebben een eigen kleur (blauw en oranje, aan te passen met `kleur` in de instellingen).
