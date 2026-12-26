@@ -2,6 +2,7 @@
 
 ## 0.2.1
 
+- Zonder verbinding opent home gewoon, met de laatst opgehaalde agenda en taken. Taken afvinken kan dan ook; dat wordt verstuurd zodra er weer verbinding is. Geldt voor het adres van buiten, niet binnen Home Assistant.
 - Zoeken kijkt drie maanden terug in plaats van drie jaar, en nog steeds twee jaar vooruit. Het gewone ophalen bij Google vraagt een kortere periode op.
 
 ## 0.2.0

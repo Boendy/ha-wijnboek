@@ -1169,8 +1169,9 @@ def pagina(naam):
 
 
 INDEX, START = pagina("index.html"), pagina("start.html")
-INDEX_APP = INDEX.replace(b'href="openbaar/', b'href="/openbaar/')  # onder /app/ zit alles achter de login, ook de iconen
 APP_VERSIE = hashlib.sha1(INDEX).hexdigest()[:10]
+INDEX = INDEX.replace(b'<html ', f'<html data-app="{APP_VERSIE}" '.encode(), 1)  # zo weet de pagina zelf of hij oud is
+INDEX_APP = INDEX.replace(b'href="openbaar/', b'href="/openbaar/')  # onder /app/ zit alles achter de login, ook de iconen
 
 
 class Handler(BaseHTTPRequestHandler):

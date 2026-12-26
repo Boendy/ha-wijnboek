@@ -27,8 +27,9 @@ ACTIE.pak = id => doe(() => { const t = taak(id); return stuur('taak', { ...t, w
 ACTIE.tik = id => {
   const t = taak(id), klaar = t.status !== 'klaar', oppas = klaar && t.soort === 'oppas' && t.afspraak;
   const af = extra => stuur(`taak/${id}/${klaar ? 'klaar' : 'open'}`, extra);
-  const terug = () => toast(klaar ? 'Gedaan.' : 'Staat weer open.', 'Terugzetten', () => doe(() => stuur(`taak/${id}/${klaar ? 'open' : 'klaar'}`)));
-  if (!oppas) { const open = blad.open; if (open) blad.close(); doe(async () => { await af(); terug(); }); return; }
+  const vink = k => stuur(`taak/${id}/${k ? 'klaar' : 'open'}`).catch(e => { if (e.code !== 0 || !WEB) throw e; return vinkLater(id, k); });
+  const terug = () => toast(`${klaar ? 'Gedaan.' : 'Staat weer open.'}${zonder ? ' Wordt later bijgewerkt.' : ''}`, 'Terugzetten', () => doe(() => vink(!klaar)));
+  if (!oppas) { const open = blad.open; if (open) blad.close(); doe(async () => { await vink(klaar); terug(); }); return; }
   const f = toon(`${kop('Oppas geregeld')}${invoer('oppas', 'Wie komt er oppassen?', '', 'maxlength="60"')}<p class="uitleg">Dit komt achter de afspraak in Google Agenda.</p>${FOUT}<button class="knop">Gedaan</button>`, async () => { await af({ oppas: f.oppas.value }); terug(); });
 };
 function taakBlad(t) {

@@ -106,6 +106,10 @@ class Test(unittest.TestCase):
         self.assertEqual(call("alles", base=buiten)[0], 404)
         self.assertEqual(call("alles", base=buiten + "/app")[0], 403)
         self.assertNotIn("PRIVATE KEY", json.dumps(call("alles")[1]))
+        with urllib.request.urlopen(buiten + "/sw.js") as r:  # moet op / staan om de hele site te mogen bedienen
+            self.assertIn("javascript", r.headers["Content-Type"])
+        with urllib.request.urlopen(buiten + "/app/") as r:
+            self.assertIn(f'data-app="{call("alles")[1]["app"]}"', r.read().decode())
         with urllib.request.urlopen(buiten + "/") as r:
             self.assertIn("Inloggen", r.read().decode())
 
