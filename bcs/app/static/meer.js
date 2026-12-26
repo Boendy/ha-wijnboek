@@ -7,10 +7,11 @@ SCHERM.meer = () => {
   <div class="gkop"><span>Eigen kolommen bij een klant</span></div><div class="kaart">${D.velden.map(v => `<button class="rij" data-a="veld" data-v="${v.id}"><span class="n">${esc(v.titel)}<small>${TYPE[v.type]}</small></span><span class="pijl">›</span></button>`).join('')}<button class="rij knopt" data-a="veld">+ Kolom toevoegen</button></div>
   <div class="gkop"><span>Straten</span></div><div class="kaart">${D.straten.map(s => `<button class="rij" data-a="straat" data-v="${s.id}"><span class="n">${esc(s.afk)}<small>${esc([s.straat, s.plaats].filter(Boolean).join(', ') || 'Nog niet ingevuld')}</small></span><span class="lab">${aantal(D.klanten.filter(k => k.straat === s.id).length, 'klant', 'klanten')}</span><span class="pijl">›</span></button>`).join('')}<button class="rij knopt" data-a="straat">+ Straat toevoegen</button></div>
   <div class="gkop"><span>App</span></div><div class="kaart"><button class="rij" data-a="inlezen"><span class="n">Klanten inlezen uit een bestand</span><span class="pijl">›</span></button><button class="rij" data-a="geschiedenis"><span class="n">Wijzigingen terugdraaien</span><span class="pijl">›</span></button>
+  <button class="rij" data-a="kopie"><span class="n">Back-up<small>${kopieTekst()}</small></span><span class="pijl">›</span></button>
   <button class="rij" data-a="thema"><span class="n">Donkere weergave</span><span class="lab">${Thema.nu() === 'dark' ? 'Aan' : 'Uit'}</span></button>
   ${vb ? '<button class="rij" data-a="wisvoorbeeld"><span class="n" style="color:var(--fout)">Voorbeeldklanten weghalen</span></button>' : ''}
   ${location.pathname.startsWith('/app/') ? '<a class="rij" href="/cdn-cgi/access/logout"><span class="n">Uitloggen</span></a>' : ''}</div>
-  <p class="uitleg">Ingelogd als ${esc(D.wie)}. Elke nacht maakt de app een back-up.</p>`;
+  <p class="uitleg">Ingelogd als ${esc(D.wie)}.</p>`;
 };
 ACTIE.thema = () => { Thema.zet(Thema.nu() === 'dark' ? 'light' : 'dark'); teken(); };
 function veldBlad(v) {

@@ -1,4 +1,6 @@
 """Draaien: python3 bcs/tests/test_server.py (vereist PyJWT[crypto]). Alle klanten zijn verzonnen."""
+import base64
+import gzip
 import json
 import os
 import subprocess
@@ -11,6 +13,10 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 SERVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "server.py")
 BASE = "http://127.0.0.1:18299"
 IK = {"X-Remote-User-Id": "id-een", "X-Remote-User-Display-Name": "Een"}
@@ -18,9 +24,14 @@ IK = {"X-Remote-User-Id": "id-een", "X-Remote-User-Display-Name": "Een"}
 
 class NepHA(BaseHTTPRequestHandler):
     berichten = []
+    bestanden = []
 
     def do_POST(self):
-        self.berichten.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.berichten.append(b)
+        if self.path.endswith("/send_document"):  # net als Home Assistant: zelf het bestand ophalen, vanaf een ander adres dan ingress
+            with urllib.request.urlopen(b["url"], timeout=5) as r:
+                self.bestanden.append(r.read())
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"[]")
@@ -59,7 +70,7 @@ def start(map_, poort, ingress, **opties):
     with open(os.path.join(map_, "o.json"), "w") as f:
         json.dump({"toegestane_ha_gebruikers": ["id-een"], "telegram": "notify.test", **opties}, f)
     p = subprocess.Popen([sys.executable, SERVER], stdout=subprocess.DEVNULL, env={**os.environ, "BCS_OPTIONS": os.path.join(map_, "o.json"),
-        "BCS_DB": os.path.join(map_, "b.db"), "BCS_BACKUP_DIR": os.path.join(map_, "backup"), "BCS_PORT": str(poort), "BCS_INGRESS_IP": ingress,
+        "BCS_DB": os.path.join(map_, "b.db"), "BCS_BACKUP_DIR": os.path.join(map_, "backup"), "BCS_PORT": str(poort), "BCS_INGRESS_IP": ingress, "BCS_ZELF": f"http://127.0.0.2:{poort}",
         "BCS_HA_API": "http://127.0.0.1:18298"})
     for _ in range(50):
         try:
@@ -169,6 +180,45 @@ class Test(unittest.TestCase):
 
     def test_backup(self):
         self.assertTrue(any(f.startswith("dag-") for f in os.listdir(os.path.join(self.tmp.name, "backup"))))
+
+    def test_versleutelde_backup_en_terugzetten(self):
+        b64 = lambda b: base64.b64encode(b).decode()
+        prive = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+        publiek = prive.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        slot = {"publiek": b64(publiek), "zout": b64(b"z" * 16), "iv": b64(b"i" * 12), "prive": b64(b"ingepakt" * 9), "iter": 600000, "hoe": "dag"}
+        self.assertEqual(call("kopie", "POST", {**slot, "publiek": b64(b"geen sleutel")})[0], 400)
+        self.assertEqual(call("kopie", "POST", {**slot, "iter": 1000})[0], 400)
+        samen(zet("klanten", "terug01", klant(huisnr="77", notitie="heel geheim")))
+        self.assertEqual(call("kopie", "POST", slot)[0], 200)
+        with self.assertRaises(urllib.error.HTTPError):  # de link werkt alleen tijdens het versturen
+            urllib.request.urlopen(NepHA.berichten[-1]["url"], timeout=5)
+        ruw = NepHA.bestanden[-1]
+        self.assertNotIn(b"geheim", ruw)
+        f = {k: base64.b64decode(v) if isinstance(v, str) and k not in ("app",) else v for k, v in json.loads(ruw).items()}
+        sleutel = prive.decrypt(f["sleutel"], padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))
+        pak = AESGCM(sleutel).decrypt(f["iv2"], f["data"], None)
+        self.assertIn("heel geheim", gzip.decompress(pak).decode())
+        stand = call("alles")[1]
+        self.assertTrue(stand["kopie"]["aan"] and stand["kopie"]["laatst"] and not stand["kopie"]["fout"])
+        self.assertNotIn(slot["prive"], json.dumps(stand))
+
+        voor = self.alles("klanten")["terug01"]
+        samen(zet("klanten", "terug01", klant(huisnr="88"), voor["versie"]), zet("klanten", "terug02", klant()))
+        self.assertEqual(call("terugzetten", "POST", {"data": b64(pak)})[0], 200)  # zonder proef: false verandert er niets
+        self.assertEqual(self.alles("klanten")["terug01"]["huisnr"], "88")
+        self.assertEqual(call("terugzetten", "POST", {"data": b64(pak), "proef": False})[0], 200)
+        na = self.alles("klanten")
+        self.assertEqual((na["terug01"]["huisnr"], na["terug01"]["nr"], "terug02" in na), ("77", voor["nr"], False))
+        self.assertEqual(samen(zet("klanten", "terug01", klant(), voor["versie"] + 1))[0], 409)  # een telefoon met de oude stand
+        kopie = next(k["bestand"] for k in call("kopieen")[1] if k["bestand"].startswith("voor-"))
+        self.assertEqual(call("terugzetten", "POST", {"bestand": kopie, "proef": False})[0], 200)  # ook het terugzetten is terug te draaien
+        self.assertEqual(self.alles("klanten")["terug01"]["huisnr"], "88")
+
+        for fout in ({"bestand": "../b.db"}, {"data": "AAAA"}, {"data": b64(gzip.compress(b"{}"))}, {"data": b64(gzip.compress(b'{"x":1}')[:-9])},
+                     {"data": b64(gzip.compress(json.dumps({"items": [["kluis", "abcdef", "{}", 1, 0]], "log": [], "nr": 1}).encode()))}, {}):
+            self.assertEqual(call("terugzetten", "POST", {**fout, "proef": False})[0], 400, fout)
+        self.assertEqual(self.alles("klanten")["terug01"]["huisnr"], "88")
+        self.assertEqual(call("kopieen", headers={})[0], 403)
 
 
 if __name__ == "__main__":

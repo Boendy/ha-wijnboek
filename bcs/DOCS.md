@@ -25,6 +25,8 @@ Van buiten is alleen de startpagina op `/` open. De app staat onder `/app/`; zet
 
 Alles staat in `/data/bcs.db` op je eigen Home Assistant en is niet versleuteld: wie bij Home Assistant kan, kan erbij. Elke dag een gecontroleerde back-up in `/data/backup` (14 dagen), en een kopie vóór elke update.
 
+Onder Meer > Back-up stel je een versleutelde back-up in die naar Telegram gaat. Het wachtwoord blijft in de browser: de server krijgt alleen een publieke sleutel en kan de back-up dus zelf niet openen. Wachtwoord kwijt betekent dat die back-ups niet meer te openen zijn. Terugzetten kan op dezelfde plek, ook op een nieuwe installatie.
+
 Zet nooit echte klantgegevens in deze repository, die is openbaar.
 
 ## Testen

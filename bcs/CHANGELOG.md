@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.5.0
+
+- Versleutelde back-up naar Telegram, elke dag of elke week. Alleen te openen met het wachtwoord dat je zelf kiest.
+- Een back-up terugzetten kan nu in de app zelf, uit een bestand of uit de kopieën van de laatste 14 dagen.
+
 ## 0.4.0
 
 - Ook binnen gedaan? Dan vul je het bedrag per keer in.

@@ -4,20 +4,29 @@ Draait als Home Assistant-app. Toegang alleen voor Home Assistant-gebruikers (vi
 Cloudflare Access) die in de instellingen staan. Bedragen zijn hele centen. Het rekenwerk (ronde van 4 weken, inkomsten)
 gebeurt in de browser, zie reken.js; de server bewaart en controleert alleen.
 """
+import base64
+import gzip
 import hashlib
+import io
 import json
 import os
 import re
+import secrets
+import socket
 import sqlite3
 import threading
 import time
 import urllib.request
+import zlib
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 import jwt
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 OPTIONS_FILE = os.environ.get("BCS_OPTIONS", "/data/options.json")
 DB_FILE = os.environ.get("BCS_DB", "/data/bcs.db")
@@ -26,12 +35,14 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 PORT = int(os.environ.get("BCS_PORT", "8099"))
 HA_API = os.environ.get("BCS_HA_API", "http://supervisor/core/api")
 INGRESS_IP = os.environ.get("BCS_INGRESS_IP", "172.30.32.2")
+ZELF = os.environ.get("BCS_ZELF", f"http://{socket.gethostname()}:{PORT}")  # zo haalt Home Assistant de back-up hier op
 TZ = ZoneInfo("Europe/Amsterdam")
 MAX_BODY = 4 * 1024 * 1024
+MAX_KOPIE = 32 * 1024 * 1024
 MAX_ITEMS = 50_000
 MAX_SAMEN = 500
 EERSTE_NR = 1001
-BEWAAR_DAGEN, BEWAAR_UPDATES = 14, 5
+BEWAAR_DAGEN, BEWAAR_UPDATES, BEWAAR_VOOR = 14, 5, 5
 ITEM_ID = r"[A-Za-z0-9_-]{6,60}"
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
@@ -134,6 +145,7 @@ CREATE TABLE IF NOT EXISTS items(soort TEXT NOT NULL, id TEXT NOT NULL, data TEX
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, wie TEXT, actie TEXT, soort TEXT, item TEXT,
   ervoor TEXT, erna TEXT);
 CREATE TABLE IF NOT EXISTS meldingen(t INTEGER);
+CREATE TABLE IF NOT EXISTS kluis(id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS teller(id INTEGER PRIMARY KEY CHECK(id=1), nr INTEGER NOT NULL);
 """)
 con.execute("INSERT OR IGNORE INTO teller VALUES(1,?)", (EERSTE_NR,))
@@ -340,6 +352,13 @@ SCHOON = {"straten": schone_straat, "klanten": schone_klant, "beurten": schone_b
 
 
 # ---------------------------------------------------------------- Telegram
+def telegram(dienst, gegevens, wacht):
+    req = urllib.request.Request(f"{HA_API}/services/telegram_bot/{dienst}", method="POST", data=json.dumps({"entity_id": TELEGRAM, **gegevens}).encode(),
+                                 headers={"Authorization": f"Bearer {os.environ.get('SUPERVISOR_TOKEN', '')}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=wacht):
+        pass
+
+
 def meld():
     """Seintje dat er antwoorden klaarstaan. Bewust zonder inhoud: daar kunnen klantgegevens in staan."""
     if not TELEGRAM:
@@ -349,21 +368,193 @@ def meld():
         if con.execute("SELECT COUNT(*) FROM meldingen WHERE t>?", (nu - 86400,)).fetchone()[0] >= 10:
             raise ValueError("Er zijn vandaag al veel seintjes gestuurd. Je antwoorden zijn wel bewaard.")
     tekst = f"🪟 BCS: vragen beantwoord: {len(lees('antwoorden'))}, open ideeën: {len([i for i in lees('ideeen') if not i['klaar']])}. Bekijk ze in de app."
-    req = urllib.request.Request(HA_API + "/services/telegram_bot/send_message", method="POST",
-                                 data=json.dumps({"entity_id": TELEGRAM, "message": tekst, "parse_mode": "plain_text"}).encode(),
-                                 headers={"Authorization": f"Bearer {os.environ.get('SUPERVISOR_TOKEN', '')}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20):
-        pass
+    telegram("send_message", {"message": tekst, "parse_mode": "plain_text"}, 20)
     with _lock, con:
         con.execute("INSERT INTO meldingen VALUES(?)", (nu,))
 
 
+# ---------------------------------------------------------------- versleutelde back-up naar Telegram
+# De browser maakt van het wachtwoord een sleutelpaar. De server krijgt alleen het slot (publiek) en de ingepakte sleutel (prive),
+# dus hij kan wel een back-up op slot doen maar hem niet openen. Het wachtwoord komt hier nooit langs.
+KLUIS_VELDEN = ("publiek", "zout", "iv", "prive")
+LOG_KOLOMMEN = ("t", "wie", "actie", "soort", "item", "ervoor", "erna")
+EENMALIG = {}  # pad -> bestand, alleen zolang het versturen duurt
+_versturen = threading.Lock()
+
+
+def lees_kluis():
+    with _lock:
+        r = con.execute("SELECT data FROM kluis").fetchone()
+    return json.loads(r["data"]) if r else None
+
+
+def zet_kluis(k):
+    with _lock, con:
+        con.execute("INSERT OR REPLACE INTO kluis VALUES(1,?)", (json.dumps(k),))
+
+
+def kopie_stand():
+    k = lees_kluis()
+    return {"kan": bool(TELEGRAM), "aan": bool(k), **({v: k.get(v) for v in ("hoe", "sinds", "wie", "laatst", "fout")} if k else {})}
+
+
+def schone_kluis(b, wie):
+    for v in KLUIS_VELDEN:
+        if not re.fullmatch(r"[A-Za-z0-9+/=]{16,8000}", str(b.get(v))):
+            raise ValueError("Het wachtwoord instellen is niet gelukt.")
+    try:
+        sleutel = serialization.load_der_public_key(base64.b64decode(b["publiek"]))
+    except Exception:
+        raise ValueError("Het wachtwoord instellen is niet gelukt.") from None
+    if not isinstance(sleutel, rsa.RSAPublicKey) or sleutel.key_size < 3072:
+        raise ValueError("Het wachtwoord instellen is niet gelukt.")
+    return {**{v: b[v] for v in KLUIS_VELDEN}, "iter": _getal(b.get("iter"), 600_000, 5_000_000, "Het wachtwoord instellen is niet gelukt."),
+            "hoe": _keuze(b.get("hoe"), ("dag", "week"), "Kies hoe vaak."), "sinds": int(time.time()), "wie": wie, "laatst": None, "merk": None, "fout": None}
+
+
+def inhoud(c):
+    """Alles wat nodig is om de app terug te zetten, uit deze database of uit een kopie."""
+    return {"items": [list(r) for r in c.execute("SELECT soort, id, data, versie, verwijderd FROM items ORDER BY soort, id")],
+            "log": [list(r) for r in c.execute(f"SELECT {','.join(LOG_KOLOMMEN)} FROM log ORDER BY id")],
+            "nr": c.execute("SELECT nr FROM teller").fetchone()[0]}
+
+
+def op_slot(k, tekst):
+    """Eén bestand waar alles in zit. Met alleen het wachtwoord is het te openen, ook op een nieuwe Home Assistant."""
+    b64 = lambda b: base64.b64encode(b).decode()
+    sleutel, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
+    slot = serialization.load_der_public_key(base64.b64decode(k["publiek"]))
+    return json.dumps({"app": "BCS", "soort": 1, "gemaakt": int(time.time()), "iter": k["iter"], **{v: k[v] for v in KLUIS_VELDEN},
+                       "sleutel": b64(slot.encrypt(sleutel, padding.OAEP(padding.MGF1(hashes.SHA256()), hashes.SHA256(), None))),
+                       "iv2": b64(iv), "data": b64(AESGCM(sleutel).encrypt(iv, gzip.compress(tekst), None))}).encode()
+
+
+def stuur_kopie(nu_sturen=False):
+    """Stuurt een back-up. Uit zichzelf alleen als er sinds de vorige iets veranderd is."""
+    with _versturen:
+        k = lees_kluis()
+        if not k:
+            raise ValueError("Stel eerst een wachtwoord in.")
+        if not TELEGRAM:
+            raise ValueError("Er is geen Telegram ingesteld.")
+        with _lock:
+            alles = inhoud(con)
+        tekst = json.dumps({**alles, "kluis": {v: k[v] for v in (*KLUIS_VELDEN, "iter", "hoe")}}, ensure_ascii=False).encode()
+        merk = hashlib.sha256(tekst).hexdigest()
+        if merk == k["merk"] and not nu_sturen:
+            return False
+        naam = f"BCS-back-up-{vandaag()}.bcs"
+        pad = f"/eenmalig/{secrets.token_urlsafe(32)}/{naam}"
+        EENMALIG[pad] = op_slot(k, tekst)
+        try:
+            telegram("send_document", {"url": ZELF + pad, "verify_ssl": True, "caption": "🔒 Back-up van BCS. Openen kan alleen in de app, met je wachtwoord.",
+                                       "disable_notification": not nu_sturen}, 120)
+            fout = None
+        except OSError as e:
+            print("Back-up versturen mislukt:", e, flush=True)
+            fout = "Het versturen naar Telegram is niet gelukt."
+        finally:
+            EENMALIG.pop(pad, None)
+        nieuw = lees_kluis()
+        if nieuw and nieuw["publiek"] == k["publiek"]:  # intussen kan er een ander wachtwoord zijn ingesteld
+            zet_kluis({**nieuw, "fout": fout, **({} if fout else {"laatst": int(time.time()), "merk": merk})})
+        if fout:
+            raise ValueError(fout + " De instelling is wel bewaard.")
+        return True
+
+
+_geprobeerd = {}
+
+
+def nachtkopie():
+    k, nu = lees_kluis(), datetime.now(TZ)
+    if not k or nu.hour < 4 or _geprobeerd.get(nu.date(), 0) >= 3:
+        return
+    if k["laatst"] and (nu.date() - datetime.fromtimestamp(k["laatst"], TZ).date()).days < (7 if k["hoe"] == "week" else 1):
+        return
+    keer = _geprobeerd.get(nu.date(), 0) + 1
+    _geprobeerd.clear()
+    _geprobeerd[nu.date()] = keer
+    stuur_kopie()
+
+
+# ---------------------------------------------------------------- terugzetten
+def kopieen():
+    """De kopieën op Home Assistant zelf, nieuwste eerst."""
+    uit = [{"bestand": f, "t": int(os.path.getmtime(os.path.join(BACKUP_DIR, f)))} for f in os.listdir(BACKUP_DIR)
+           if re.fullmatch(r"(dag|update|voor)-[\w-]+\.db", f)]
+    return sorted(uit, key=lambda x: -x["t"])
+
+
+def lees_kopie(b):
+    """Inhoud van een kopie op Home Assistant (bestand) of van een back-up die de browser met het wachtwoord heeft geopend (data)."""
+    fout = "Dit is geen goede back-up van BCS. Er is niets veranderd."
+    try:
+        if b.get("bestand"):
+            if b["bestand"] not in [k["bestand"] for k in kopieen()]:
+                raise ValueError
+            bron = sqlite3.connect(f"file:{os.path.join(BACKUP_DIR, b['bestand'])}?mode=ro", uri=True)
+            try:
+                uit = inhoud(bron)
+            finally:
+                bron.close()
+        else:
+            with gzip.GzipFile(fileobj=io.BytesIO(base64.b64decode(b["data"], validate=True))) as f:
+                tekst = f.read(MAX_KOPIE * 8 + 1)
+            if len(tekst) > MAX_KOPIE * 8:
+                raise ValueError
+            uit = json.loads(tekst)
+        for soort, iid, data, versie, weg in uit["items"]:
+            if soort not in SCHOON or not re.fullmatch(ITEM_ID, iid) or type(versie) is not int or weg not in (0, 1) or type(json.loads(data)) is not dict:
+                raise ValueError
+            if soort == "klanten" and type(json.loads(data)["nr"]) is not int:
+                raise ValueError
+        for r in uit["log"]:
+            if len(r) != len(LOG_KOLOMMEN) or type(r[0]) is not int or r[3] not in SCHOON or not isinstance(json.loads(r[5] or "null"), (dict, type(None))) \
+                    or not isinstance(json.loads(r[6] or "null"), (dict, type(None))):
+                raise ValueError
+        if type(uit["nr"]) is not int or len(uit["items"]) > MAX_ITEMS:
+            raise ValueError
+        return uit
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError, EOFError, OSError, sqlite3.Error, RecursionError, zlib.error):
+        raise ValueError(fout) from None
+
+
+def zet_kopie_terug(b, wie):
+    """Zet alles terug zoals het in de kopie staat. Eerst gaat hoe het nu is naar een eigen kopie, dus ook dit is terug te draaien."""
+    uit = lees_kopie(b)
+    levend = [i for i in uit["items"] if not i[4]]
+    telling = {"klanten": sum(i[0] == "klanten" for i in levend), "gedaan": sum(i[0] == "beurten" and json.loads(i[2]).get("status") == "gedaan" for i in levend),
+               "laatst": max((r[0] for r in uit["log"]), default=None)}
+    if b.get("proef") is not False:
+        return telling
+    with _lock:
+        maak_backup(os.path.join(BACKUP_DIR, f"voor-{datetime.now(TZ):%Y%m%d-%H%M%S-%f}.db"), con)
+        ruim_op("voor-", BEWAAR_VOOR)
+        with con:
+            nu = {(r["soort"], r["id"]): r["versie"] for r in con.execute("SELECT soort, id, versie FROM items")}
+            con.execute("DELETE FROM items")
+            con.execute("DELETE FROM log")
+            # de versie gaat omhoog, zodat een telefoon die nog het oude laat zien niets kan overschrijven
+            con.executemany("INSERT INTO items(soort,id,data,versie,verwijderd) VALUES(?,?,?,?,?)",
+                            [(s, i, d, max(v, nu.get((s, i), 0)) + 1, w) for s, i, d, v, w in uit["items"]])
+            con.executemany(f"INSERT INTO log({','.join(LOG_KOLOMMEN)}) VALUES(?,?,?,?,?,?,?)", uit["log"])
+            con.execute("UPDATE teller SET nr=MAX(nr,?)", (uit["nr"],))
+    if uit.get("kluis") and not lees_kluis():  # een nieuwe installatie: het versturen gaat door met hetzelfde wachtwoord
+        try:
+            zet_kluis(schone_kluis(uit["kluis"], wie))
+        except (ValueError, AttributeError, TypeError):
+            pass
+    return telling
+
+
 def achtergrond():
     while True:
-        try:
-            dagbackup()
-        except Exception as e:  # mag de app nooit laten vallen
-            print("Dagelijkse back-up mislukt:", e, flush=True)
+        for wat, taak in (("Dagelijkse back-up", dagbackup), ("Back-up naar Telegram", nachtkopie)):
+            try:
+                taak()
+            except Exception as e:  # mag de app nooit laten vallen
+                print(f"{wat} mislukt:", e, flush=True)
         time.sleep(3600)
 
 
@@ -404,9 +595,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def body(self):
+    def body(self, hoogstens=MAX_BODY):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY:
+        if n > hoogstens:
             raise ValueError("Te veel gegevens.")
         b = json.loads(self.rfile.read(n) or b"{}")
         if not isinstance(b, dict):
@@ -474,6 +665,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self, method):
         pad = urlparse(self.path).path
+        if method == "GET" and pad in EENMALIG and not self.headers.get("Cf-Ray"):  # alleen Home Assistant zelf, niet via internet
+            return self.stuur(EENMALIG.get(pad) or b"", "application/octet-stream")
         if self.client_address[0] != INGRESS_IP and not pad.startswith("/app/") and self.buiten(pad):
             return
         if "/api/" not in pad:
@@ -496,12 +689,29 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, method, p, wie):
         if method == "GET" and p == "alles":
             with _lock:
-                return self.stuur({"wie": wie, "vandaag": vandaag().isoformat(), "app": APP_VERSIE, **{s: lees(s) for s in SCHOON}})
+                return self.stuur({"wie": wie, "vandaag": vandaag().isoformat(), "app": APP_VERSIE, "kopie": kopie_stand(), **{s: lees(s) for s in SCHOON}})
         if method == "POST" and p == "samen":
             return self.stuur({"aantal": schrijf_samen(self.body().get("zet"), wie)})
         if method == "POST" and p == "meld":
             meld()
             return self.stuur({"ok": True})
+        if method == "POST" and p == "kopie":
+            zet_kluis(schone_kluis(self.body(), wie))
+            stuur_kopie(True)
+            return self.stuur({"ok": True})
+        if method == "POST" and p == "kopie/hoe":
+            k = lees_kluis()
+            if not k:
+                raise ValueError("Stel eerst een wachtwoord in.")
+            zet_kluis({**k, "hoe": _keuze(self.body().get("hoe"), ("dag", "week"), "Kies hoe vaak.")})
+            return self.stuur({"ok": True})
+        if method == "POST" and p == "kopie/nu":
+            stuur_kopie(True)
+            return self.stuur({"ok": True})
+        if method == "GET" and p == "kopieen":
+            return self.stuur(kopieen())
+        if method == "POST" and p == "terugzetten":
+            return self.stuur(zet_kopie_terug(self.body(MAX_KOPIE), wie))
         if method == "DELETE" and p == "voorbeeld":
             return self.stuur({"aantal": wis_voorbeeld()})
         if method == "GET" and p == "log":
