@@ -12,8 +12,8 @@ function afspraakRij(a) {
   const doet = takenBij(a).filter(t => t.status === 'open' && t.wie), kopen = a.voorstel.includes('kopen'), oef = a.voorstel.includes('oefenen');
   const sub = a.reden || (oef ? 'Nog geen oefenmoment' : kopen ? 'Cadeautje nog regelen' : [detailVan(a.titel), doet.map(t => `${naamVan(t.wie)}: ${klein(t.wat)}`).join(', ')].filter(Boolean)[0]) || '';
   const tekst = kopVan(a.titel) + (uur(a) ? `, ${uur(a)}` : '');
-  return `<div class="taak"><button class="rij" data-a="afspraak" data-v="${esc(ref(a))}">${bol(a)}<span class="n">${esc(tekst)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${oef || kopen ? '' : '<span class="pijl">›</span>'}</button>
-    ${oef ? `<button class="knopt" data-a="oefen" data-v="${esc(ref(a))}">Plan</button>` : kopen ? `<button class="knopt" data-a="cadeau" data-v="${esc(ref(a))}">Ik doe dit</button>` : ''}</div>`;
+  return `<div class="taak"><button class="rij" data-a="afspraak" data-v="${esc(ref(a))}">${bol(a)}<span class="n">${esc(tekst)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${kopen ? '' : '<span class="pijl">›</span>'}</button>
+    ${kopen ? `<button class="knopt" data-a="cadeau" data-v="${esc(ref(a))}">Ik doe dit</button>` : ''}</div>`;
 }
 const perDag = xs => Object.entries(Object.groupBy ? Object.groupBy(xs, a => a.op) : xs.reduce((o, a) => { (o[a.op] ||= []).push(a); return o; }, {}))
   .map(([d, as]) => `<div class="dagk"><b>${groot(dagen(d) < 2 ? zeg(d) : metDag(d))}</b></div><div class="kaart">${as.map(afspraakRij).join('')}</div>`).join('');
@@ -25,11 +25,9 @@ SCHERM.overzicht = () => {
   const eind = erbij(D.vandaag, 7), straks = erbij(D.vandaag, 21);
   const komend = D.afspraken.filter(a => a.eindOp >= D.vandaag && a.op < straks && !a.van), anders = komend.filter(a => a.anders);
   const week = anders.filter(a => a.op < eind), later = anders.filter(a => a.op >= eind), gewoon = komend.filter(a => !a.anders && a.op < eind && a.soort !== 'taak');
-  const toets = anders.filter(a => a.voorstel.includes('oefenen'));
   return `${!D.koppeling.agendas.some(a => !a.van) ? `<button class="let" data-a="tab" data-v="meer"><span><b>Google Agenda is nog niet gekoppeld</b><br>Taken geven en afvinken werkt al wel.</span><span class="pijl">›</span></button>` : ''}
     ${vragen.map(t => `<div class="dagk"><span>${esc(naamVan(t.door))} vraagt: kan jij?</span></div>${vraagKaart(t)}`).join('')}
     ${nee.map(t => `<div class="let"><span><b>${esc(naamVan(t.wie))} kan niet</b><br>${esc(t.wat)}, ${zeg(t.op || D.vandaag)}</span><button class="knopt" data-a="neegezien" data-v="${t.id}">Oké</button></div>`).join('')}
-    ${toets.slice(0, 2).map(a => `<div class="let"><span><b>${esc(kopVan(a.titel))}</b><br>${over(a.op)}. Er staat nog geen oefenmoment.</span><button class="knopt" data-a="oefen" data-v="${esc(ref(a))}">Plan</button></div>`).join('')}
     ${nu.length ? `<div class="dagk"><b>Nu voor jou</b><span>${nu.length}</span></div><div class="kaart">${nu.map(taakRij).join('')}</div>` : ''}
     <div class="kop" style="margin:18px 0 0"><h1>Anders dan normaal</h1></div>
     ${week.length ? perDag(week) : '<p class="leeg">De komende week is alles zoals altijd.</p>'}
@@ -37,6 +35,7 @@ SCHERM.overzicht = () => {
     ${later.length ? `<div class="kop" style="margin:14px 0 0"><h1>Komt eraan</h1></div>${perDag(later)}` : ''}`;
 };
 ACTIE.ja = id => doe(async () => {
+  Gezien.zet([id]);
   const t = taak(id), wie = naamVan(t.door);
   await stuur(`taak/${id}/antwoord`, { keuze: 'ja' });
   toast(`${wie} krijgt bericht.`, 'Vrij nemen?', () => taakBlad({ soort: 'vrij', wat: 'Vrij nemen van werk', op: t.op, wie: D.wie, afspraak: t.afspraak }));

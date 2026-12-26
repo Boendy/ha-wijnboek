@@ -6,7 +6,8 @@ function teken() {
   if (!D) return;
   $('#scherm').className = S.tab === 'agenda' ? 'week' : '';
   $('#scherm').innerHTML = SCHERM[S.tab]();
-  const knop = (t, tekst) => `<button data-a="tab" data-v="${t}" class="${S.tab === t ? 'aan' : ''}" ${S.tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${tekst}</button>`;
+  const nieuw = aantalNieuw(); // na het tekenen, want op Taken zelf heb je het dan gezien
+  const knop = (t, tekst) => `<button data-a="tab" data-v="${t}" class="${S.tab === t ? 'aan' : ''}" ${S.tab === t ? 'aria-current="page"' : ''}>${ICOON[t]}${tekst}${t === 'taken' && nieuw ? `<i class="nieuw" aria-label="${nieuw} nieuw">${nieuw}</i>` : ''}</button>`;
   $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('agenda', 'Agenda')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('taken', 'Taken')}${knop('meer', 'Meer')}</div>`;
 }
 ACTIE.tab = tab => { $('#toast').className = ''; if (tab === 'agenda' && S.tab === tab) S.week = 0; S.doel = null; S.tab = tab; teken(); scrollTo(0, 0); };

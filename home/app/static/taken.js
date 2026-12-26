@@ -2,6 +2,18 @@
 'use strict';
 const VRIJ = ['brengen', 'halen', 'erbij', 'doen']; // staat in de titel van de afspraak, daar wijzig je de tijd
 const taakVolgorde = (a, b) => (a.op || '9').localeCompare(b.op || '9') || (a.tijd || '').localeCompare(b.tijd || '') || a.wat.localeCompare(b.wat, 'nl');
+// Wat er nieuw is op de tab Taken. Vragen tellen tot je antwoordt, de rest tot je het op dit apparaat hebt gezien.
+const Gezien = {
+  lees() { try { return JSON.parse(localStorage.getItem('home-gezien')); } catch { return null; } },
+  zet(ids) { try { localStorage.setItem('home-gezien', JSON.stringify([...new Set([...(Gezien.lees() || []), ...ids])].slice(-500))); } catch { /* dan blijft het cijfer staan */ } },
+};
+const zonderOefenen = () => D.afspraken.filter(a => !a.van && a.voorstel.includes('oefenen'));
+const vanAnder = () => D.taken.filter(t => t.wie === D.wie && t.status === 'open' && t.door !== D.wie && !(t.afspraak && (afspraak(t.afspraak.join('\n')) || {}).reeks)); // een vaste rit is geen nieuws
+function aantalNieuw() {
+  if (!Gezien.lees()) Gezien.zet(vanAnder().map(t => t.id)); // de eerste keer is niet alles nieuw
+  const gezien = new Set(Gezien.lees()), ids = [...vanAnder().map(t => t.id), ...zonderOefenen().map(ref)];
+  return D.taken.filter(t => t.wie === D.wie && t.status === 'gevraagd').length + ids.filter(i => !gezien.has(i)).length;
+}
 function taakRij(t) {
   const klaar = t.status === 'klaar', laat = !klaar && t.op && t.op < D.vandaag;
   const sub = [t.op ? `${groot(zeg(t.op))}${t.tijd ? ` ${t.tijd}` : ''}` : '', t.notitie, t.status === 'gevraagd' ? `Wacht op ${naamVan(t.wie)}` : t.wie && t.wie !== D.wie ? naamVan(t.wie) : ''].filter(Boolean);
@@ -15,12 +27,14 @@ SCHERM.taken = () => {
   const lijst = van(S.van), klaar = D.taken.filter(t => (t.wie || '') === S.van && t.status === 'klaar' && t.klaarOp >= erbij(D.vandaag, -7)).sort((a, b) => b.klaarOp.localeCompare(a.klaarOp));
   const vragen = S.van === D.wie ? lijst.filter(t => t.status === 'gevraagd') : [], rest = lijst.filter(t => !vragen.includes(t));
   const deel = (titel, xs) => xs.length ? `<div class="dagk"><b>${titel}</b><span>${xs.length}</span></div><div class="kaart">${xs.map(taakRij).join('')}</div>` : '';
-  const eind = erbij(D.vandaag, 7);
+  const eind = erbij(D.vandaag, 7), toets = S.van === D.wie ? zonderOefenen() : [];
+  if (S.van === D.wie) Gezien.zet([...vanAnder().map(t => t.id), ...toets.map(ref)]);
   return `<div class="kop"><h1>Taken</h1><button class="knopt" data-a="nieuwetaak">Nieuwe taak</button></div>
     <div class="seg">${[...D.personen, { id: '', naam: 'Wie kan' }].map(p => `<button data-a="van" data-v="${esc(p.id)}" aria-pressed="${S.van === p.id}">${esc(p.naam)} ${van(p.id).length || ''}</button>`).join('')}</div>
     ${vragen.map(t => `<div class="dagk"><span>${esc(naamVan(t.door))} vraagt: kan jij?</span></div>${vraagKaart(t)}`).join('')}
+    ${toets.length ? `<div class="dagk"><b>Oefenen plannen</b></div><div class="kaart">${toets.map(a => `<div class="taak"><button class="rij" data-a="afspraak" data-v="${esc(ref(a))}">${bol(a)}<span class="n">${esc(kopVan(a.titel))}<small>${over(a.op)}</small></span></button><button class="knopt" data-a="oefen" data-v="${esc(ref(a))}">Plan</button></div>`).join('')}</div>` : ''}
     ${deel('Vandaag', rest.filter(t => t.op && t.op <= D.vandaag))}${deel('Deze week', rest.filter(t => t.op > D.vandaag && t.op < eind))}${deel('Later', rest.filter(t => t.op >= eind))}${deel('Geen datum', rest.filter(t => !t.op))}
-    ${lijst.length ? '' : `<p class="leeg">${S.van ? 'Niets te doen.' : 'Hier komen taken die nog van niemand zijn. Wie tijd heeft, pakt er een op.'}</p>`}${deel('Net gedaan', klaar)}`;
+    ${lijst.length || toets.length ? '' : `<p class="leeg">${S.van ? 'Niets te doen.' : 'Hier komen taken die nog van niemand zijn. Wie tijd heeft, pakt er een op.'}</p>`}${deel('Net gedaan', klaar)}`;
 };
 ACTIE.van = v => { S.van = v; teken(); };
 ACTIE.pak = id => doe(() => { const t = taak(id); return stuur('taak', { ...t, wie: D.wie, inAgenda: !!t.google }); });

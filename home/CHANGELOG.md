@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.2.3
+
+- Een toets zonder oefenmoment staat bij Taken in plaats van bovenaan het overzicht.
+- Een klein cijfer bij Taken als er iets nieuws is: een vraag aan jou, een nieuwe taak van een ander of uit de agenda, of een toets om voor te plannen.
+
 ## 0.2.2
 
 - Het blad van een afspraak is een stuk korter, zodat je op een telefoon minder schuift: "Kan jij?" en "Ik doe het" naast elkaar, de keuzes op één regel. "Iets kopen" en gewoon "Oefenen" vragen gaat via "Wat is er nodig?"; bij een toets staat Oefenen er nog wel, en "Ik doe het" opent daar meteen de oefenmomenten.

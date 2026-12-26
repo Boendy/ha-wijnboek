@@ -51,7 +51,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--vlak);border-top:1px
 nav::after{content:"";position:absolute;top:100%;left:0;right:0;height:90px;background:var(--vlak);pointer-events:none}
 html{min-height:calc(100% + env(safe-area-inset-top))}
 nav>div{display:flex;align-items:center;max-width:640px;margin:0 auto;height:66px;padding:0 6px}
-nav button{flex:1;display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--zacht);min-height:48px}nav svg{width:23px;height:23px}nav .aan{color:var(--link)}
+nav button{flex:1;display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--zacht);min-height:48px}nav svg{width:23px;height:23px}nav .aan{color:var(--link)}nav button{position:relative}nav .nieuw{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ad006e;color:#fff;font:700 12px/18px "Source Sans 3",Arial,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--vlak)}
 nav .plus{flex:none;width:50px;height:50px;border-radius:12px;background:linear-gradient(135deg,#00c8ee 0%,#0872e8 34%,#3024a5 63%,#f00091 100%);box-shadow:0 6px 16px rgba(0,103,185,.3);color:#fff;place-items:center}nav .plus svg{width:28px;height:28px;stroke-width:2.4}
 dialog{border:0;padding:0;color:inherit;background:var(--verloop) top/100% 3px no-repeat,var(--bg);width:100%;max-width:640px;max-height:94dvh;margin:auto auto 0;border-radius:14px 14px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog.boven{inset:0 0 auto;top:var(--onder);transform:translateY(-100%);margin:0 auto;max-height:calc(var(--hoog) - 8px)}
