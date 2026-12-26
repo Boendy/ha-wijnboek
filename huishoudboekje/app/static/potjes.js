@@ -11,7 +11,7 @@ const vrijOp = r => R.rekStand(r, D.potjes, D.vandaag) - inPotjes(r);
 const aantalPotjes = r => { const n = opRekening(r).length; return `${n} ${n === 1 ? 'potje' : 'potjes'}`; };
 const alleenPotjes = r => Math.abs(vrijOp(r)) < 100; // er staat geen ander spaargeld op
 // Dingen die bij elkaar horen gaan in één keer naar de server: alles of niets
-const samen = async zet => api('samen', 'POST', { zet: await Promise.all(zet.map(async x => ({ ...x, item: x.item && await inpakken(x.soort, x.id, x.item) }))) });
+const samen = async zet => api('samen', 'POST', { zet: await Promise.all(zet.map(async x => ({ ...x, item: x.item && await inpakken(x.soort, x.id, stempel(x.soort, x.id, x.item)) }))) });
 const rekeningZet = (r, erbij = 0) => ({ soort: 'rekeningen', id: r.id, versie: r.versie, item: R.legVast(r, D.potjes, D.vandaag, erbij) });
 const zonderLeeg = ({ doel, eind, laag, ...pot }) => ({ ...pot, ...(doel ? { doel } : {}), ...(eind ? { eind } : {}), ...(laag ? { laag } : {}) });
 const potZet = (pot, nieuw) => ({ soort: 'potjes', id: pot.id, versie: pot.versie, item: zonderLeeg({ ...inhoud(pot), ...nieuw }) });

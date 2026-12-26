@@ -15,6 +15,21 @@
     return t;
   }
 
+  // Hoeveel hele maanden je alle kosten (sparen niet) kunt betalen van spaargeld zonder bestemming, in centen. 'blijft' zijn de
+  // inkomsten die wel doorgaan (id's), standaard geen. maanden is null als dat inkomen genoeg is voor alle kosten.
+  function vooruit(vrij, posten, blijft = []) {
+    const t = totalen(posten), kosten = t.vast + t.jaarlasten, inkomen = som(posten.filter(p => groep(p.categorie) === 'inkomen' && blijft.includes(p.id))), tekort = kosten - inkomen;
+    return kosten >= 100 ? { kosten, inkomen, tekort, maanden: tekort < 1 ? null : Math.max(0, Math.floor(vrij / tekort + 1e-9)) } : null;
+  }
+
+  // Bedragen die een jaar of langer niet zijn aangepast of bevestigd, oudste eerst. Van vóór het veld 'nagekeken' weten we
+  // de datum niet: die tellen vanaf de dag dat het erbij kwam. Sparen kies je zelf, dus daar vragen we niet naar.
+  const nagekeken = p => p.nagekeken || '2026-12-26';
+  function nakijken(posten, vandaag) {
+    const grens = `${Number(vandaag.slice(0, 4)) - 1}${vandaag.slice(4)}`;
+    return posten.filter(p => p.bedrag > 0 && groep(p.categorie) !== 'sparen' && nagekeken(p) <= grens).sort((a, b) => (nagekeken(a) < nagekeken(b) ? -1 : nagekeken(a) > nagekeken(b) ? 1 : 0));
+  }
+
   // '1.234,56', '45', '45,5' en '45.50' naar centen; null als het geen bedrag is
   function leesBedrag(s) {
     s = String(s).replace(/[€\s]/g, '');
@@ -298,7 +313,7 @@
       const c = i.contract;
       if (!PER[i.freq] || !(i.maand == null || (Number.isInteger(i.maand) && i.maand >= 1 && i.maand <= 12)) || (c && ![0, 1, 2, 3].includes(c.opzeg))) mis();
       return controleer({ naam, bedrag: i.bedrag, freq: i.freq, categorie: i.categorie, maand: i.maand ?? null,
-        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg, ...(c.vrij === true && !c.eind ? { vrij: true } : {}) } : null, ...(!c && i.geenContract === true ? { geenContract: true } : {}), ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}), wisselend: i.wisselend }, categorieen);
+        contract: c ? { start: c.start ? dag(c.start) : null, eind: c.eind ? dag(c.eind) : null, opzeg: c.opzeg, ...(c.vrij === true && !c.eind ? { vrij: true } : {}) } : null, ...(!c && i.geenContract === true ? { geenContract: true } : {}), ...(i.zelf === true && i.freq !== 'maand' ? { zelf: true } : {}), wisselend: i.wisselend, ...(i.nagekeken ? { nagekeken: dag(i.nagekeken) } : {}) }, categorieen);
     }
     if (soort === 'potjes') {
       if (!Array.isArray(i.posten) || !i.posten.every(x => typeof x === 'string')) mis();
@@ -358,6 +373,6 @@
     return '\uFEFF' + [['Naam', 'Bedrag', 'Per', 'Categorie', 'Contract vanaf', 'Contract tot'], ...rijen].map(r => r.map(cel).join(';')).join('\r\n');
   }
 
-  const api = { jaarErbij, lijktContract, zonderEind, zonderPotje, nietOpzij, soort, jaarlasten, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, tekortKomt, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
+  const api = { vooruit, nakijken, jaarErbij, lijktContract, zonderEind, zonderPotje, nietOpzij, soort, jaarlasten, spaardoel, doelInleg, spaarInleg, inlegRegels, inlegDagen, gekoppeld, potStand, rekStand, legVast, maandkosten, teBetalen, tekort, tekortKomt, metBetaald, schoneCategorie, schoonItem, leesGetal, saldo, aantal, kosten, stand, verloop, terugblik, controleerAandeel, controleer, leesLijst, alsCsv, perMaand, som, groep, totalen, leesBedrag, dagen, opzegVoor, contractStatus, gespaard, potje, raadCategorie };
   if (typeof module !== 'undefined') module.exports = api; else root.Reken = api;
 })(this);

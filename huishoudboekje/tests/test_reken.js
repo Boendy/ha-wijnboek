@@ -110,6 +110,24 @@ assert.deepStrictEqual(R.schoonItem('potjes', { ...spKaal, laag: 8300 }, []), { 
 { const f = { naam: 'Onderhoud', bedrag: 60000, freq: 'jaar', categorie: 'Jaarlasten', maand: null, contract: null, wisselend: true };
   assert.deepStrictEqual(R.schoonItem('posten', f, []), f);
   for (const x of [{ maand: 3 }, { freq: 'maand' }, { wisselend: 'ja' }]) for (const g of [R.controleer({ ...f, ...x }, []), R.schoonItem('posten', { ...f, ...x }, [])]) assert(!('wisselend' in g)); }
+// Klopt dit nog? Na een jaar, sparen en lege bedragen niet; zonder datum telt het vanaf 26 december 2026
+{ const p = (id, nagekeken, meer = {}) => ({ id, naam: id, bedrag: 1000, freq: 'maand', categorie: 'Wonen', maand: null, contract: null, ...(nagekeken ? { nagekeken } : {}), ...meer });
+  const ps = [p('nieuw', '2027-03-02'), p('oud', '2027-03-01'), p('onbekend'), p('spaar', '2027-01-01', { categorie: 'Sparen' }), p('leeg', '2027-01-01', { bedrag: 0 }), p('loon', '2027-02-01', { categorie: 'Inkomen' })], ids = d => R.nakijken(ps, d).map(x => x.id);
+  assert.deepStrictEqual(ids('2027-12-25'), []);
+  assert.deepStrictEqual(ids('2027-12-26'), ['onbekend']);
+  assert.deepStrictEqual(ids('2028-03-01'), ['onbekend', 'loon', 'oud']);
+  const { id, ...f } = ps[1];
+  assert.deepStrictEqual(R.schoonItem('posten', f, []), f);
+  assert.throws(() => R.schoonItem('posten', { ...f, nagekeken: 'gisteren' }, []), /beschadigd/);
+  // Hoe lang vooruit: 10 per maand en 120 per jaar is 20 per maand; sparen en inkomen tellen niet
+  const k = [p('a'), p('b', null, { bedrag: 12000, freq: 'jaar' }), p('c', null, { categorie: 'Sparen' }), p('d', null, { categorie: 'Inkomen' })];
+  assert.deepStrictEqual([0, 1999, 2000, 11999].map(v => R.vooruit(v, k).maanden), [0, 0, 1, 5]);
+  assert.strictEqual(R.vooruit(5000, []), null);
+  // Een deel van het inkomen blijft: alleen het tekort gaat van het spaargeld af
+  const i = [...k, p('e', null, { bedrag: 500, categorie: 'Inkomen' })];
+  assert.deepStrictEqual([['e'], ['d'], ['d', 'e']].map(b => R.vooruit(3000, i, b).maanden), [2, 3, 6]);
+  assert.strictEqual(R.vooruit(3000, [...i, p('f', null, { bedrag: 500, categorie: 'Inkomen' })], ['d', 'e', 'f']).maanden, null);
+  assert.strictEqual(R.vooruit(3000, k, ['a']).inkomen, 0); }
 // Kosten zonder potje: alleen kwartaal en jaar, niet wat al in een potje zit of bewust zonder potje is
 { const p = (id, bedrag, freq, categorie = 'Jaarlasten', meer = {}) => ({ id, naam: id, bedrag, freq, categorie, maand: null, contract: null, ...meer });
   const ps = [p('a', 12000, 'jaar'), p('b', 9000, 'kwartaal', 'Wonen'), p('c', 5000, 'maand', 'Wonen'), p('d', 6000, 'jaar', 'Sparen'), p('e', 6000, 'jaar', 'Inkomen'), p('f', 6000, 'jaar', 'Overig', { zelf: true }), p('g', 6000, 'jaar'), p('h', 0, 'jaar')];

@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## Nog niet uitgebracht
+
+- Bij Verbeteren vraagt Poen "Klopt dit nog?" als een bedrag een jaar niet is aangepast. Eén tik als het nog klopt, anders vul je het nieuwe bedrag in of haal je de post weg.
+- Bij Vermogen zie je hoe lang je je kosten kunt betalen van je spaargeld buiten je potjes. Per inkomen kies je of het wegvalt, zoals een salaris.
+
 ## 0.22.0
 
 - Betaalmaand: nieuwe keuze "Geen vaste maand", voor kosten zoals onderhoud of een reparatie. Poen vraagt dan niet meer naar een maand.

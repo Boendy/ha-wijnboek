@@ -105,7 +105,7 @@ function importScherm() {
 async function voegToe(posten) {
   if (!posten.length) throw new Error('Er is nog niets ingevuld.');
   if (posten.length > 300) throw new Error('Voeg hoogstens 300 posten tegelijk toe.');
-  const klaar = await Promise.all(posten.map(async p => { const id = nieuwId(); return { id, item: await inpakken('posten', id, R.controleer(p, D.categorieen)) }; }));
+  const klaar = await Promise.all(posten.map(async p => { const id = nieuwId(); return { id, item: await inpakken('posten', id, stempel('posten', id, R.controleer(p, D.categorieen))) }; }));
   const { aantal } = await api('import', 'POST', { posten: klaar });
   imp = { stap: 'lijst' }; tab = 'overzicht';
   await laad(); teken(); scrollTo(0, 0);
