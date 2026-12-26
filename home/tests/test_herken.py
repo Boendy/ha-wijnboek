@@ -51,6 +51,18 @@ class Test(unittest.TestCase):
         self.assertEqual(anders, {"Fien hockey2027-01-14": "Normaal om 16:30", "Fien dans2027-01-15": "Normaal op woensdag",
                                   "Fien dans2027-01-20": "Gaat deze keer niet door", "Fien potjes mee2027-01-11": "", "Fien toets Engels2027-01-22": ""})
 
+    def test_herhaling(self):
+        for soort in H.HERHAAL:  # wat home maakt, leest het ook weer terug
+            for tijd in (None, "18:00"):
+                for tot in (None, "2027-07-15"):
+                    self.assertEqual(H.lees_herhaling(H.herhaling(soort, tot, tijd), "2027-01-12"), {"herhaal": soort, "tot": tot})
+        self.assertEqual(H.herhaling("week", "2027-07-15", "18:00"), ["RRULE:FREQ=WEEKLY;UNTIL=20270715T215959Z"])
+        self.assertEqual(H.lees_herhaling(["RRULE:FREQ=WEEKLY;WKST=MO;BYDAY=TU"], "2027-01-12"), {"herhaal": "week", "tot": None})
+        self.assertEqual(H.lees_herhaling(["RRULE:FREQ=WEEKLY;BYDAY=TU,TH"], "2027-01-12")["herhaal"], "anders")
+        self.assertEqual(H.met_einde(["EXDATE:20270119", "RRULE:FREQ=WEEKLY;COUNT=9"], "2027-02-02", None), ["EXDATE:20270119", "RRULE:FREQ=WEEKLY;UNTIL=20270202"])
+        self.assertEqual(H.andere_dag(["RRULE:FREQ=WEEKLY;BYDAY=TU,TH"], "2027-01-12", "2027-01-13"), ["RRULE:FREQ=WEEKLY;BYDAY=WE,TH"])
+        self.assertRaises(ValueError, H.andere_dag, ["RRULE:FREQ=MONTHLY;BYDAY=2TU"], "2027-01-12", "2027-01-13")
+
     def test_oefenplan(self):
         nu = datetime(2027, 1, 12, 20, 0, tzinfo=H.TZ)
         plan = H.oefenplan("2027-01-22", nu, [a("Overleg", "2027-01-21", "18:00", "19:00")])
