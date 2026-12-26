@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.2
+
+- De knop "Kan jij?" is even groot als de andere knoppen, en rustiger als iemand het al doet.
+
 ## 0.2.1
 
 - Zonder verbinding opent home gewoon, met de laatst opgehaalde agenda en taken. Taken afvinken kan dan ook; dat wordt verstuurd zodra er weer verbinding is. Geldt voor het adres van buiten, niet binnen Home Assistant.

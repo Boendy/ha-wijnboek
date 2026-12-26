@@ -134,9 +134,9 @@ ACTIE.afspraak = r => {
   const pas = a.vervallen ? undefined : `<button type="button" class="knopt" data-a="wijzigafspraak" data-v="${esc(r)}">Wijzig</button>`;
   const begin = `${kop('Afspraak', 'Sluit', pas)}<div class="lab">${wanneer}</div><h1 style="margin:2px 0 14px">${esc(a.titel)}</h1>${a.reden ? `<div class="let"><span><b>${esc(a.reden)}</b></span></div>` : ''}${a.plek ? `<p class="uitleg">${esc(a.plek)}</p>` : ''}`;
   if (a.van || a.vervallen || a.op < D.vandaag) { toon(begin); return; }
-  const ts = takenBij(a).filter(t => t.status !== 'nee');
+  const ts = takenBij(a).filter(t => t.status !== 'nee'), al = ts.some(t => t.wie && VRIJ.includes(t.soort)); // doet iemand het al, dan is de vraag minder nodig
   const f = toon(`${begin}
-    ${anderen().map(p => `<button type="button" class="knop groots" data-w="${p.id}" style="margin-bottom:12px">${esc(p.naam)}, kan jij?</button>`).join('')}
+    ${anderen().map(p => `<button type="button" class="knop ${al ? 'stil' : ''}" data-w="${p.id}" style="margin-bottom:10px">${esc(p.naam)}, kan jij?</button>`).join('')}
     <div class="chs" role="radiogroup" aria-label="Wat">${Object.entries(WAT).map(([v, n], i) => `<label class="ch"><input type="radio" name="wat" value="${v}" ${(a.soort === 'toets' ? v === 'oefenen' : !i) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>${FOUT}
     <div class="dagk"><b>Wat is er nodig?</b></div><div class="kaart">${ts.map(taakRij).join('')}
       <div class="chs" style="padding:12px 0 0">${[['tas', 'Tas mee'], ['kopen', 'Iets kopen'], ['regelen', 'Iets regelen'], ['oppas', 'Oppas regelen'], ['vrij', 'Vrij nemen']].map(([s, n]) => `<button type="button" class="ch" data-a="erbij" data-v="${s}" data-r="${esc(r)}">${n}</button>`).join('')}</div></div>
