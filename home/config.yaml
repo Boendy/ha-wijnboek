@@ -1,5 +1,5 @@
 name: home
-version: "0.1.0"
+version: "0.1.1"
 slug: home
 description: Gezinsplanner met agenda, taken en herinneringen, alleen voor wie je toelaat
 url: https://github.com/Boendy/ha-wijnboek

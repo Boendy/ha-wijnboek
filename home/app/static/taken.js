@@ -42,7 +42,7 @@ function taakBlad(t) {
   }
   const f = toon(`${kop(t.id ? 'Taak wijzigen' : 'Nieuwe taak')}${invoer('wat', 'Wat moet er gebeuren?', t.wat, 'maxlength="120"')}${seg('wie', 'Wie doet het?', wie, t.wie ?? '')}
     <div class="twee">${invoer('op', 'Klaar op', t.op || '', 'type="date"')}${invoer('tijd', 'Tijd', t.tijd || '', 'type="time"')}</div>${invoer('notitie', 'Hoort bij', t.notitie || '', 'maxlength="120" placeholder="Mag leeg blijven"')}
-    ${schakelaar('herinner', 'Blijven herinneren tot het gedaan is', t.herinner !== false)}${D.koppeling.agendas.some(a => !a.van) ? schakelaar('inAgenda', 'Ook in de gezinsagenda', !!t.google) : ''}${FOUT}<button class="knop">Opslaan</button>${t.id ? '<button type="button" class="weg" id="t-weg">Taak verwijderen</button>' : ''}`, async () => {
+    ${schakelaar('herinner', 'Blijven herinneren tot het gedaan is', t.herinner !== false)}${t.soort !== 'oefenen' && D.koppeling.agendas.some(a => !a.van) ? schakelaar('inAgenda', 'Ook in de gezinsagenda', !!t.google) : ''}${FOUT}<button class="knop">Opslaan</button>${t.id ? '<button type="button" class="weg" id="t-weg">Taak verwijderen</button>' : ''}`, async () => {
     const naar = f.wie.value, uit = await stuur('taak', { id: t.id, versie: t.versie, soort: t.soort, afspraak: t.afspraak, wat: f.wat.value, wie: naar, op: f.op.value, tijd: f.tijd.value, notitie: f.notitie.value, herinner: f.herinner.checked, inAgenda: !!(f.inAgenda && f.inAgenda.checked) });
     toast(naar && naar !== D.wie && naar !== t.wie ? `${naamVan(naar)} krijgt de vraag.` : 'Opgeslagen.', ...(t.id ? [] : ['Terugzetten', () => doe(() => stuur(`taak/${uit.id}/weg`))]));
   });
