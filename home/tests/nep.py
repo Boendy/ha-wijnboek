@@ -1,11 +1,39 @@
 """Nagemaakte Google Agenda en Home Assistant voor de tests. Alles is verzonnen."""
 import json
 import threading
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
+from zoneinfo import ZoneInfo
 
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.server import serve
+
+TZ = ZoneInfo("Europe/Amsterdam")
+
+
+def losse_keren(e):
+    """Schrijft een wekelijkse reeks uit, zoals Google doet: elke keer krijgt een id met de begintijd erin."""
+    if not e.get("recurrence"):
+        return [e]
+    if e["status"] == "cancelled":
+        return []
+    regel = dict(x.split("=") for x in e["recurrence"][0].removeprefix("RRULE:").split(";"))
+    assert regel["FREQ"] == "WEEKLY"
+    uit, n = [], 0
+    while n < 20:
+        def schuif(x):
+            if "date" in x:
+                return {"date": (date.fromisoformat(x["date"]) + timedelta(weeks=n)).isoformat()}
+            t = datetime.fromisoformat(x["dateTime"]).astimezone(TZ).replace(tzinfo=None) + timedelta(weeks=n)
+            return {"dateTime": t.replace(tzinfo=TZ).isoformat()}
+        begin = schuif(e["start"])
+        kern = begin.get("date", "").replace("-", "") or datetime.fromisoformat(begin["dateTime"]).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        if "UNTIL" in regel and kern > regel["UNTIL"]:
+            break
+        uit.append({**{k: v for k, v in e.items() if k != "recurrence"}, "id": f"{e['id']}_{kern}", "recurringEventId": e["id"], "start": begin, "end": schuif(e["end"])})
+        n += int(regel.get("INTERVAL", 1))
+    return uit
 
 
 class Google(BaseHTTPRequestHandler):
@@ -36,13 +64,13 @@ class Google(BaseHTTPRequestHandler):
         if len(pad) == 2:
             return self.antwoord(200, {"summary": f"Agenda {pad[1]}"})
         if len(pad) == 3 and self.command == "GET":
-            return self.antwoord(200, {"items": list(cal.values())})
+            return self.antwoord(200, {"items": [x for e in cal.values() for x in losse_keren(e)]})
         if self.command == "POST":
             Google.teller += 1
             e = {"id": f"nieuw{Google.teller}", "status": "confirmed", **b}
             cal[e["id"]] = e
             return self.antwoord(200, e)
-        e = cal.get(pad[3])
+        e = cal.get(pad[3]) or next((x for m in cal.values() for x in losse_keren(m) if x["id"] == pad[3]), None)
         if not e:
             return self.antwoord(404)
         if self.command == "PATCH":

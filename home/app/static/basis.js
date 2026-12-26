@@ -138,7 +138,7 @@ function toon(html, bewaren) {
   blad.focus();
   return f;
 }
-const kop = (t, sluit = 'Annuleer') => `<div class="kop"><button type="button" class="knopt" data-a="sluit">${sluit}</button><b>${t}</b><span></span></div>`;
+const kop = (t, sluit = 'Annuleer', rechts = '<span></span>') => `<div class="kop"><button type="button" class="knopt" data-a="sluit">${sluit}</button><b>${t}</b>${rechts}</div>`;
 const FOUT = '<div class="fout" role="alert"></div>';
 const opties = (lijst, nu) => lijst.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(nu) ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const seg = (id, label, lijst, nu) => `<div class="f"><span class="l">${label}</span><div class="seg" role="radiogroup" aria-label="${label}">${lijst.map(([v, n]) => `<label><input type="radio" name="${id}" value="${v}" ${String(v) === String(nu) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>`;

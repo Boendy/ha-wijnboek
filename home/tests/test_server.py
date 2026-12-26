@@ -165,6 +165,44 @@ class Test(unittest.TestCase):
         call("sync", {})
         self.assertNotIn(tid, self.taken())
 
+    def keren(self, rid):
+        return [a for a in call("alles")[1]["afspraken"] if a["reeks"] == rid]
+
+    def test_reeks(self):
+        nieuw = {"titel": "Bo judo | Tom brengt", "op": dag(3), "tijd": "16:00", "eind": "17:00", "herhaal": "week", "tot": dag(31)}
+        self.assertEqual(call("afspraak", {**nieuw, "tot": dag(1)})[0], 400)
+        rid = call("afspraak", nieuw)[1]["afspraak"][1]
+        keren = self.keren(rid)
+        self.assertEqual([a["op"] for a in keren], [dag(3 + 7 * n) for n in range(5)])
+        self.assertEqual(call(f"reeks?agenda={quote(G)}&id={quote(keren[1]['id'])}")[1], {"herhaal": "week", "tot": dag(31)})
+        # een eigen taak bij de tweede keer verhuist mee als de hele reeks een dag en een uur later wordt
+        tid = call("taak", {"wat": "Judopak wassen", "wie": "tom", "soort": "tas", "afspraak": [G, keren[1]["id"]], "op": dag(9)})[1]["id"]
+        wijzig = {"afspraak": [G, keren[1]["id"]], "titel": "Bo judo | Tom brengt", "op": dag(11), "tijd": "17:00", "eind": "18:00", "alle": True, "herhaal": "week", "tot": dag(31)}
+        self.assertEqual(call("afspraak", wijzig)[0], 200)
+        keren = self.keren(rid)
+        self.assertEqual([(a["op"], a["tijd"], a["eind"]) for a in keren], [(dag(4 + 7 * n), "17:00", "18:00") for n in range(4)])
+        self.assertEqual(self.taken()[tid]["afspraak"], [G, keren[1]["id"]])
+        self.assertEqual(len([t for t in self.taken().values() if t["wat"] == "Bo judo brengen"]), 4)  # niets dubbel
+        # vanaf de derde keer weg, en weer terug
+        terug = call("afspraak/weg", {"afspraak": [G, keren[2]["id"]], "volgende": True})[1]
+        self.assertEqual([a["op"] for a in self.keren(rid)], [dag(4), dag(11)])
+        self.assertEqual(call("afspraak/terug", terug)[0], 200)
+        self.assertEqual(len(self.keren(rid)), 4)
+        self.assertEqual(call("afspraak/terug", {**terug, "herhaling": ["iets anders"]})[0], 400)
+        # vanaf de eerste keer weg is de hele reeks weg
+        terug = call("afspraak/weg", {"afspraak": [G, keren[0]["id"]], "volgende": True})[1]
+        self.assertEqual(self.keren(rid), [])
+        call("afspraak/terug", terug)
+        self.assertEqual(len(self.keren(rid)), 4)
+        call("afspraak/weg", {"afspraak": [G, keren[0]["id"]], "volgende": True})
+
+    def test_losse_afspraak_gaat_herhalen(self):
+        ref = call("afspraak", {"titel": "Fien turnen", "op": dag(5), "tijd": "15:00", "eind": "16:00"})[1]["afspraak"]
+        self.assertEqual(call("afspraak", {"afspraak": ref, "titel": "Fien turnen", "op": dag(5), "tijd": "15:00", "eind": "16:00", "herhaal": "2weken"})[0], 200)
+        keren = self.keren(ref[1])
+        self.assertEqual([a["op"] for a in keren[:3]], [dag(5), dag(19), dag(33)])
+        call("afspraak/weg", {"afspraak": [G, keren[0]["id"]], "volgende": True})
+
     def test_oefenen(self):
         self.zet(G, nep.event("toets", "Fien toets Engels", dag(10), "08:00", "09:00"))
         a = next(a for a in call("alles")[1]["afspraken"] if a["id"] == "toets")
