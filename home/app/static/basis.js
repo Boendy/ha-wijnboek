@@ -87,6 +87,7 @@ const over = d => ({ 0: 'Vandaag', 1: 'Morgen' })[dagen(d)] || `Over ${dagen(d)}
 
 const ik = () => D.personen.find(p => p.id === D.wie);
 const anderen = () => D.personen.filter(p => p.id !== D.wie);
+const ikEerst = () => [ik(), ...anderen()]; // ieder ziet zichzelf vooraan
 const naamVan = id => (D.personen.find(p => p.id === id) || { naam: 'Wie kan' }).naam;
 const ref = a => `${a.agenda}\n${a.id}`;
 const refLijst = a => [a.agenda, a.id];

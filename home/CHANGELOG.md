@@ -2,6 +2,7 @@
 
 ## 0.2.6
 
+- Bij Taken en in het taakformulier staat ieder zelf vooraan.
 - De schakelaar "Blijven herinneren tot het gedaan is" staat alleen nog bij een taak als er voor iemand meldingen zijn ingesteld.
 
 ## 0.2.5

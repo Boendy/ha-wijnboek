@@ -30,7 +30,7 @@ SCHERM.taken = () => {
   const eind = erbij(D.vandaag, 7), toets = S.van === D.wie ? zonderOefenen() : [];
   if (S.van === D.wie) Gezien.zet([...vanAnder().map(t => t.id), ...toets.map(ref)]);
   return `<div class="kop"><h1>Taken</h1><button class="knopt" data-a="nieuwetaak">Nieuwe taak</button></div>
-    <div class="seg">${[...D.personen, { id: '', naam: 'Wie kan' }].map(p => `<button data-a="van" data-v="${esc(p.id)}" aria-pressed="${S.van === p.id}">${esc(p.naam)} ${van(p.id).length || ''}</button>`).join('')}</div>
+    <div class="seg">${[...ikEerst(), { id: '', naam: 'Wie kan' }].map(p => `<button data-a="van" data-v="${esc(p.id)}" aria-pressed="${S.van === p.id}">${esc(p.naam)} ${van(p.id).length || ''}</button>`).join('')}</div>
     ${vragen.map(t => `<div class="dagk"><span>${esc(naamVan(t.door))} vraagt: kan jij?</span></div>${vraagKaart(t)}`).join('')}
     ${toets.length ? `<div class="dagk"><b>Oefenen plannen</b></div><div class="kaart">${toets.map(a => `<div class="taak"><button class="rij" data-a="afspraak" data-v="${esc(ref(a))}">${bol(a)}<span class="n">${esc(kopVan(a.titel))}<small>${over(a.op)}</small></span></button><button class="knopt" data-a="oefen" data-v="${esc(ref(a))}">Plan</button></div>`).join('')}</div>` : ''}
     ${deel('Vandaag', rest.filter(t => t.op && t.op <= D.vandaag))}${deel('Deze week', rest.filter(t => t.op > D.vandaag && t.op < eind))}${deel('Later', rest.filter(t => t.op >= eind))}${deel('Geen datum', rest.filter(t => !t.op))}
@@ -47,7 +47,7 @@ ACTIE.tik = id => {
   const f = toon(`${kop('Oppas geregeld')}${invoer('oppas', 'Wie komt er oppassen?', '', 'maxlength="60"')}<p class="uitleg">Dit komt achter de afspraak in Google Agenda.</p>${FOUT}<button class="knop">Gedaan</button>`, async () => { await af({ oppas: f.oppas.value }); terug(); });
 };
 function taakBlad(t) {
-  const rij = VRIJ.includes(t.soort), wie = [...D.personen.map(p => [p.id, esc(p.naam)]), ['', 'Wie kan']];
+  const rij = VRIJ.includes(t.soort), wie = [...ikEerst().map(p => [p.id, esc(p.naam)]), ['', 'Wie kan']];
   if (rij) {
     const r = t.afspraak && t.afspraak.join('\n');
     const f = toon(`${kop('Taak', 'Sluit')}<h1>${esc(t.wat)}</h1><p class="uitleg">${groot(zeg(t.op))}${t.tijd ? ` ${t.tijd}` : ''} · ${esc(naamVan(t.wie))}<br>Deze taak hoort bij de afspraak. Verandert de tijd daar, dan verandert hij hier mee.</p>${FOUT}
