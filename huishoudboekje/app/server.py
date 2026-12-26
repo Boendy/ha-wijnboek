@@ -375,6 +375,8 @@ def schone_post(b):
         p["zelf"] = True
     if b.get("wisselend") is True and p["freq"] != "maand" and p["maand"] is None:  # komt op geen vast moment, zoals onderhoud
         p["wisselend"] = True
+    if b.get("nagekeken"):  # dag waarop het bedrag is ingevuld of bevestigd
+        p["nagekeken"] = _datum(b["nagekeken"], "datum van het bedrag")
     return p
 
 

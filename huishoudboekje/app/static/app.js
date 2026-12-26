@@ -61,7 +61,13 @@ async function laad() {
   haalKoersen();
 }
 const inpakken = async (soort, id, item) => D.versleuteld ? { geheim: await Kluis.versleutel(sleutel, D.huis, soort, id, item) } : item;
-const bewaar = async (soort, id, versie, item) => api(`${soort}/${id}`, 'PUT', { versie, item: await inpakken(soort, id, item) });
+// Onthoudt bij een post wanneer het bedrag is ingevuld, zodat Poen na een jaar kan vragen of het nog klopt
+const stempel = (soort, id, item) => {
+  if (soort !== 'posten') return item;
+  const oud = D.posten.find(p => p.id === id), op = oud && oud.bedrag === item.bedrag && oud.freq === item.freq ? item.nagekeken || oud.nagekeken : D.vandaag;
+  return op ? { ...item, nagekeken: op } : item;
+};
+const bewaar = async (soort, id, versie, item) => api(`${soort}/${id}`, 'PUT', { versie, item: await inpakken(soort, id, stempel(soort, id, item)) });
 async function haalLog() {
   const regels = await api('log');
   if (D.versleuteld) for (const l of regels) {
@@ -254,12 +260,13 @@ function verlopenBlad(p) {
 // Wat haast heeft (contract opzeggen, rekening betaald?) staat hier niet tussen, dat blijft op het overzicht zelf.
 const zonderMaand = () => D.posten.filter(p => R.soort(p) === 'jaarlasten' && p.freq !== 'maand' && p.bedrag > 0 && !p.maand && !p.wisselend && !p.zelf); // zonder potje maakt de maand niet uit
 function verbeteringen() {
-  const zonder = zonderPot(), maand = zonderMaand(), lijkt = R.lijktContract(D.posten), eind = R.zonderEind(D.posten), los = D.potjes.filter(p => !R.gekoppeld(p) || !potRekening(p));
+  const zonder = zonderPot(), maand = zonderMaand(), oud = R.nakijken(D.posten, D.vandaag), lijkt = R.lijktContract(D.posten), eind = R.zonderEind(D.posten), los = D.potjes.filter(p => !R.gekoppeld(p) || !potRekening(p));
   const laag = D.potjes.filter(p => { const b = R.potje(p, D.posten, D.vandaag); return R.tekortKomt(p, D.posten, D.vandaag) && !akkoord(p, b.nodig); });
   const namen = xs => `${esc(xs.slice(0, 2).map(x => x.naam).join(', '))}${xs.length > 2 ? ` en nog ${xs.length - 2}` : ''}`;
   return [
     ['zonder', '', 'Kosten zonder potje', zonder, `${euro(perJaar(zonder))} per jaar. Zet ${euro(inlegVoor(zonder))} per maand opzij.`],
     ['maanden', '', 'Betaalmaand invullen', maand, namen(maand)],
+    ['nakijken', '', 'Klopt dit nog?', oud, namen(oud)],
     ['contractvraag', 'lijkt', 'Is dit een contract?', lijkt, namen(lijkt)],
     ['contractvraag', 'zonder', 'Contract zonder einddatum', eind, namen(eind)],
     ['inleg', laag.length && laag[0].id, 'Inleg te laag', laag, namen(laag)],
@@ -277,7 +284,8 @@ function verbeterScherm() {
 }
 const keuzeRij = (v, n, sub, aan) => `<button type="button" class="rij" data-k="${v}"><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="pijl">${aan ? '✓' : '›'}</span></button>`;
 // Eén post per scherm. Elke keuze wordt meteen bewaard, dus stoppen kan altijd zonder iets kwijt te raken.
-// maak(p, i, ga) geeft [html, koppel(f)]; ga(item) bewaart en gaat door, ga() slaat over.
+// maak(p, ga, meer, verder) geeft [html, koppel(f)]; ga(item) bewaart en gaat door, ga('weg') verwijdert de post, ga() slaat over.
+// verder(keuze) toont een tweede scherm voor dezelfde post, met die keuze in 'meer'.
 function perRegel(titel, ps, maak) {
   const ids = ps.map(p => p.id);
   const stap = (i, meer) => {
@@ -288,7 +296,7 @@ function perRegel(titel, ps, maak) {
       if (bezig) return;
       bezig = true;
       try {
-        if (item) { await bewaar('posten', p.id, p.versie, R.controleer(item, D.categorieen)); await laad(); teken(); }
+        if (item === 'weg') { await verwijder('posten', p); teken(); } else if (item) { await bewaar('posten', p.id, p.versie, R.controleer(item, D.categorieen)); await laad(); teken(); }
         if (i + 1 < ids.length) stap(i + 1); else blad.close();
       } catch (err) {
         if (err.code === 409) { await laad().catch(() => {}); teken(); }
@@ -296,7 +304,7 @@ function perRegel(titel, ps, maak) {
       }
       bezig = false;
     };
-    const [html, koppel] = maak(p, ga, meer, () => stap(i, true));
+    const [html, koppel] = maak(p, ga, meer, (keuze = true) => stap(i, keuze));
     const f = toon(`${kop(titel).replace('Annuleer', 'Klaar')}${ids.length > 1 && ids.length <= 15 ? `<div class="stap" aria-hidden="true">${ids.map((_, j) => `<i class="${j <= i ? 'aan' : ''}"></i>`).join('')}</div>` : ''}
     <div class="lab">${i + 1} van ${ids.length}</div><div class="tss" style="font-size:20px;font-weight:700;margin:2px 0"><span>${esc(p.naam)}</span><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></div>
     ${termijn(p) ? `<p class="uitleg">${termijn(p)}</p>` : ''}${html}<div class="fout" role="alert"></div>
@@ -315,6 +323,25 @@ function maandenBlad() {
     return [`<div class="gkop"><span>${jaar ? 'In welke maand betaal je dit?' : 'In welke maanden betaal je dit?'}</span></div>
     ${jaar ? `<div class="maanden">${keuzes.map(([v, m]) => `<button type="button" data-k="${v}" aria-pressed="${p.maand === v}">${m}</button>`).join('')}</div><div class="kaart">` : `<div class="kaart">${keuzes.map(([v, m]) => keuzeRij(v, m, '', p.maand === v)).join('')}`}${keuzeRij('w', 'Geen vaste maand', 'Zoals onderhoud of een reparatie')}${keuzeRij('later', 'Later', 'Weet je het niet? Kijk dan op je vorige rekening')}</div>`,
     f => opKeuze(f, v => { const { id, versie, ...item } = p; ga(v === 'later' ? null : { ...item, ...leesMaand(v) }); })];
+  });
+}
+function nakijkenBlad() {
+  perRegel('Klopt dit nog?', R.nakijken(D.posten, D.vandaag), (p, ga, keuze, verder) => {
+    const { id, versie, ...item } = p, pot = D.potjes.find(x => x.posten.includes(p.id));
+    if (keuze === 'weg') return [`<p class="uitleg">De post verdwijnt uit je boekje. Terugzetten kan later via het logboek.${pot ? ` Potje ${esc(pot.naam)} blijft bestaan, pas daar zelf de inleg aan.` : ''}</p><button class="knop">Ja, verwijderen</button>`,
+      f => { f.onsubmit = e => { e.preventDefault(); ga('weg'); }; }];
+    if (keuze) return [`<div class="gkop"><span>Wat is het nu ${FREQ[p.freq]}?</span></div><div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} placeholder="0,00" aria-label="Nieuw bedrag ${FREQ[p.freq]}"></div>
+      ${pot && R.gekoppeld(pot) ? `<p class="uitleg">Deze post zit in potje ${esc(pot.naam)}. Je inleg blijft gelijk. Is die daarna te laag, dan zie je dat bij Verbeteren.</p>` : ''}<button class="knop">Opslaan</button>`, f => {
+      f.bedrag.focus();
+      f.onsubmit = e => {
+        e.preventDefault();
+        const bedrag = R.leesBedrag(f.bedrag.value);
+        if (!bedrag) { f.querySelector('.fout').textContent = 'Vul een bedrag in, bijvoorbeeld 45 of 45,50.'; return; }
+        ga({ ...item, bedrag, nagekeken: D.vandaag });
+      };
+    }];
+    return [`<p class="uitleg">Dit bedrag is al een jaar of langer niet aangepast.</p><div class="kaart">${keuzeRij('ja', 'Klopt nog', 'Poen vraagt het over een jaar weer')}${keuzeRij('bedrag', 'Bedrag is veranderd', 'Vul in wat het nu is')}${keuzeRij('weg', 'Heb ik niet meer', 'De post verdwijnt uit je boekje')}${keuzeRij('later', 'Later')}</div>`,
+      f => opKeuze(f, v => (v === 'ja' ? ga({ ...item, nagekeken: D.vandaag }) : v === 'later' ? ga() : verder(v)))];
   });
 }
 function contractVraag(soort) {
@@ -519,6 +546,8 @@ const TIK = {
   hernoem: hernoemBlad,
   contractvraag: contractVraag,
   maanden: maandenBlad,
+  nakijken: nakijkenBlad,
+  vooruit: () => vooruitBlad(),
   over: overBlad,
   verlopen: v => verlopenBlad(post(v)),
   zetcat: () => catBlad([...kies]),

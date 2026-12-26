@@ -84,6 +84,29 @@ function verloopGrafiek() {
   const lijn_ = grafiek(R[net ? 'terugblik' : 'verloop'](D.rekeningen, met, a => K[a.code].reeks, D.vandaag, D.potjes), c => euro(c));
   return lijn_ + (net && G ? '<p class="uitleg" style="margin-top:10px">Dit is wat je nu hebt, met de koersen van toen. Je spaargeld blijft in de lijn gelijk. Over een maand zie je hier je echte verloop.</p>' : '');
 }
+// Hoe lang je alle kosten kunt betalen van spaargeld dat niet in een potje zit
+const vrijGeld = () => Math.max(0, D.rekeningen.reduce((t, r) => t + vrijOp(r), 0));
+const zoLang = n => (n < 1 ? 'nog geen maand' : n === 1 ? '1 maand' : n < 24 ? `${n} maanden` : `ruim ${Math.floor(n / 12)} jaar`);
+function vooruitKaart() {
+  const v = D.rekeningen.length ? R.vooruit(vrijGeld(), D.posten) : null;
+  return v ? `<div class="kaart"><button class="rij" data-a="vooruit"><span class="n"><span class="tss"><b>Zo lang kun je vooruit</b><b class="bed aantal">${zoLang(v.maanden)}</b></span><small>Met ${euro(vrijGeld())} spaargeld buiten je potjes</small></span><span class="pijl">›</span></button></div>` : '';
+}
+function vooruitBlad() {
+  const geld = vrijGeld(), lonen = D.posten.filter(p => R.groep(p.categorie) === 'inkomen' && p.bedrag > 0).sort((a, b) => R.perMaand(b) - R.perMaand(a));
+  if (!R.vooruit(geld, D.posten)) return;
+  const rij = (n, sub, b) => `<div class="rij"><span class="n">${n}${sub ? `<small>${sub}</small>` : ''}</span><span class="bed">${b}</span></div>`;
+  const f = toon(`${kop('Zo lang kun je vooruit').replace('Annuleer', 'Sluit')}<div id="v-uit" aria-live="polite"></div>
+  ${lonen.length ? `<div class="gkop"><span>Welk inkomen valt weg?</span></div><div class="kaart">${lonen.map(p => `<label class="schak rij"><span class="n">${esc(p.naam)}<small>${euro(R.perMaand(p))} per maand</small></span><input type="checkbox" name="weg" value="${p.id}" checked></label>`).join('')}</div>` : ''}
+  <p class="uitleg">Geld in potjes telt niet mee, want dat heeft al een doel. Aandelen ook niet, want die kunnen net laag staan als je ze nodig hebt.</p>`, async () => {});
+  const bij = () => {
+    const v = R.vooruit(geld, D.posten, [...f.querySelectorAll('[name=weg]:not(:checked)')].map(i => i.value));
+    $('#v-uit').innerHTML = `<div class="lab">${v.maanden === null ? 'Je houdt over per maand' : 'Je komt tekort per maand'}</div><div class="groot">${euro(Math.abs(v.tekort))}</div>
+    <p class="uitleg sterk">${v.maanden === null ? 'Het inkomen dat overblijft is genoeg voor je kosten.' : v.maanden < 1 ? 'Je spaargeld is niet genoeg voor een hele maand.' : `Met je spaargeld kun je <span class="aantal">${zoLang(v.maanden)}</span> vooruit.`}</p>
+    <div class="kaart">${rij('Kosten per maand', 'met je jaarlasten erbij, zonder sparen', euro(v.kosten))}${lonen.length ? rij('Inkomen dat blijft', '', euro(v.inkomen)) : ''}${rij('Spaargeld', 'dat niet in een potje zit', euro(geld))}</div>`;
+  };
+  f.oninput = bij;
+  bij();
+}
 function vermogenScherm() {
   const fonds = fondsId && D.aandelen.find(a => a.id === fondsId);
   if (fonds) return fondsScherm(fonds);
@@ -97,6 +120,7 @@ function vermogenScherm() {
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu even niet mee. De app probeert het elke minuut opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>') : ''}
   ${K || !D.aandelen.length ? verloopGrafiek() : ''}
   ${grafDicht ? '<div style="height:14px"></div>' : ''}
+  ${vooruitKaart()}
   ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${lossePotjes()}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
