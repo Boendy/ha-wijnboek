@@ -1,0 +1,147 @@
+// Gereedschap dat elk scherm gebruikt: gegevens ophalen, formulieren en opmaak.
+'use strict';
+const $ = s => document.querySelector(s);
+const MND = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
+const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const lijn = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICOON = {
+  overzicht: lijn('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>'),
+  agenda: lijn('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
+  taken: lijn('<path d="M4 6l2 2 3-4M4 16l2 2 3-4M12 7h8M12 17h8"/>'),
+  meer: lijn('<path d="M4 7h16M4 12h16M4 17h16"/>'), plus: lijn('<path d="M12 5v14M5 12h14"/>'),
+  links: lijn('<path d="M15 5l-7 7 7 7"/>'), rechts: lijn('<path d="M9 5l7 7-7 7"/>'),
+  zon: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
+  maan: lijn('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),
+};
+// iOS negeert autocomplete="off" en raadt aan de hand van woorden als 'naam' in het label, de id en de name. Vermijd die daar dus ook.
+const GEENVUL = 'autocomplete="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other"';
+
+let D = null;
+const S = { tab: 'overzicht', week: 0, van: null }; // wat er op het scherm staat
+const SCHERM = {}; // tab -> functie die html geeft
+const ACTIE = {};  // data-a -> functie(waarde, knop)
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const aantal = (n, een, meer) => `${n} ${n === 1 ? een : meer}`;
+const klein = s => s.charAt(0).toLowerCase() + s.slice(1);
+const groot = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Datums zijn tekst (2027-01-15). Rekenen gaat in UTC, zodat zomertijd niets verschuift.
+const utc = d => new Date(d + 'T00:00:00Z');
+const erbij = (d, n) => new Date(utc(d).getTime() + n * 864e5).toISOString().slice(0, 10);
+const dagen = d => Math.round((utc(d) - utc(D.vandaag)) / 864e5); // van vandaag tot d
+const dagVan = d => DAGEN[utc(d).getUTCDay()];
+const lang = d => `${utc(d).getUTCDate()} ${MND[utc(d).getUTCMonth()]}`;
+const kort = d => `${dagVan(d).slice(0, 2)} ${utc(d).getUTCDate()} ${utc(d).getUTCMonth() === 2 ? 'mrt' : MND[utc(d).getUTCMonth()].slice(0, 3)}`;
+const metDag = d => `${dagVan(d)} ${lang(d)}`;
+const maandagVan = d => erbij(d, -((utc(d).getUTCDay() + 6) % 7));
+const zeg = d => ({ '-1': 'gisteren', 0: 'vandaag', 1: 'morgen' })[dagen(d)] || (dagen(d) > 0 && dagen(d) < 7 ? dagVan(d) : kort(d));
+const over = d => ({ 0: 'Vandaag', 1: 'Morgen' })[dagen(d)] || `Over ${dagen(d)} dagen`;
+
+const ik = () => D.personen.find(p => p.id === D.wie);
+const anderen = () => D.personen.filter(p => p.id !== D.wie);
+const naamVan = id => (D.personen.find(p => p.id === id) || { naam: 'Wie kan' }).naam;
+const ref = a => `${a.agenda}\n${a.id}`;
+const refLijst = a => [a.agenda, a.id];
+const afspraak = r => D.afspraken.find(a => ref(a) === r);
+const taak = id => D.taken.find(t => t.id === id);
+const takenBij = a => D.taken.filter(t => t.afspraak && t.afspraak.join('\n') === ref(a));
+const kopVan = titel => titel.split('|')[0].trim();
+const detailVan = titel => titel.split('|').slice(1).join('|').trim();
+const schooltijd = a => a.tijd === '08:00' && !a.van; // zo zet het gezin iets op een schooldag, het is geen echte tijd
+const uur = a => a.tijd && !schooltijd(a) ? a.tijd : '';
+const kleur = a => (D.kinderen.find(k => a.wie.includes(k.naam)) || { kleur: a.van ? '#3024a5' : '#66717f' }).kleur;
+const inkt = k => { const [r, g, b] = [1, 3, 5].map(i => parseInt(k.slice(i, i + 2), 16)); return r * 299 + g * 587 + b * 114 > 150000 ? '#132238' : '#fff'; };
+const bol = a => `<span class="bollen">${(a.wie.length ? D.kinderen.filter(k => a.wie.includes(k.naam)).map(k => k.kleur) : ['#66717f']).map(k => `<i class="bol" style="background:${esc(k)}"></i>`).join('')}</span>`;
+
+async function api(pad, body) {
+  let r;
+  try {
+    r = await fetch('api/' + pad, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  } catch { throw Object.assign(new Error('Geen verbinding. Er is niets opgeslagen.'), { code: 0 }); }
+  const uit = await r.json().catch(() => ({ fout: 'De app gaf geen goed antwoord. Laad de pagina opnieuw.' }));
+  if (!r.ok || uit.fout) throw Object.assign(new Error(uit.fout || 'Er ging iets mis.'), { code: r.status });
+  return uit;
+}
+async function laad() {
+  const nieuw = await api('alles');
+  if (D && D.app !== nieuw.app && !blad.open) { location.reload(); return; } // er is een update geweest
+  D = nieuw;
+}
+async function stuur(pad, body = {}) { const uit = await api(pad, body); await laad(); return uit; }
+let toastTijd;
+function toast(tekst, knop, actie) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(tekst)}</span>` + (knop ? `<button>${esc(knop)}</button>` : '');
+  if (knop) t.querySelector('button').onclick = () => { t.className = ''; actie(); };
+  t.className = 'aan';
+  clearTimeout(toastTijd);
+  toastTijd = setTimeout(() => { t.className = ''; }, knop ? 6000 : 3000);
+}
+let bezig = false;
+async function doe(werk) { // voor acties buiten een formulier; een dubbele tik telt één keer
+  if (bezig) return;
+  bezig = true;
+  try { await werk(); } catch (e) {
+    toast(e.message);
+    if (e.code === 409) await laad().catch(() => {});
+  } finally { bezig = false; }
+  teken();
+}
+// ---------------------------------------------------------------- formulieren
+const blad = $('#blad');
+blad.tabIndex = -1;
+// Zolang het blad open is staat de pagina erachter stil. Vastzetten met 'fixed', want iOS negeert overflow:hidden soms.
+let vastOp = null;
+blad.addEventListener('close', () => {
+  if (vastOp === null || blad.open) return;
+  document.body.removeAttribute('style');
+  scrollTo(0, vastOp);
+  vastOp = null;
+});
+// Het toetsenbord van een telefoon schuift over de pagina heen. Zolang het er is, staat het blad er precies boven.
+const zicht = window.visualViewport;
+function boven() {
+  const open = !!zicht && blad.open && document.documentElement.clientHeight - zicht.height * zicht.scale > 120;
+  blad.classList.toggle('boven', open);
+  if (!open) return;
+  blad.style.setProperty('--onder', `${zicht.offsetTop + zicht.height}px`);
+  blad.style.setProperty('--hoog', `${zicht.height}px`);
+  if (blad.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+}
+if (zicht) for (const e of ['resize', 'scroll']) zicht.addEventListener(e, boven);
+blad.addEventListener('focusin', () => setTimeout(boven, 350)); // na het uitschuiven van het toetsenbord
+// bewaren(f) bewaart; geeft het 'open' terug, dan blijft het blad staan (er staat al een volgend blad in)
+function toon(html, bewaren) {
+  blad.innerHTML = `<form novalidate>${html}</form>`;
+  const f = blad.querySelector('form');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const k = f.querySelector('.knop:not([type=button])');
+    if (!bewaren || !k || k.disabled) return;
+    k.disabled = true;
+    try {
+      const uit = await bewaren(f);
+      teken();
+      if (uit !== 'open') blad.close();
+    } catch (err) {
+      if (err.code === 409) { await laad().catch(() => {}); blad.close(); teken(); toast(err.message); }
+      else f.querySelector('.fout').textContent = err.message;
+    }
+    k.disabled = false;
+  };
+  if (!blad.open) {
+    vastOp = scrollY;
+    Object.assign(document.body.style, { position: 'fixed', top: `-${vastOp}px`, left: 0, right: 0 });
+    blad.showModal();
+  }
+  blad.scrollTop = 0;
+  blad.focus();
+  return f;
+}
+const kop = (t, sluit = 'Annuleer') => `<div class="kop"><button type="button" class="knopt" data-a="sluit">${sluit}</button><b>${t}</b><span></span></div>`;
+const FOUT = '<div class="fout" role="alert"></div>';
+const opties = (lijst, nu) => lijst.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(nu) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+const seg = (id, label, lijst, nu) => `<div class="f"><span class="l">${label}</span><div class="seg" role="radiogroup" aria-label="${label}">${lijst.map(([v, n]) => `<label><input type="radio" name="${id}" value="${v}" ${String(v) === String(nu) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>`;
+const invoer = (id, label, waarde = '', extra = '') => `<div class="f"><label for="f-${id}">${label}</label><input class="in" id="f-${id}" name="${id}" ${GEENVUL} value="${esc(waarde ?? '')}" ${extra}></div>`;
+const keuzelijst = (id, label, lijst, nu) => `<div class="f"><label for="f-${id}">${label}</label><select class="in" id="f-${id}" name="${id}">${opties(lijst, nu)}</select></div>`;
+const schakelaar = (id, label, aan) => `<label class="schak"><span>${label}</span><input type="checkbox" name="${id}" ${aan ? 'checked' : ''}></label>`;

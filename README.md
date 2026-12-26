@@ -16,3 +16,7 @@ Huishoudboekje met vaste lasten, contracten en spaarpotjes op één plek, alleen
 ## BCS
 
 Planning, klanten en inkomsten voor een glazenwasser, alleen voor wie je toelaat. Zie [bcs/DOCS.md](bcs/DOCS.md).
+
+## home
+
+Gezinsplanner met agenda, taken en herinneringen, alleen voor wie je toelaat. Zie [home/DOCS.md](home/DOCS.md).
