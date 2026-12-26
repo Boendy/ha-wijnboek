@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.24.0
+
+- Bij "Zo lang kun je vooruit" kies je per spaarpotje of het vrij geld is. Poen onthoudt je keuze en telt het potje dan mee.
+
 ## 0.23.0
 
 - Bij Verbeteren vraagt Poen "Klopt dit nog?" als een bedrag een jaar niet is aangepast. Eén tik als het nog klopt, anders vul je het nieuwe bedrag in of haal je de post weg.

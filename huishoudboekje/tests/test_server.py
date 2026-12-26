@@ -144,7 +144,7 @@ class Test(unittest.TestCase):
         self.assertEqual(call("potjes/potje1", "PUT", {"versie": None, "item": pot})[0], 200)
         self.assertEqual(call("alles")[1]["potjes"][0]["posten"], ["internet1"])
         spaar = {**pot, "posten": ["internet1"], "inleg": 5000, "maandelijks": 0, "dag": 31, "rekening": "potrek1", "betaald": {"internet1": "2026-11"},
-                 "doel": 150000, "eind": "2027-07-01", "vanaf": {"op": "2026-08-01", "bedrag": 0}, "laag": 6000}
+                 "doel": 150000, "eind": "2027-07-01", "vanaf": {"op": "2026-08-01", "bedrag": 0}, "laag": 6000, "vrij": True}
         rek = {"naam": "Potrekening", "standen": [{"op": "2026-12-23", "bedrag": 1000}]}
         samen = lambda versie, item: call("samen", "POST", {"zet": [{"soort": "rekeningen", "id": "potrek1", "versie": None, "item": rek},
                                                                     {"soort": "potjes", "id": "potje1", "versie": versie, "item": item}]})[0]
