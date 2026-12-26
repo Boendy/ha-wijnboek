@@ -35,8 +35,8 @@ HA_WS = os.environ.get("HOME_HA_WS", "ws://supervisor/core/websocket")
 INGRESS_IP = os.environ.get("HOME_INGRESS_IP", "172.30.32.2")
 TIK = float(os.environ.get("HOME_TIK", "30"))  # hoe vaak de achtergrond kijkt, in seconden
 SYNC_ELKE = 180
-TERUG, VOORUIT = 35, 200  # dagen van de agenda die home bijhoudt; andere weken komen los van Google
-ZOEK_TERUG, ZOEK_VOORUIT, ZOEK_VERS = 3 * 366, 2 * 366, 1800  # dagen waarin zoeken kijkt, en hoeveel seconden dat bewaard blijft
+TERUG, VOORUIT = 95, 95  # dagen van de agenda die home bijhoudt; andere weken komen los van Google
+ZOEK_VOORUIT, ZOEK_VERS = 731, 1800  # hoeveel dagen vooruit zoeken kijkt, en hoeveel seconden dat bewaard blijft
 MAX_BODY = 256 * 1024
 MAX_TAKEN = 5000
 BEWAAR_DAGEN, BEWAAR_UPDATES, BEWAAR_KLAAR = 14, 5, 60
@@ -331,8 +331,8 @@ def kaal(tekst):
 
 
 def zoek_verder(q, wie):
-    """Zoekt buiten de dagen die home bijhoudt. Van een reeks alleen de dichtstbijzijnde keer ervoor en erna."""
-    woorden, (van, tot) = kaal(_tekst(q, 80)).split(), bereik()
+    """Zoekt na de dagen die home bijhoudt. Van een reeks alleen de eerste keer."""
+    woorden, tot = kaal(_tekst(q, 80)).split(), bereik()[1]
     if not woorden:
         return []
     rijen = []
@@ -342,15 +342,14 @@ def zoek_verder(q, wie):
         with _zoek_lock:
             t, lijst = _archief.get(x["id"], (0, None))
             if lijst is None or t < time.time() - ZOEK_VERS:
-                lijst = haal_agenda(x["id"], nu() - timedelta(days=ZOEK_TERUG), nu() + timedelta(days=ZOEK_VOORUIT))
+                lijst = haal_agenda(x["id"], op_tijd(tot, "00:00"), nu() + timedelta(days=ZOEK_VOORUIT))
                 _archief[x["id"]] = (time.time(), lijst)
-        rijen += [a for a in lijst if not a["vervallen"] and not van <= a["op"] <= tot and all(w in kaal(f"{a['titel']} {a['plek']}") for w in woorden)]
+        rijen += [a for a in lijst if not a["vervallen"] and a["op"] > tot and all(w in kaal(f"{a['titel']} {a['plek']}") for w in woorden)]
     uit, gehad = [], set()
-    for a in sorted((a for a in rijen if a["op"] > tot), key=lambda a: a["op"]) + sorted((a for a in rijen if a["op"] < van), key=lambda a: a["op"], reverse=True):
-        reeks = (a["reeks"], a["op"] > tot)
-        if a["reeks"] and reeks in gehad:
+    for a in sorted(rijen, key=lambda a: a["op"]):
+        if a["reeks"] and a["reeks"] in gehad:
             continue
-        gehad.add(reeks)
+        gehad.add(a["reeks"])
         uit.append(a)
     return [{**a, "voorstel": []} for a in herkend(uit[:200], wie)]
 
@@ -1170,8 +1169,9 @@ def pagina(naam):
 
 
 INDEX, START = pagina("index.html"), pagina("start.html")
-INDEX_APP = INDEX.replace(b'href="openbaar/', b'href="/openbaar/')  # onder /app/ zit alles achter de login, ook de iconen
 APP_VERSIE = hashlib.sha1(INDEX).hexdigest()[:10]
+INDEX = INDEX.replace(b'<html ', f'<html data-app="{APP_VERSIE}" '.encode(), 1)  # zo weet de pagina zelf of hij oud is
+INDEX_APP = INDEX.replace(b'href="openbaar/', b'href="/openbaar/')  # onder /app/ zit alles achter de login, ook de iconen
 
 
 class Handler(BaseHTTPRequestHandler):

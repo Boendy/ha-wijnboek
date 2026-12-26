@@ -17,7 +17,11 @@ Gewoon is wat zich herhaalt: een reeks in Google, of dezelfde tekst op dezelfde 
 
 Schoolzaken om 08:00 in de gezinsagenda telt home als "die dag", niet als echte tijd.
 
-home bewaart de agenda van 35 dagen terug tot 200 dagen vooruit. Weken daarbuiten haalt de weekagenda op bij Google zodra je ernaartoe gaat. Zoeken kijkt van drie jaar terug tot twee jaar vooruit.
+home bewaart de agenda van drie maanden terug tot drie maanden vooruit. Weken daarbuiten haalt de weekagenda op bij Google zodra je ernaartoe gaat. Zoeken kijkt van drie maanden terug tot twee jaar vooruit; het verre deel vraagt home pas op als je zoekt en blijft een half uur bewaard.
+
+## Zonder verbinding
+
+Via het adres van buiten bewaart home de app, de laatst opgehaalde afspraken en de taken op het apparaat. Kijken en taken afvinken kan dan; de rest heeft verbinding nodig. Vergrendel het apparaat, want deze kopie is te lezen zonder opnieuw in te loggen. Meldt de server dat iemand geen toegang meer heeft, dan wist home de kopie.
 
 ## Instellingen
 

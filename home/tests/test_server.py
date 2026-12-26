@@ -106,6 +106,10 @@ class Test(unittest.TestCase):
         self.assertEqual(call("alles", base=buiten)[0], 404)
         self.assertEqual(call("alles", base=buiten + "/app")[0], 403)
         self.assertNotIn("PRIVATE KEY", json.dumps(call("alles")[1]))
+        with urllib.request.urlopen(buiten + "/sw.js") as r:  # moet op / staan om de hele site te mogen bedienen
+            self.assertIn("javascript", r.headers["Content-Type"])
+        with urllib.request.urlopen(buiten + "/app/") as r:
+            self.assertIn(f'data-app="{call("alles")[1]["app"]}"', r.read().decode())
         with urllib.request.urlopen(buiten + "/") as r:
             self.assertIn("Inloggen", r.read().decode())
 
@@ -281,7 +285,7 @@ class Test(unittest.TestCase):
             return [a["id"] for a in call("alles")[1]["afspraken"]]
         self.assertNotIn("v1", alle())
         self.assertEqual([a["id"] for a in call("zoek", {"q": "beug cafe"})[1]["afspraken"]], ["v1"])
-        self.assertEqual({a["id"] for a in call("zoek", {"q": "BEUGEL"}, ANNA)[1]["afspraken"]}, {"v1", "v2"})
+        self.assertEqual({a["id"] for a in call("zoek", {"q": "BEUGEL"}, ANNA)[1]["afspraken"]}, {"v1"})
         self.assertIn("v3", [a["id"] for a in call("zoek", {"q": "beugel"})[1]["afspraken"]])
         self.assertEqual([a["id"] for a in call(f"dagen?van={ver}&tot={dag(406)}", wie=ANNA)[1]["afspraken"]], ["v1"])
         self.assertEqual(call(f"dagen?van={ver}&tot={dag(600)}")[0], 400)

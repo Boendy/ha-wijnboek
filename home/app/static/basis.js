@@ -59,18 +59,42 @@ const bol = a => `<span class="bollen">${(a.wie.length ? D.kinderen.filter(k => 
 async function api(pad, body) {
   let r;
   try {
-    r = await fetch('api/' + pad, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
-  } catch { throw Object.assign(new Error('Geen verbinding. Er is niets opgeslagen.'), { code: 0 }); }
+    r = await fetch('api/' + pad, { redirect: 'manual', signal: AbortSignal.timeout(pad === 'alles' ? 10000 : 45000), ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+  } catch (e) { throw Object.assign(new Error(e.name === 'TimeoutError' && body ? 'Geen antwoord gekregen. Kijk straks of het is opgeslagen.' : 'Geen verbinding. Er is niets opgeslagen.'), { code: 0 }); }
+  if (r.type === 'opaqueredirect') throw Object.assign(new Error('Je login is verlopen. Sluit home en open het opnieuw.'), { code: 401 });
+  if (r.status >= 500) throw Object.assign(new Error('home is nu niet bereikbaar. Probeer het zo nog eens.'), { code: 0 });
   const uit = await r.json().catch(() => ({ fout: 'De app gaf geen goed antwoord. Laad de pagina opnieuw.' }));
   if (!r.ok || uit.fout) throw Object.assign(new Error(uit.fout || 'Er ging iets mis.'), { code: r.status });
   return uit;
 }
-async function laad() {
-  const nieuw = await api('alles');
-  if (D && D.app !== nieuw.app && !blad.open) { location.reload(); return; } // er is een update geweest
+let haaltAlles = null;
+const laad = () => haaltAlles ||= haalAlles().finally(() => { haaltAlles = null; });
+async function haalAlles() {
+  let nieuw;
+  try {
+    await verstuurWachtrij();
+    nieuw = await api('alles');
+  } catch (e) {
+    if (e.code === 401) opnieuwInloggen();
+    if (e.code === 403) { D = null; await Lokaal.wis(); $('#scherm').innerHTML = `<p class="leeg">${esc(e.message)}</p>`; $('#nav').innerHTML = ''; }
+    zonder = !e.code;
+    throw e;
+  }
+  zonder = false;
+  stand = Date.now();
+  if (document.documentElement.dataset.app !== nieuw.app && !blad.open && nogNiet(nieuw.app)) { location.reload(); return; } // er is een update geweest
   D = nieuw;
+  await bewaarStand();
 }
-async function stuur(pad, body = {}) { const uit = await api(pad, body); await laad(); return uit; }
+function nogNiet(versie) { // één keer herladen per versie, anders blijft het rondgaan als de oude pagina terugkomt
+  try {
+    if (sessionStorage.getItem('herladen') === versie) return false;
+    sessionStorage.setItem('herladen', versie);
+    return true;
+  } catch { return false; }
+}
+// Is het opslaan gelukt maar het ophalen daarna niet, dan is de actie zelf wel goed gegaan.
+async function stuur(pad, body = {}) { const uit = await api(pad, body); await laad().catch(e => { if (e.code) throw e; }); return uit; }
 let toastTijd;
 function toast(tekst, knop, actie) {
   const t = $('#toast');

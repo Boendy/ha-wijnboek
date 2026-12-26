@@ -2,7 +2,7 @@
 'use strict';
 function teken() {
   const open = D ? D.taken.filter(t => t.wie === D.wie && ['open', 'gevraagd'].includes(t.status)).length : 0;
-  $('#top').innerHTML = `<div><img src="${document.querySelector('link[rel=icon]').getAttribute('href')}" alt=""><span class="n"><b>home</b><small>${D ? `${metDag(D.vandaag)} · ${open ? aantal(open, 'taak', 'taken') : 'niets te doen'}` : ''}</small></span></div>`;
+  $('#top').innerHTML = `<div><img src="${document.querySelector('link[rel=icon]').getAttribute('href')}" alt=""><span class="n"><b>home</b><small>${D && zonder ? zonderTekst() : D ? `${metDag(D.vandaag)} · ${open ? aantal(open, 'taak', 'taken') : 'niets te doen'}` : ''}</small></span></div>`;
   if (!D) return;
   $('#scherm').className = S.tab === 'agenda' ? 'week' : '';
   $('#scherm').innerHTML = SCHERM[S.tab]();
@@ -20,11 +20,13 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (b && ACTIE[b.dataset.a]) ACTIE[b.dataset.a](b.dataset.v, b);
 });
-const ververs = () => { if (document.visibilityState === 'visible' && D && !blad.open && !bezig) laad().then(() => { if (!blad.open) teken(); }).catch(() => {}); };
+const ververs = () => { if (document.visibilityState === 'visible' && D && !blad.open && !bezig) laad().then(() => { if (!blad.open) teken(); })
+  .catch(() => { if (!blad.open) teken(); }); };
+addEventListener('online', ververs);
 document.addEventListener('visibilitychange', ververs);
 setInterval(ververs, 60000);
 const uitHash = () => { const t = location.hash.slice(1); if (SCHERM[t]) S.tab = t; }; // een melding opent meteen het goede scherm
 addEventListener('hashchange', () => { uitHash(); teken(); ververs(); });
 uitHash();
 teken();
-laad().then(teken).catch(e => { $('#scherm').innerHTML = `<p class="leeg">${esc(e.message)}</p>`; });
+vorigeStand().then(() => { if (D) teken(); return laad(); }).then(teken).catch(e => { teken(); if (!D) $('#scherm').innerHTML = `<p class="leeg">${esc(e.message)}</p>`; });
