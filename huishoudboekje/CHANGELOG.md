@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.24.0
 
 - Bij "Zo lang kun je vooruit" kies je per spaarpotje of het vrij geld is. Poen onthoudt je keuze en telt het potje dan mee.
 
