@@ -3,7 +3,7 @@
 Zonder klok, netwerk of database, dus goed te testen. Schrijfwijze: 'Naam onderwerp | bijzonderheden'.
 """
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -14,6 +14,10 @@ DOET = {"brengen": "brengt", "halen": "haalt", "erbij": "gaat mee", "doen": "doe
 VRIJE_TIJDEN = {False: ("18:45", "19:15", "17:00", "16:00"), True: ("10:30", "11:30", "14:00", "16:00", "09:30")}
 DUUR = 20
 DAGEN = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag")
+
+
+HERHAAL = {"dag": "FREQ=DAILY", "week": "FREQ=WEEKLY", "2weken": "FREQ=WEEKLY;INTERVAL=2", "maand": "FREQ=MONTHLY", "jaar": "FREQ=YEARLY"}
+DAGCODE = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 
 
 def splits(titel):
@@ -136,6 +140,61 @@ def oefenplan(toetsdag, nu, afspraken, keer=3):
     if len(dagen) <= keer:
         return dagen
     return [dagen[round(i * (len(dagen) - 1) / (keer - 1))] for i in range(keer)]
+
+
+# ---------------------------------------------------------------- herhalen
+def _einde(tot, tijd):
+    """De laatste dag telt mee. Google wil bij een afspraak met een tijd ook hier een tijd, in UTC."""
+    if not tijd:
+        return tot.replace("-", "")
+    return datetime.combine(date.fromisoformat(tot), datetime.max.time(), TZ).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def herhaling(herhaal, tot, tijd):
+    return met_einde([f"RRULE:{HERHAAL[herhaal]}"], tot, tijd)
+
+
+def met_einde(regels, tot, tijd):
+    """Dezelfde herhaling, met een andere laatste dag. Zonder tot gaat hij altijd door."""
+    uit = []
+    for r in regels:
+        if r.startswith("RRULE:"):
+            delen = [d for d in r[6:].split(";") if not d.startswith(("UNTIL=", "COUNT="))]
+            r = "RRULE:" + ";".join(delen + ([f"UNTIL={_einde(tot, tijd)}"] if tot else []))
+        uit.append(r)
+    return uit
+
+
+def lees_herhaling(regels, op):
+    """{'herhaal', 'tot'} van een reeks die op dag 'op' begint. 'anders' is een patroon dat home niet zelf kan maken."""
+    regel = next((r[6:] for r in regels if r.startswith("RRULE:")), "")
+    d = dict(x.split("=", 1) for x in regel.split(";") if "=" in x)
+    tot = d.pop("UNTIL", None)
+    if tot:
+        tot = (datetime.strptime(tot, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).astimezone(TZ).date() if "T" in tot else datetime.strptime(tot, "%Y%m%d").date()).isoformat()
+    d.pop("WKST", None)
+    if d.get("INTERVAL") == "1":
+        d.pop("INTERVAL")
+    if d.get("FREQ") == "WEEKLY" and d.get("BYDAY") == DAGCODE[date.fromisoformat(op).weekday()]:
+        d.pop("BYDAY")
+    kaal = ";".join(f"{k}={d[k]}" for k in ("FREQ", "INTERVAL") if k in d)
+    soort = next((k for k, v in HERHAAL.items() if v == kaal), "anders") if not set(d) - {"FREQ", "INTERVAL"} and len(regels) == 1 else "anders"
+    return {"herhaal": soort, "tot": tot}
+
+
+def andere_dag(regels, van, naar):
+    """Verzet een reeks naar een andere weekdag, ook als Google de dag in de regel heeft gezet."""
+    oud, nieuw = (DAGCODE[date.fromisoformat(d).weekday()] for d in (van, naar))
+    uit = []
+    for r in regels:
+        m = re.search(r"BYDAY=([^;]+)", r)
+        if r.startswith("RRULE:") and ("FREQ=WEEKLY" not in r and re.search(r"BYDAY|BYMONTHDAY|BYSETPOS", r) or m and "FREQ=WEEKLY" in r and oud not in m[1].split(",")):
+            raise ValueError("Deze reeks herhaalt zich op een bijzondere manier. Verzet hem in Google Agenda.")
+        if m and oud != nieuw:
+            dagen = {nieuw if x == oud else x for x in m[1].split(",")}
+            r = r.replace(m[0], "BYDAY=" + ",".join(x for x in DAGCODE if x in dagen))
+        uit.append(r)
+    return uit
 
 
 def uit_google(e, agenda):

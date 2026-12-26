@@ -268,6 +268,12 @@ def haal_agenda(cal):
     return uit
 
 
+def bewaar_agenda(cal, afspraken):
+    with _lock, con:
+        con.execute("DELETE FROM afspraken WHERE agenda=?", (cal,))
+        con.executemany("INSERT OR REPLACE INTO afspraken VALUES(?,?,?)", [(cal, a["id"], json.dumps(a, ensure_ascii=False)) for a in afspraken])
+
+
 def sync():
     """Haalt alles op bij Google en brengt de taken in lijn. Fout bij één agenda laat de rest staan zoals het was."""
     if not instel("google") or not agendas():
@@ -280,9 +286,7 @@ def sync():
             except GoogleFout as e:
                 fouten[a["id"]] = str(e)
                 continue
-            with _lock, con:
-                con.execute("DELETE FROM afspraken WHERE agenda=?", (a["id"],))
-                con.executemany("INSERT OR REPLACE INTO afspraken VALUES(?,?,?)", [(a["id"], x["id"], json.dumps(x, ensure_ascii=False)) for x in nieuw])
+            bewaar_agenda(a["id"], nieuw)
         goed = {a["id"] for a in agendas()} - set(fouten)
         with _lock:
             taken_bijwerken(goed)
@@ -424,8 +428,7 @@ def taak_naar_google(t, cal=None):
         if t["google"]:
             bewaar_afspraak(t["google"][0], google().wijzig(*t["google"], body))
         else:
-            e = google().maak(cal, {**zonder_leeg(body), "extendedProperties": {"private": {"home": t["id"]}},
-                                    **({"reminders": {"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]}} if t["tijd"] else {})})
+            e = google().maak(cal, {**zonder_leeg(body), "extendedProperties": {"private": {"home": t["id"]}}})
             bewaar_afspraak(cal, e)
             t["google"] = [cal, e["id"]]
     return t
@@ -663,44 +666,141 @@ def oefenen_plannen(b, wie):
 
 
 # ---------------------------------------------------------------- afspraken wijzigen
+def reeks_van(ref):
+    """De reeks waar een afspraak bij hoort: (gegevens van Google, eerste keer in de vorm van home)."""
+    e = google().haal(*ref)
+    if e.get("recurringEventId"):
+        e = google().haal(ref[0], e["recurringEventId"])
+    if not e.get("recurrence"):
+        raise ValueError("Deze afspraak herhaalt zich niet meer.")
+    return e, herken.uit_google(e, ref[0])
+
+
+def reeks_info(ref):
+    e, eerste_keer = reeks_van(ref)
+    return herken.lees_herhaling(e["recurrence"], eerste_keer["op"])
+
+
+def _oorsprong(a):
+    return a["normaal"][0] if a["normaal"] else a["op"]
+
+
+def wijzig_reeks(cal, rid, body, schuif=0):
+    """Wijzigt een hele reeks en haalt de losse keren opnieuw op. Die krijgen bij Google een ander id; taken verhuizen mee."""
+    with _google_lock:
+        with _lock:
+            oud = {a["id"]: _oorsprong(a) for a in lees_afspraken() if a["agenda"] == cal and rid in (a["id"], a["reeks"])}
+        google().wijzig(cal, rid, body)
+        afspraken = haal_agenda(cal)
+        nieuw = {_oorsprong(a): a["id"] for a in afspraken if rid in (a["id"], a["reeks"])}
+        with _lock:
+            bewaar_agenda(cal, afspraken)
+            for t in lees_taken():
+                if t["afspraak"] and t["afspraak"][0] == cal and t["afspraak"][1] in oud:
+                    dag = (date.fromisoformat(oud[t["afspraak"][1]]) + timedelta(days=schuif)).isoformat()
+                    if nieuw.get(dag, t["afspraak"][1]) != t["afspraak"][1]:
+                        schrijf_taak({**t, "afspraak": [cal, nieuw[dag]]})
+            taken_bijwerken({cal})
+
+
 def afspraak_bewaren(b, wie):
+    """Nieuwe of gewijzigde afspraak. Bij een reeks: alleen deze keer, of met 'alle' elke keer."""
     titel = _tekst(b.get("titel"), 200, "Vul in wat de afspraak is.")
     op, tijd, eind = _dag(b.get("op"), "Kies een dag."), _tijd(b.get("tijd")), _tijd(b.get("eind"))
-    if b.get("afspraak"):
-        ref = _ref(b["afspraak"], wie)
-        oud = lees_afspraak(ref, wie)
-        body = {}
-        if titel != oud["titel"]:
-            body["summary"] = titel
-        if (op, tijd, eind) != (oud["op"], oud["tijd"], oud["eind"]):
-            dagen = date.fromisoformat(oud["eindOp"]) - date.fromisoformat(oud["op"])  # meerdaags blijft meerdaags
-            body |= tijd_voor_google(op, tijd, eind, (date.fromisoformat(op) + dagen).isoformat())
+    herhaal, tot = b.get("herhaal") or None, _dag(b.get("tot"))
+    if herhaal and herhaal != "anders" and herhaal not in herken.HERHAAL:
+        raise ValueError("Kies hoe vaak de afspraak terugkomt.")
+    if herhaal and tot and tot < op:
+        raise ValueError("De laatste keer ligt voor de eerste.")
+    if not b.get("afspraak"):
+        cal = gezinsagenda()
+        if not cal:
+            raise GoogleFout("De gezinsagenda is nog niet gekoppeld. Dat doe je bij Meer.")
+        body = zonder_leeg({"summary": titel, **tijd_voor_google(op, tijd, eind)})
+        if herhaal:
+            body["recurrence"] = herken.herhaling(herhaal, tot, tijd)
+        with _google_lock:
+            e = google().maak(cal, body)
+            if not herhaal:
+                bewaar_afspraak(cal, e)
+        if herhaal:
+            sync()  # de losse keren komen van Google
+        else:
+            with _lock:
+                taken_bijwerken({cal})
+        return {"afspraak": [cal, e["id"]]}
+    ref = _ref(b["afspraak"], wie)
+    oud = lees_afspraak(ref, wie)
+    body = {"summary": titel} if titel != oud["titel"] else {}
+    anders = (op, tijd, eind) != (oud["op"], oud["tijd"], oud["eind"])
+    verschil = (date.fromisoformat(op) - date.fromisoformat(oud["op"])).days
+
+    def tijden(a):  # meerdaags blijft meerdaags
+        begin = date.fromisoformat(a["op"]) + timedelta(days=verschil)
+        duur = date.fromisoformat(a["eindOp"]) - date.fromisoformat(a["op"])
+        return tijd_voor_google(begin.isoformat(), tijd, eind, (begin + duur).isoformat())
+
+    if oud["reeks"] and b.get("alle"):
+        e, eerste_keer = reeks_van(ref)
+        regels, nu_zo = e["recurrence"], herken.lees_herhaling(e["recurrence"], eerste_keer["op"])
+        if herhaal and herhaal not in ("anders", nu_zo["herhaal"]):
+            regels = herken.herhaling(herhaal, tot, tijd)
+        else:
+            if verschil:
+                regels = herken.andere_dag(regels, oud["op"], op)
+            if tot != nu_zo["tot"] or tot and anders:
+                regels = herken.met_einde(regels, tot, tijd)
+        if anders or regels != e["recurrence"]:
+            body |= {**(tijden(eerste_keer) if anders else {}), "recurrence": regels}
+        if body:
+            wijzig_reeks(ref[0], oud["reeks"], body, verschil)
+    elif herhaal and not oud["reeks"]:  # een losse afspraak gaat zich herhalen
+        wijzig_reeks(ref[0], ref[1], {**body, **tijden(oud), "recurrence": herken.herhaling(herhaal, tot, tijd)}, verschil)
+    else:
+        if anders:
+            body |= tijden(oud)
         if body:
             with _google_lock:
                 bewaar_afspraak(ref[0], google().wijzig(*ref, body))
-    else:
-        if not gezinsagenda():
-            raise GoogleFout("De gezinsagenda is nog niet gekoppeld. Dat doe je bij Meer.")
-        body = zonder_leeg({"summary": titel, **tijd_voor_google(op, tijd, eind)})
-        if b.get("elkeWeek"):
-            body["recurrence"] = ["RRULE:FREQ=WEEKLY"]
-        with _google_lock:
-            e = google().maak(gezinsagenda(), body)
-            if not b.get("elkeWeek"):
-                bewaar_afspraak(gezinsagenda(), e)
-        if b.get("elkeWeek"):
-            sync()  # de losse weken komen van Google
-    with _lock:
-        taken_bijwerken({a["id"] for a in agendas()})
+            with _lock:
+                taken_bijwerken({ref[0]})
+    return {"afspraak": ref}
+
+
+def afspraak_weg(b, wie):
+    """Haalt een afspraak weg, of met 'volgende' ook alle keren daarna. Geeft terug wat nodig is om het te herstellen."""
+    ref = _ref(b.get("afspraak"), wie)
+    a = lees_afspraak(ref, wie)
+    if not (a["reeks"] and b.get("volgende")):
+        uit_google_weg(ref)
+        with _lock:
+            taken_bijwerken({ref[0]})
+        return {"afspraak": ref}
+    e, eerste_keer = reeks_van(ref)
+    if _oorsprong(a) <= eerste_keer["op"]:
+        uit_google_weg([ref[0], e["id"]])
+        sync()
+        return {"afspraak": [ref[0], e["id"]]}
+    tot = (date.fromisoformat(_oorsprong(a)) - timedelta(days=1)).isoformat()
+    wijzig_reeks(ref[0], e["id"], {"recurrence": herken.met_einde(e["recurrence"], tot, eerste_keer["tijd"])})
+    return {"afspraak": [ref[0], e["id"]], "herhaling": e["recurrence"]}
 
 
 def afspraak_terug(b, wie):
-    """Zet een zojuist verwijderde afspraak terug."""
-    ref = b.get("afspraak")
+    """Zet terug wat net is weggehaald."""
+    ref, regels = b.get("afspraak"), b.get("herhaling")
     if not (isinstance(ref, list) and len(ref) == 2 and mag_zien(ref[0], wie)):
         raise ValueError("Deze afspraak klopt niet.")
+    if regels is not None:
+        if not (isinstance(regels, list) and regels and all(re.fullmatch(r"(RRULE|EXRULE|RDATE|EXDATE)[:;][\w=;:,/+-]+", str(r)) for r in regels)):
+            raise ValueError("Deze afspraak klopt niet.")
+        return wijzig_reeks(ref[0], str(ref[1]), {"recurrence": regels})
     with _google_lock:
-        bewaar_afspraak(ref[0], google().wijzig(ref[0], str(ref[1]), {"status": "confirmed"}))
+        e = google().wijzig(ref[0], str(ref[1]), {"status": "confirmed"})
+        if not e.get("recurrence"):
+            bewaar_afspraak(ref[0], e)
+    if e.get("recurrence"):
+        sync()
 
 
 # ---------------------------------------------------------------- meldingen via de Home Assistant-app
@@ -1101,6 +1201,9 @@ class Handler(BaseHTTPRequestHandler):
             if p == "oefenplan":
                 q = parse_qs(urlparse(self.path).query)
                 return {"momenten": oefenplan(_ref([q["agenda"][0], q["id"][0]], wie), wie)}
+            if p == "reeks":
+                q = parse_qs(urlparse(self.path).query)
+                return reeks_info(_ref([q["agenda"][0], q["id"][0]], wie))
             return False
         b = self.body()
         if method != "POST":
@@ -1123,10 +1226,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "afspraak":
             return afspraak_bewaren(b, wie)
         if p == "afspraak/weg":
-            ref = _ref(b.get("afspraak"), wie)
-            uit_google_weg(ref)
-            with _lock:
-                return taken_bijwerken({ref[0]})
+            return afspraak_weg(b, wie)
         if p == "afspraak/terug":
             return afspraak_terug(b, wie)
         if p == "overslaan":

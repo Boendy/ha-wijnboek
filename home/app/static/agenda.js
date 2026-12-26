@@ -31,17 +31,17 @@ ACTIE.afspraak = r => {
   const a = afspraak(r);
   if (!a) return;
   if (a.home && taak(a.home)) { ACTIE.taak(a.home); return; }
-  const wanneer = `${groot(metDag(a.op))}${a.eindOp > a.op ? ` tot en met ${metDag(a.eindOp)}` : ''}${uur(a) ? `, ${a.tijd}${a.eind ? ` tot ${a.eind}` : ''}` : ''}`;
-  const begin = `${kop('Afspraak', 'Sluit')}<div class="lab">${wanneer}</div><h1 style="margin:2px 0 14px">${esc(a.titel)}</h1>${a.reden ? `<div class="let"><span><b>${esc(a.reden)}</b></span></div>` : ''}${a.plek ? `<p class="uitleg">${esc(a.plek)}</p>` : ''}`;
-  const wijzig = a.vervallen ? '' : `<button type="button" class="rij" data-a="wijzigafspraak" data-v="${esc(r)}"><span class="n">Afspraak wijzigen</span><span class="pijl">›</span></button>`;
-  if (a.van || a.vervallen || a.op < D.vandaag) { toon(`${begin}<div class="kaart">${wijzig}</div>`); return; }
+  const wanneer = `${groot(metDag(a.op))}${a.eindOp > a.op ? ` tot en met ${metDag(a.eindOp)}` : ''}${uur(a) ? `, ${a.tijd}${a.eind ? ` tot ${a.eind}` : ''}` : ''}${a.reeks ? ' · herhaalt zich' : ''}`;
+  const pas = a.vervallen ? undefined : `<button type="button" class="knopt" data-a="wijzigafspraak" data-v="${esc(r)}">Wijzig</button>`;
+  const begin = `${kop('Afspraak', 'Sluit', pas)}<div class="lab">${wanneer}</div><h1 style="margin:2px 0 14px">${esc(a.titel)}</h1>${a.reden ? `<div class="let"><span><b>${esc(a.reden)}</b></span></div>` : ''}${a.plek ? `<p class="uitleg">${esc(a.plek)}</p>` : ''}`;
+  if (a.van || a.vervallen || a.op < D.vandaag) { toon(begin); return; }
   const ts = takenBij(a).filter(t => t.status !== 'nee');
   const f = toon(`${begin}
     ${anderen().map(p => `<button type="button" class="knop groots" data-w="${p.id}" style="margin-bottom:12px">${esc(p.naam)}, kan jij?</button>`).join('')}
     <div class="chs" role="radiogroup" aria-label="Wat">${Object.entries(WAT).map(([v, n], i) => `<label class="ch"><input type="radio" name="wat" value="${v}" ${(a.soort === 'toets' ? v === 'oefenen' : !i) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>${FOUT}
     <div class="dagk"><b>Wat is er nodig?</b></div><div class="kaart">${ts.map(taakRij).join('')}
       <div class="chs" style="padding:12px 0 0">${[['tas', 'Tas mee'], ['kopen', 'Iets kopen'], ['regelen', 'Iets regelen'], ['oppas', 'Oppas regelen'], ['vrij', 'Vrij nemen']].map(([s, n]) => `<button type="button" class="ch" data-a="erbij" data-v="${s}" data-r="${esc(r)}">${n}</button>`).join('')}</div></div>
-    <div class="kaart"><button type="button" class="rij" id="a-zelf"><span class="n">Ik doe het zelf</span><span class="pijl">›</span></button>${a.soort === 'toets' ? `<button type="button" class="rij" data-a="oefen" data-v="${esc(r)}"><span class="n">Oefenen plannen</span><span class="pijl">›</span></button>` : ''}${wijzig}</div>
+    <div class="kaart"><button type="button" class="rij" id="a-zelf"><span class="n">Ik doe het zelf</span><span class="pijl">›</span></button>${a.soort === 'toets' ? `<button type="button" class="rij" data-a="oefen" data-v="${esc(r)}"><span class="n">Oefenen plannen</span><span class="pijl">›</span></button>` : ''}</div>
     <label class="schak"><span>Dit is anders dan normaal</span><input type="checkbox" id="a-anders" ${a.anders ? 'checked' : ''}></label><p class="uitleg">Zet dit uit als het er gewoon bij hoort. home onthoudt het voor de volgende keer.</p>`);
   const fout = e => { f.querySelector('.fout').textContent = e.message; };
   const vraag = async (pad, extra, tekst) => {
@@ -63,17 +63,34 @@ ACTIE.erbij = (soort, knop) => {
   const r = knop.dataset.r, a = afspraak(r), wat = { tas: 'Tas klaarzetten', kopen: '', regelen: '', oppas: 'Oppas regelen', vrij: 'Vrij nemen van werk' }[soort];
   taakBlad({ soort, wat, wie: D.wie, afspraak: refLijst(a), op: [erbij(a.op, -1), D.vandaag].sort().pop(), notitie: kopVan(a.titel) });
 };
-function afspraakBlad(a, dag) {
+const HERHAAL = [['', 'Eén keer'], ['dag', 'Elke dag'], ['week', 'Elke week'], ['2weken', 'Om de week'], ['maand', 'Elke maand'], ['jaar', 'Elk jaar']];
+function afspraakBlad(a, dag, reeks) { // reeks: hoe de afspraak zich nu herhaalt, anders leeg
+  const keuzes = reeks ? [...HERHAAL.slice(1), ...(reeks.herhaal === 'anders' ? [['anders', 'Zoals in Google']] : [])] : HERHAAL;
   const f = toon(`${kop(a ? 'Afspraak wijzigen' : 'Nieuwe afspraak')}${invoer('titel', 'Wat', a ? a.titel : '', `maxlength="200" placeholder="${esc(D.kinderen[0] ? D.kinderen[0].naam + ' ' : '')}hockey | wie brengt"`)}
-    ${invoer('op', 'Dag', a ? a.op : dag || D.vandaag, 'type="date"')}<div class="twee">${invoer('tijd', 'Van', a ? a.tijd : '', 'type="time"')}${invoer('eind', 'Tot', a ? a.eind : '', 'type="time"')}</div>
-    <p class="uitleg">Zonder tijd staat het er de hele dag.${a && a.reeks ? ' Je wijzigt alleen deze keer, niet de hele reeks.' : ''}</p>${a ? '' : schakelaar('week', 'Elke week', false)}${FOUT}<button class="knop">Opslaan</button>${a ? '<button type="button" class="weg" id="a-weg">Afspraak verwijderen</button>' : ''}`, async () => {
-    await stuur('afspraak', { afspraak: a ? refLijst(a) : null, titel: f.titel.value, op: f.op.value, tijd: f.tijd.value, eind: f.tijd.value ? f.eind.value : '', elkeWeek: !!(f.week && f.week.checked) });
-    toast('Staat ook in Google Agenda.');
+    ${invoer('op', 'Dag', a ? a.op : dag || D.vandaag, 'type="date"')}<div class="twee">${invoer('tijd', 'Van', a ? a.tijd : '', 'type="time"')}${invoer('eind', 'Tot', a ? a.eind : '', 'type="time"')}</div><p class="uitleg">Zonder tijd staat het er de hele dag.</p>
+    ${reeks ? seg('alle', 'Wat wil je wijzigen?', [['nee', 'Alleen deze keer'], ['ja', 'Alle keren']], 'nee') : ''}
+    <div id="a-herhaal">${keuzelijst('herhaal', 'Herhalen', keuzes, reeks ? reeks.herhaal : '')}<div id="a-tot">${invoer('tot', 'Tot en met (mag leeg blijven)', reeks ? reeks.tot : '', 'type="date"')}</div></div>${FOUT}<button class="knop">Opslaan</button>
+    ${a ? `<button type="button" class="weg" id="a-weg">${reeks ? 'Alleen deze keer verwijderen' : 'Afspraak verwijderen'}</button>` : ''}${reeks ? '<button type="button" class="weg" id="a-volgende">Deze en alle volgende verwijderen</button>' : ''}`, async () => {
+    const alle = !!reeks && f.alle.value === 'ja', herhaal = !reeks || alle ? f.herhaal.value : '';
+    const uit = await stuur('afspraak', { afspraak: a ? refLijst(a) : null, titel: f.titel.value, op: f.op.value, tijd: f.tijd.value, eind: f.tijd.value ? f.eind.value : '', alle, herhaal, tot: herhaal ? f.tot.value : '' });
+    const nieuw = D.afspraken.find(x => x.agenda === uit.afspraak[0] && [x.id, x.reeks].includes(uit.afspraak[1]) && x.op >= f.op.value);
+    toast('Staat ook in Google Agenda.', ...(nieuw ? ['Wijzig', () => ACTIE.wijzigafspraak(ref(nieuw))] : []));
   });
-  if (a) f.querySelector('#a-weg').onclick = () => { blad.close(); doe(async () => {
-    await stuur('afspraak/weg', { afspraak: refLijst(a) });
-    toast('Afspraak verwijderd.', 'Terugzetten', () => doe(() => stuur('afspraak/terug', { afspraak: refLijst(a) })));
+  const toonHerhaal = () => {
+    f.querySelector('#a-herhaal').hidden = !!reeks && f.alle.value !== 'ja';
+    f.querySelector('#a-tot').hidden = !f.herhaal.value;
+  };
+  f.addEventListener('change', toonHerhaal);
+  toonHerhaal();
+  const weg = volgende => () => { blad.close(); doe(async () => {
+    const uit = await stuur('afspraak/weg', { afspraak: refLijst(a), volgende });
+    toast(volgende ? 'Deze en alle volgende verwijderd.' : 'Afspraak verwijderd.', 'Terugzetten', () => doe(() => stuur('afspraak/terug', uit)));
   }); };
+  if (a) f.querySelector('#a-weg').onclick = weg(false);
+  if (reeks) f.querySelector('#a-volgende').onclick = weg(true);
 }
-ACTIE.wijzigafspraak = r => afspraakBlad(afspraak(r));
+ACTIE.wijzigafspraak = r => doe(async () => {
+  const a = afspraak(r);
+  if (a) afspraakBlad(a, null, a.reeks ? await api(`reeks?agenda=${encodeURIComponent(a.agenda)}&id=${encodeURIComponent(a.id)}`) : null);
+});
 ACTIE.nieuweafspraak = d => afspraakBlad(null, d);

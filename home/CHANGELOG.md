@@ -1,5 +1,16 @@
 # Wijzigingen
 
+## 0.2.0
+
+- Afspraak wijzigen met één tik: "Wijzig" rechtsboven, en meteen na het opslaan.
+- Herhalen: elke dag, week, twee weken, maand of jaar, met een laatste dag als je wilt. Ook voor een afspraak die er al staat.
+- Een reeks wijzigen: alleen deze keer of alle keren. Verwijderen: alleen deze keer of ook alle volgende.
+- Seintjes voor afspraken komen van Google Agenda; Meer legt uit hoe je ze aanzet.
+- Nieuw logo.
+- Meer laat zien hoeveel afspraken er in een gekoppelde agenda staan, zodat een lege of verkeerde agenda opvalt.
+- Een agenda toevoegen staat standaard op "Van het gezin".
+- Zonder ingestelde telefoon staan de knoppen voor meldingen er niet meer.
+
 ## 0.1.1
 
 - Oefenmomenten staan alleen in home bij de taken, niet meer in Google Agenda.
