@@ -86,7 +86,7 @@ function vondst(lijst) { // van een reeks alleen de eerstvolgende keer, of ander
   return [['Komt nog', lijst.filter(a => a.eindOp >= D.vandaag).sort(op).filter(uniek)], ['Geweest', lijst.filter(a => a.eindOp < D.vandaag).sort((a, b) => op(b, a)).filter(uniek)]].filter(([, as]) => as.length);
 }
 ACTIE.zoek = () => {
-  const f = toon(`${kop('Zoeken in de agenda', 'Sluit')}<input class="in" type="search" id="f-zoek" ${GEENVUL} enterkeyhint="search" maxlength="80" aria-label="Zoeken in de agenda" placeholder="Bijvoorbeeld tandarts"><div id="z" aria-live="polite"></div>`);
+  const f = toon(`${kop('Zoeken in de agenda', 'Sluit')}<tekst-vak class="in" id="f-zoek" enterkeyhint="search" maxlength="80" aria-label="Zoeken in de agenda" placeholder="Bijvoorbeeld tandarts"></tekst-vak><div id="z" aria-live="polite"></div>`);
   const veld = f.querySelector('#f-zoek'), uit = f.querySelector('#z');
   let klok, beurt = 0;
   const vul = (lijst, stand) => {
@@ -142,7 +142,7 @@ ACTIE.afspraak = r => {
     <div class="vraagrij">${anderen().map(p => `<button type="button" class="knop ${al ? 'stil' : ''}" data-w="${p.id}">${esc(p.naam)}, kan jij?</button>`).join('')}<button type="button" class="knop stil" id="a-zelf">Ik doe het</button></div>
     ${seg('wat', 'Wat', keuze.map(v => [v, v === 'doen' ? 'Anders' : WAT[v]]), keuze[0])}${FOUT}
     <div class="dagk"><b>Wat is er nodig?</b></div><div class="kaart"><div id="n-taken"></div><div class="chs" id="n-vast"></div>
-      <div class="erbij"><input class="in" id="f-nodig" ${GEENVUL} maxlength="120" enterkeyhint="done" aria-label="Wat is er nodig?" placeholder="Iets anders"><button type="button" class="knop" id="n-zet">Zet erbij</button></div><div class="fout" id="n-fout" role="alert"></div><div class="chs" id="n-veel"></div></div>
+      <div class="erbij"><tekst-vak class="in" id="f-nodig" maxlength="120" enterkeyhint="done" aria-label="Wat is er nodig?" placeholder="Iets anders"></tekst-vak><button type="button" class="knop" id="n-zet">Zet erbij</button></div><div class="fout" id="n-fout" role="alert"></div><div class="chs" id="n-veel"></div></div>
     <label class="schak"><span>Anders dan normaal</span><input type="checkbox" id="a-anders" ${a.anders ? 'checked' : ''}></label>`);
   f.classList.add('krap'); // zo past het op een telefoon zonder schuiven
   // Wat er nodig is komt meteen bij jouw taken te staan; tik erop om het te wijzigen of aan een ander te geven.
