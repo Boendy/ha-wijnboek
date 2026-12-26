@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.1.1
+
+- Oefenmomenten staan alleen in home bij de taken, niet meer in Google Agenda.
+
 ## 0.1.0
 
 - Eerste versie: gezinsagenda per week in twee kolommen, gelijk met Google Agenda (beide kanten op).

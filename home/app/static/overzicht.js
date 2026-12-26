@@ -55,9 +55,9 @@ ACTIE.oefen = r => doe(async () => {
   const n = Math.max(momenten.length, 1);
   if (!momenten.length) momenten.push({ op: D.vandaag, tijd: '18:45' });
   const f = toon(`${kop('Oefenen plannen')}<h1>${esc(kopVan(a.titel))}</h1><p class="uitleg">${groot(metDag(a.op))}, ${klein(over(a.op))}. ${n === 1 ? 'Eén moment' : `${n} momenten`} van 20 minuten waarop jouw agenda vrij is. Maak een dag leeg om die over te slaan.</p>
-    ${momenten.map(rij).join('')}${FOUT}<button class="knop">Zet in mijn agenda</button><div style="height:10px"></div><button type="button" class="knop stil" id="o-over">Hier hoef ik niets voor te doen</button>`, async () => {
+    ${momenten.map(rij).join('')}${FOUT}<button class="knop">Zet bij mijn taken</button><div style="height:10px"></div><button type="button" class="knop stil" id="o-over">Hier hoef ik niets voor te doen</button>`, async () => {
     await stuur('oefenen', { afspraak: refLijst(a), momenten: momenten.map((_, i) => ({ op: f[`op${i}`].value, tijd: f[`tijd${i}`].value })).filter(m => m.op) });
-    toast('Het oefenen staat in je agenda.');
+    toast('Het oefenen staat bij jouw taken.');
   });
   f.querySelector('#o-over').onclick = () => { blad.close(); doe(async () => {
     await stuur('overslaan', { afspraak: refLijst(a), soort: 'oefenen' });

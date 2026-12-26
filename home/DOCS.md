@@ -8,7 +8,7 @@ Schrijfwijze: `Naam onderwerp | bijzonderheden`.
 
 | In de agenda | Wat home doet |
 |---|---|
-| `Fien toets Engels` | Stelt drie keer 20 minuten oefenen voor, op vrije momenten in de week ervoor |
+| `Fien toets Engels` | Stelt drie keer 20 minuten oefenen voor, op vrije momenten in de week ervoor. Die staan bij de taken in home, niet in Google |
 | `Fien hockey \| Tom brengt, oma haalt` | Maakt een taak voor Tom, met een seintje een uur vooraf |
 | `Bo feestje` | Vraagt of er een cadeautje geregeld is |
 | `Fien huiswerk`, `Oma jarig`, `Rood - Wit` | Alleen in de agenda |

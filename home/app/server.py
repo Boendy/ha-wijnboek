@@ -418,7 +418,7 @@ def zonder_leeg(body):
 
 def taak_naar_google(t, cal=None):
     """Maakt of wijzigt de afspraak die bij een taak hoort. Eerst Google, dan pas de taak bewaren."""
-    eind = (op_tijd(t["op"], t["tijd"]) + timedelta(minutes=herken.DUUR if t["soort"] == "oefenen" else 30)) if t["tijd"] else None
+    eind = (op_tijd(t["op"], t["tijd"]) + timedelta(minutes=30)) if t["tijd"] else None
     body = {"summary": titel_voor_google(t), **tijd_voor_google(t["op"], t["tijd"], eind and eind.strftime("%H:%M"), eind and eind.date().isoformat())}
     with _google_lock:
         if t["google"]:
@@ -510,12 +510,13 @@ def taak_maken(b, wie):
         raise ValueError("Pas hiervoor de afspraak zelf aan.")
     if not oud or oud["wie"] != voor:
         t["status"], t["door"] = "gevraagd" if voor and voor != wie else "open", wie
-    if b.get("inAgenda") and not op:
+    in_agenda = b.get("inAgenda") and t["soort"] != "oefenen"  # oefenen staat alleen in home
+    if in_agenda and not op:
         raise ValueError("Kies een dag, anders kan het niet in de agenda.")
-    if t["google"] and not b.get("inAgenda"):
+    if t["google"] and not in_agenda:
         uit_google_weg(t["google"])
         t["google"] = None
-    elif b.get("inAgenda"):
+    elif in_agenda:
         if not gezinsagenda():
             raise GoogleFout("De gezinsagenda is nog niet gekoppeld. Dat doe je bij Meer.")
         taak_naar_google(t, gezinsagenda())
@@ -622,16 +623,27 @@ def verzet(tid, minuten_later):
     schrijf_taak(t)
 
 
+def oefenblokken(wie=None):
+    """Geplande oefenmomenten in de vorm van een afspraak, want ze staan niet in Google."""
+    uit = []
+    for t in lees_taken():
+        if t["soort"] == "oefenen" and t["status"] == "open" and t["op"] and t["tijd"] and wie in (None, t["wie"]):
+            eind = op_tijd(t["op"], t["tijd"]) + timedelta(minutes=herken.DUUR)
+            uit.append({"agenda": "", "id": t["id"], "titel": t["wat"], "op": t["op"], "tijd": t["tijd"],
+                        "eindOp": eind.date().isoformat(), "eind": eind.strftime("%H:%M"), "vervallen": False})
+    return uit
+
+
 def mijn_bezetting(wie):
-    """Afspraken die iemand bezet houden: privéagenda, en in de gezinsagenda wat diegene zelf doet."""
+    """Wat iemand bezet houdt: privéagenda, wat diegene zelf doet in de gezinsagenda, en eigen oefenmomenten."""
     naam = PERSONEN[wie]["naam"]
-    return [a for a in lees_afspraken(wie) if a["van"] == wie or herken._heeft(naam, a["titel"])]
+    return [a for a in lees_afspraken(wie) if a["van"] == wie or herken._heeft(naam, a["titel"])] + oefenblokken(wie)
 
 
 def oefenplan(ref, wie):
     a = lees_afspraak(ref, wie)
     kind = a["wie"]
-    bezig = mijn_bezetting(wie) + [x for x in lees_afspraken(wie) if not x["van"] and set(x["wie"]) & set(kind) and x["tijd"] != "08:00"]
+    bezig = mijn_bezetting(wie) + [x for x in lees_afspraken(wie) if not x["van"] and set(x["wie"]) & set(kind) and x["tijd"] != "08:00"] + oefenblokken()
     return herken.oefenplan(a["op"], nu(), bezig)
 
 
@@ -644,23 +656,10 @@ def oefenen_plannen(b, wie):
     momenten = sorted((_dag(m.get("op"), "Kies een dag."), _tijd(m.get("tijd")) or "18:45") for m in momenten)
     if momenten[-1][0] > a["op"] or momenten[0][0] < vandaag():
         raise ValueError("Kies dagen tussen vandaag en de toets.")
-    cal = next((x["id"] for x in agendas() if x["van"] == wie), None) or gezinsagenda()
     kind, vak = " en ".join(a["wie"]), herken.vak(a["titel"], KIND_NAMEN)
-    gemaakt = []
-    try:
-        for i, (op, tijd) in enumerate(momenten, 1):
-            t = {"id": "t" + secrets.token_hex(9), "wat": f"Oefenen met {kind}" if kind else "Oefenen", "wie": wie, "door": wie, "op": op, "tijd": tijd,
-                 "soort": "oefenen", "status": "open", "herinner": True, "afspraak": ref, "google": None, "bron": "app", "klaarOp": None,
-                 "notitie": f"{vak} {i} van {len(momenten)}"}
-            gemaakt.append(taak_naar_google(t, cal))
-    except GoogleFout:  # alles of niets
-        for t in gemaakt:
-            if t["google"]:
-                uit_google_weg(t["google"])
-        raise
-    for t in gemaakt:
-        t["volgende"] = eerste(t)
-        schrijf_taak(t)
+    for i, (op, tijd) in enumerate(momenten, 1):
+        nieuwe_taak(wat=f"Oefenen met {kind}" if kind else "Oefenen", wie=wie, door=wie, op=op, tijd=tijd, soort="oefenen",
+                    afspraak=ref, notitie=f"{vak} {i} van {len(momenten)}")
 
 
 # ---------------------------------------------------------------- afspraken wijzigen

@@ -173,8 +173,13 @@ class Test(unittest.TestCase):
         self.assertEqual(len(plan), 3)
         self.assertEqual(call("oefenen", {"afspraak": [G, "toets"], "momenten": [{"op": dag(11), "tijd": "18:00"}]})[0], 400)
         self.assertEqual(call("oefenen", {"afspraak": [G, "toets"], "momenten": plan})[0], 200)
-        titels = [e["summary"] for e in nep.Google.agendas[PRIVE].values()]
-        self.assertIn("Tom oefenen met Fien | Engels 3 van 3", titels)
+        for cal in (G, PRIVE):  # oefenen staat alleen in home
+            self.assertFalse([e for e in nep.Google.agendas[cal].values() if "oefenen" in e.get("summary", "").lower()])
+        t = next(t for t in self.taken().values() if t["notitie"] == "Engels 3 van 3")
+        self.assertEqual(call("taak", {**t, "inAgenda": True})[0], 200)
+        self.assertIsNone(self.taken()[t["id"]]["google"])
+        opnieuw = call(f"oefenplan?agenda={quote(G)}&id=toets")[1]["momenten"]
+        self.assertFalse([m for m in opnieuw if m in plan])  # die tijden zijn nu bezet
         call("sync", {})
         d = call("alles")[1]
         self.assertEqual(next(a for a in d["afspraken"] if a["id"] == "toets")["voorstel"], [])
