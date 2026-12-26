@@ -136,7 +136,7 @@ function jaarScherm() {
   const j = R.jaarlasten(D.posten, D.potjes, D.vandaag), nu = Number(D.vandaag.slice(5, 7)), som = xs => xs.reduce((t, x) => t + x.jaar, 0);
   const rij = x => `<button class="rij" data-a="post" data-v="${x.p.id}"><span class="n"><span class="tss"><span>${esc(x.p.naam)}</span><span class="bed">${euro(x.jaar)}</span></span>${x.pot ? jaarBalk(x.gespaard / x.jaar * 100) : ''}<small>${[
     x.pot && `${euro(x.gespaard)} gespaard`, x.p.freq === 'kwartaal' && `${exact(x.p.bedrag)} per kwartaal`, x.p.freq === 'maand' && `${exact(x.p.bedrag)} per maand`,
-    x.over !== null && `betalen ${x.over ? 'in ' + MND[(nu - 1 + x.over) % 12] : 'deze maand'}`, x.p.zelf && 'betaal je zo'].filter(Boolean).join(', ') || 'betaalmaand nog niet ingevuld'}</small></span><span class="pijl">›</span></button>`;
+    x.over !== null && `betalen ${x.over ? 'in ' + MND[(nu - 1 + x.over) % 12] : 'deze maand'}`, x.p.wisselend && 'geen vaste maand', x.p.zelf && 'betaal je zo'].filter(Boolean).join(', ') || 'betaalmaand nog niet ingevuld'}</small></span><span class="pijl">›</span></button>`;
   const deel = (titel, xs) => xs.length ? `<div class="gkop"><span>${titel}</span><span>${euro(som(xs))}</span></div><div class="kaart">${xs.map(rij).join('')}</div>` : '';
   return `<button class="knopt" data-a="tab" data-v="overzicht">‹ Overzicht</button><div class="kop"><h1>Jaarlasten</h1></div>
   ${j.jaar ? `<div class="lab">Samen per jaar</div><div class="groot">${euro(j.jaar)}</div><p class="lab" style="margin:2px 0 0">dat is ${euro(j.jaar / 12)} per maand</p>
@@ -175,8 +175,11 @@ function onder(p) {
 }
 function termijn(p) {
   if (p.freq === 'maand') return p.contract && p.contract.eind ? `Contract t/m ${datum(p.contract.eind)}` : '';
-  return `${exact(p.bedrag)} ${FREQ[p.freq]}${p.maand ? ', ' + (p.freq === 'jaar' ? 'in ' : 'vanaf ') + MND[p.maand - 1] : ''}`;
+  return `${exact(p.bedrag)} ${FREQ[p.freq]}${p.maand ? ', ' + (p.freq === 'jaar' ? 'in ' : 'vanaf ') + MND[p.maand - 1] : p.wisselend ? ', geen vaste maand' : ''}`;
 }
+// Keuzelijst voor de betaalmaand. 'w' is een rekening die op geen vast moment komt, zoals onderhoud.
+const maandKeuze = p => opties([['', 'Weet ik niet'], ['w', 'Geen vaste maand'], ...MND.map((m, i) => [i + 1, m])], p ? p.maand || (p.wisselend ? 'w' : '') : '');
+const leesMaand = v => ({ maand: Number(v) || null, ...(v === 'w' ? { wisselend: true } : {}) });
 function postRij(p) {
   const sub = onder(p);
   return `<button class="rij" data-a="${kies ? 'vink' : p.pot ? 'pot' : 'post'}" data-v="${p.pot || p.id}" ${kies ? `aria-pressed="${kies.has(p.id)}"` : ''}>
@@ -249,7 +252,7 @@ function verlopenBlad(p) {
 }
 // ---- verbeteringen: alles wat nog beter kan staat bij elkaar achter één knop op het overzicht.
 // Wat haast heeft (contract opzeggen, rekening betaald?) staat hier niet tussen, dat blijft op het overzicht zelf.
-const zonderMaand = () => D.posten.filter(p => R.soort(p) === 'jaarlasten' && p.freq !== 'maand' && p.bedrag > 0 && !p.maand && !p.zelf); // zonder potje maakt de maand niet uit
+const zonderMaand = () => D.posten.filter(p => R.soort(p) === 'jaarlasten' && p.freq !== 'maand' && p.bedrag > 0 && !p.maand && !p.wisselend && !p.zelf); // zonder potje maakt de maand niet uit
 function verbeteringen() {
   const zonder = zonderPot(), maand = zonderMaand(), lijkt = R.lijktContract(D.posten), eind = R.zonderEind(D.posten), los = D.potjes.filter(p => !R.gekoppeld(p) || !potRekening(p));
   const laag = D.potjes.filter(p => { const b = R.potje(p, D.posten, D.vandaag); return R.tekortKomt(p, D.posten, D.vandaag) && !akkoord(p, b.nodig); });
@@ -310,8 +313,8 @@ function maandenBlad() {
   perRegel('Betaalmaand invullen', zonderMaand(), (p, ga) => {
     const jaar = p.freq === 'jaar', keuzes = jaar ? MND.map((m, i) => [i + 1, m]) : [0, 1, 2].map(i => [i + 1, [0, 3, 6, 9].map(k => MND[i + k]).join(', ')]);
     return [`<div class="gkop"><span>${jaar ? 'In welke maand betaal je dit?' : 'In welke maanden betaal je dit?'}</span></div>
-    ${jaar ? `<div class="maanden">${keuzes.map(([v, m]) => `<button type="button" data-k="${v}" aria-pressed="${p.maand === v}">${m}</button>`).join('')}</div><div class="kaart">` : `<div class="kaart">${keuzes.map(([v, m]) => keuzeRij(v, m, '', p.maand === v)).join('')}`}${keuzeRij('later', 'Later', 'Weet je het niet? Kijk dan op je vorige rekening')}</div>`,
-    f => opKeuze(f, v => { const { id, versie, ...item } = p; ga(v === 'later' ? null : { ...item, maand: Number(v) }); })];
+    ${jaar ? `<div class="maanden">${keuzes.map(([v, m]) => `<button type="button" data-k="${v}" aria-pressed="${p.maand === v}">${m}</button>`).join('')}</div><div class="kaart">` : `<div class="kaart">${keuzes.map(([v, m]) => keuzeRij(v, m, '', p.maand === v)).join('')}`}${keuzeRij('w', 'Geen vaste maand', 'Zoals onderhoud of een reparatie')}${keuzeRij('later', 'Later', 'Weet je het niet? Kijk dan op je vorige rekening')}</div>`,
+    f => opKeuze(f, v => { const { id, versie, ...item } = p; ga(v === 'later' ? null : { ...item, ...leesMaand(v) }); })];
   });
 }
 function contractVraag(soort) {
@@ -448,7 +451,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   <div class="f"><label for="fwat">Omschrijving</label><input class="in" id="fwat" name="wat" ${GEENVUL} maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
   ${catVeld(p ? p.categorie : inkomst ? 'Inkomen' : D.eigen.includes(filter) ? filter : '')}
   <p class="uitleg" id="f-om" hidden>Je spaarde hier elke maand voor. Vul bovenaan in wat de rekening per jaar is, en hieronder wanneer je hem betaalt. Je potje spaart gewoon door.</p>
-  <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], p && p.maand || '')}</select></div>
+  <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${maandKeuze(p)}</select></div>
   ${p && p.zelf ? '<label class="schak" id="f-zelfvak">Betaal ik zo, zonder potje<input type="checkbox" name="zelf" checked></label>' : ''}
   <label class="schak">Dit is een contract<input type="checkbox" name="contract" ${c ? 'checked' : ''}></label>
   <div id="f-contract"><label class="schak">Maandelijks opzegbaar<input type="checkbox" name="vrij" ${c && c.vrij ? 'checked' : ''}></label>
@@ -460,7 +463,7 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
     const bedrag = R.leesBedrag(f.bedrag.value);
     if (bedrag === null) throw new Error('Vul een bedrag in, bijvoorbeeld 45 of 45,50.');
     const item = R.controleer({
-      naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), maand: f.maand.value ? Number(f.maand.value) : null,
+      naam: f.wat.value, bedrag, freq: f.freq.value, categorie: leesCat(f), ...leesMaand(f.maand.value),
       contract: f.contract.checked ? { start: f.start.value || null, ...(f.vrij.checked ? { eind: null, opzeg: 1, vrij: true } : { eind: f.eind.value || null, opzeg: Number(f.opzeg.value) }) } : null,
       ...(p && p.geenContract && !f.contract.checked ? { geenContract: true } : {}),
       ...(f.zelf && f.zelf.checked && f.freq.value !== 'maand' ? { zelf: true } : {}) }, D.categorieen);

@@ -373,6 +373,8 @@ def schone_post(b):
         p["geenContract"] = True
     if b.get("zelf") is True and p["freq"] != "maand":  # bewust geen potje: betaal ik gewoon zo
         p["zelf"] = True
+    if b.get("wisselend") is True and p["freq"] != "maand" and p["maand"] is None:  # komt op geen vast moment, zoals onderhoud
+        p["wisselend"] = True
     return p
 
 

@@ -89,7 +89,7 @@ function potScherm(pot) {
   <p class="uitleg">Kies een spaarrekening en een bedrag per maand. Poen houdt dan bij wat er in dit potje zit.</p>
   <div class="kaart">${b.posten.map(p => {
     const g = R.groep(p.categorie) === 'sparen' ? null : R.gespaard(p, D.vandaag);
-    return `<button class="pp" data-a="post" data-v="${p.id}"><span class="tss"><span>${esc(p.naam)}</span><b class="bed">${euro(g ? g.bedrag : R.perMaand(p), g ? 0 : 2)}</b></span>${g ? `<span class="streep" style="display:block"><i style="background:var(--sparen);width:${g.bedrag / p.bedrag * 100}%"></i></span>` : ''}<span class="kl">${g ? `${exact(p.bedrag)} ${g.overMaanden ? 'in ' + MND[(Number(D.vandaag.slice(5, 7)) - 1 + g.overMaanden) % 12] : 'deze maand'}` : 'per maand'}</span></button>`;
+    return `<button class="pp" data-a="post" data-v="${p.id}"><span class="tss"><span>${esc(p.naam)}</span><b class="bed">${euro(g ? g.bedrag : R.perMaand(p), g ? 0 : 2)}</b></span>${g ? `<span class="streep" style="display:block"><i style="background:var(--sparen);width:${g.bedrag / p.bedrag * 100}%"></i></span>` : ''}<span class="kl">${g ? `${exact(p.bedrag)} ${g.overMaanden ? 'in ' + MND[(Number(D.vandaag.slice(5, 7)) - 1 + g.overMaanden) % 12] : 'deze maand'}` : p.wisselend ? 'per maand, geen vaste maand' : 'per maand'}</span></button>`;
   }).join('') || '<p class="leeg">Dit potje is leeg.</p>'}</div>
   <button class="knop stil" data-a="regel" data-v="${pot.id}">Regel toevoegen</button>`;
 }
@@ -122,6 +122,7 @@ function spaarpotScherm(pot) {
   const b = R.potje(pot, D.posten, D.vandaag), r = potRekening(pot), open = R.teBetalen(pot, D.posten, D.vandaag);
   const tekort = open.length ? 0 : R.tekort(pot, D.posten, D.vandaag), mis = R.tekortKomt(pot, D.posten, D.vandaag), vraag = mis && !akkoord(pot, b.nodig), wijkt = R.maandkosten(pot, D.posten) !== pot.maandelijks;
   const [volgende] = R.inlegDagen(D.vandaag, `${Number(D.vandaag.slice(0, 4)) + 1}-12-31`, pot.dag), nu = Number(D.vandaag.slice(5, 7));
+  const los = b.posten.filter(p => p.wisselend && R.groep(p.categorie) !== 'sparen'); // komt op geen vast moment, dus Poen vraagt er niet zelf om
   const melding = (actie, titel, sub) => `<button class="let" data-a="${actie}" data-v="${pot.id}"><span><b>${titel}</b><span class="kl">${sub}</span></span><span class="pijl">›</span></button>`;
   return `${potKop(pot)}<div class="lab">Zit er nu in</div><div class="groot">${euro(R.potStand(pot, D.vandaag))}</div>
   <p class="lab" style="margin:4px 0 18px">${r ? `Staat op ${esc(r.naam)}.` : 'De spaarrekening is verwijderd.'} Op ${lang(volgende).replace(/ \d+$/, '')} komt er ${exact(pot.inleg)} bij.</p>
@@ -134,8 +135,9 @@ function spaarpotScherm(pot) {
   <div class="kaart">${b.posten.map(p => {
     const g = R.groep(p.categorie) === 'sparen' ? null : R.gespaard(p, D.vandaag), klaar = g && !open.some(x => x.p.id === p.id);
     const over = g && (g.overMaanden || (klaar ? { kwartaal: 3, jaar: 12 }[p.freq] : 0));
-    return `<button class="rij" data-a="post" data-v="${p.id}"><span class="n">${esc(p.naam)}<small>${g ? `betalen ${over ? 'in ' + MND[(nu - 1 + over) % 12] : 'deze maand'}` : FREQ[p.freq]}</small></span><span class="bed">${exact(p.bedrag)}</span></button>`;
+    return `<button class="rij" data-a="post" data-v="${p.id}"><span class="n">${esc(p.naam)}<small>${g ? `betalen ${over ? 'in ' + MND[(nu - 1 + over) % 12] : 'deze maand'}` : FREQ[p.freq] + (p.wisselend ? ', geen vaste maand' : '')}</small></span><span class="bed">${exact(p.bedrag)}</span></button>`;
   }).join('')}${R.spaarInleg(pot, D.posten) ? `<div class="rij"><span class="n">Sparen<small>per maand</small></span><span class="bed">${exact(R.spaarInleg(pot, D.posten))}</span></div>` : b.posten.length ? '' : '<p class="leeg">Dit potje is leeg.</p>'}</div>
+  ${los.length ? `<div class="gkop"><span>Rekening gekregen?</span></div><div class="kaart">${los.map(p => `<button class="rij" data-a="betaald" data-v="${pot.id}/${p.id}/${D.vandaag.slice(0, 7)}"><span class="n">${esc(p.naam)} betaald<small>Poen haalt het bedrag uit dit potje</small></span><span class="pijl">›</span></button>`).join('')}</div>` : ''}
   <button class="knop" style="margin-bottom:12px" data-a="regel" data-v="${pot.id}">Regel toevoegen</button>
   <button class="knop stil" data-a="koppel" data-v="${pot.id}">Inleg of saldo aanpassen</button>`;
 }
@@ -253,7 +255,7 @@ function koppelBlad(pot) {
   ${nieuwPot ? `<div class="f seg" role="radiogroup" aria-label="Soort potje">${[['sparen', 'Sparen voor iets'], ['rekening', 'Vaste rekening']].map(([v, n], i) => `<label><input type="radio" name="soort" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div>
   <p class="uitleg" id="k-soort"></p><div class="f"><label for="k-wat">Waar is het potje voor?</label><input class="in" id="k-wat" name="wat" ${GEENVUL} maxlength="80" placeholder="Bijvoorbeeld Vakantie"></div>
   <div class="twee" id="k-rekvak"><div class="f"><label for="k-rbedrag">Rekening per jaar</label><input class="in" id="k-rbedrag" name="rbedrag" ${cijfers} ${GEENVUL} placeholder="0,00"></div>
-  <div class="f"><label for="k-rmaand">Betalen in</label><select class="in" id="k-rmaand" name="rmaand">${opties([['', 'Weet ik niet'], ...MND.map((m, i) => [i + 1, m])], '')}</select></div></div>` : ''}
+  <div class="f"><label for="k-rmaand">Betalen in</label><select class="in" id="k-rmaand" name="rmaand">${maandKeuze()}</select></div></div>` : ''}
   ${nieuwPot || !b.nodig ? `<div class="twee" id="k-doelvak"><div class="f"><label for="k-doel">Doelbedrag (mag leeg)</label><input class="in" id="k-doel" name="doel" ${cijfers} ${GEENVUL} value="${pot.doel ? bedragTekst(pot.doel) : ''}"></div>
   <div class="f"><label for="k-eind">Klaar op (mag leeg)</label><input class="in" type="date" id="k-eind" name="eind" min="${D.vandaag}" value="${pot.eind || ''}"></div></div>` : ''}
   ${kosten.length ? `<details class="f" id="k-kosten"><summary></summary><div class="kaart">${kosten.map(p => `<label class="schak" data-soort="${p.categorie === 'Sparen' ? 'sparen' : 'rekening'}" style="font-weight:400;margin:0"><span>${esc(p.naam)}<small class="kl" style="display:block">${exact(p.bedrag)} ${FREQ[p.freq]}</small></span><input type="checkbox" name="in" value="${p.id}"></label>`).join('')}</div></details>` : ''}
@@ -316,7 +318,7 @@ function koppelBlad(pot) {
         lijst_.querySelector('summary').textContent = s ? 'Staat dit al bij Sparen? Kies het hier' : 'Of kies uit je kosten';
       }
       const c = s ? null : R.leesBedrag(f.rbedrag.value);
-      rekening_ = c ? { id: rekId_, naam: 'Rekening', bedrag: c, freq: 'jaar', categorie: 'Jaarlasten', maand: Number(f.rmaand.value) || null, contract: null } : null;
+      rekening_ = c ? { id: rekId_, naam: 'Rekening', bedrag: c, freq: 'jaar', categorie: 'Jaarlasten', ...leesMaand(f.rmaand.value), contract: null } : null;
       pot.posten = [...[...f.querySelectorAll('[name=in]:checked')].map(i => i.value), ...(c ? [rekId_] : [])];
       b = R.potje(pot, alle(), D.vandaag);
       if (e && ['in', 'rbedrag', 'soort'].includes(e.target.name)) { if (e.target.name === 'soort') inlegZelf = false; if (!inlegZelf) f.inleg.value = voorstel(); }
@@ -401,10 +403,10 @@ function stortBlad(pot) {
 // Eén tik als een kwartaal- of jaarrekening betaald is
 function betaalBlad(pot, p, maand) {
   const stand = R.potStand(pot, D.vandaag), klaar = { betaald: { ...R.metBetaald(pot, D.vandaag), [p.id]: maand } };
-  const f = toon(`${kop(`${esc(p.naam)} betaald?`)}<div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} aria-label="Betaald bedrag" value="${bedragTekst(p.bedrag)}"></div>
+  const f = toon(`${kop(`${esc(p.naam)} betaald?`)}<div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} aria-label="Betaald bedrag" value="${p.wisselend ? '' : bedragTekst(p.bedrag)}" placeholder="0,00"></div>
   <p class="uitleg" id="b-na" aria-live="polite"></p>
-  <label class="schak" id="b-ook" hidden><span>Dit bedrag geldt ook voor de volgende keer</span><input type="checkbox" name="ook" checked></label>
-  <div class="fout" role="alert"></div><button class="knop">Ja, betaald</button><button type="button" class="knop stil" id="b-niet" style="margin-top:12px">Niet uit dit potje betaald</button>`, async () => {
+  <label class="schak" id="b-ook" hidden><span>Dit bedrag geldt ook voor de volgende keer</span><input type="checkbox" name="ook" ${p.wisselend ? '' : 'checked'}></label>
+  <div class="fout" role="alert"></div><button class="knop">Ja, betaald</button>${p.wisselend ? '' : '<button type="button" class="knop stil" id="b-niet" style="margin-top:12px">Niet uit dit potje betaald</button>'}`, async () => {
     const n = R.leesBedrag(f.bedrag.value);
     if (n === null || n > 1e8) throw new Error('Vul het bedrag van de rekening in.');
     const af = Math.min(n, stand), zet = zetSaldo(pot, stand - af, -af, klaar);
@@ -413,12 +415,14 @@ function betaalBlad(pot, p, maand) {
   });
   const bij = () => {
     const n = R.leesBedrag(f.bedrag.value);
-    $('#b-ook').hidden = n === null || n === p.bedrag;
-    $('#b-na').textContent = n === null ? '' : n > stand ? `Er zit ${euro(stand)} in het potje. De andere ${euro(n - stand)} betaal je ergens anders van.` : `Daarna zit er nog ${euro(stand - n)} in het potje.`;
+    if (n !== null) f.querySelector('.fout').textContent = '';
+    $('#b-ook').hidden = p.wisselend || n === null || n === p.bedrag;
+    $('#b-na').textContent = n === null ? (p.wisselend ? `Vul in wat je hebt betaald. Er zit ${euro(stand)} in het potje.` : '') : n > stand ? `Er zit ${euro(stand)} in het potje. De andere ${euro(n - stand)} betaal je ergens anders van.` : `Daarna zit er nog ${euro(stand - n)} in het potje.`;
   };
   f.oninput = bij;
   bij();
-  f.querySelector('#b-niet').onclick = () => { blad.close(); doe(async () => { await samen([potZet(pot, klaar)]); await laad(); }); };
+  if (p.wisselend) f.bedrag.focus();
+  else f.querySelector('#b-niet').onclick = () => { blad.close(); doe(async () => { await samen([potZet(pot, klaar)]); await laad(); }); };
 }
 
 // Kwartaal- en jaarkosten waar niemand voor spaart: per rekening kiezen wat je ermee doet
