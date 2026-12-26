@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 0.1.2
+
+- Nieuw logo.
+- Meer laat zien hoeveel afspraken er in een gekoppelde agenda staan, zodat een lege of verkeerde agenda opvalt.
+- Een agenda toevoegen staat standaard op "Van het gezin".
+- Zonder ingestelde telefoon staan de knoppen voor meldingen er niet meer.
+
 ## 0.1.1
 
 - Oefenmomenten staan alleen in home bij de taken, niet meer in Google Agenda.
