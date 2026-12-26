@@ -1,6 +1,6 @@
 // Start: kop, menu en wat er gebeurt bij een tik.
 'use strict';
-const ONDER = { klant: 'klanten', open: 'financieel', gemist: 'financieel', rapport: 'financieel', jaar: 'financieel', adressen: 'klanten', geschiedenis: 'meer' };
+const ONDER = { klant: 'klanten', open: 'financieel', gemist: 'financieel', rapport: 'financieel', jaar: 'financieel', adressen: 'klanten', geschiedenis: 'meer', kopie: 'meer' };
 function teken() {
   const actief = ONDER[S.tab] || S.tab, n = D ? D.klanten.filter(k => k.status === 'actief').length : 0;
   $('#top').innerHTML = `<div><img src="${document.querySelector('link[rel=icon]').getAttribute('href')}" alt=""><span class="n"><b>BCS</b><small>${D ? aantal(n, 'actieve klant', 'actieve klanten') : ''}</small></span>
