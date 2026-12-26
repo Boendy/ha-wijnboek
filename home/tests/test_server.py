@@ -321,6 +321,14 @@ class Test(unittest.TestCase):
         self.assertFalse({"Slapzak", "Geheim", "Oppas regelen"} & set(veel()))
         self.assertEqual(len(veel()), 6)
 
+    def test_kleur_van(self):
+        for i, titel in enumerate(("Kids zwemles", "Anna vergadering", "Fien judo | Tom brengt", "Oom ophalen | Tom brengt")):
+            self.zet(G, nep.event(f"kl{i}", titel, dag(20 + i), "10:00", "11:00"))
+        d = call("alles")[1]
+        van = {a["id"]: (a["wie"], a["groot"]) for a in d["afspraken"]}
+        self.assertEqual([van[f"kl{i}"] for i in range(4)], [(["Fien", "Bo"], []), ([], ["Anna"]), (["Fien"], []), ([], ["Tom"])])
+        self.assertEqual(len({p["kleur"] for p in d["personen"]}), 2)
+
     def test_hoort_erbij(self):
         self.zet(G, nep.event("bieb", "Fien bieb", dag(2), "15:00", "16:00"))
         def anders():

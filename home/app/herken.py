@@ -39,6 +39,16 @@ def namen_in(titel, namen):
     return [n for n in namen if _heeft(n, kop)]
 
 
+def kinderen_in(titel, namen):
+    """Als namen_in, en 'kids' of 'kinderen' betekent allemaal."""
+    return list(namen) if re.search(r"\b(kids|kinderen)\b", splits(titel)[0], re.I) else namen_in(titel, namen)
+
+
+def grote_in(titel, personen):
+    """Om welke volwassene het gaat: wie vooraan staat, en anders wie erachter staat (| Naam brengt)."""
+    return namen_in(titel, personen) or [n for n in personen if _heeft(n, splits(titel)[1])]
+
+
 def soort(titel, namen):
     kop = splits(titel)[0].lower()
     if re.search(rf"\b({TOETS})\b", kop):
@@ -95,7 +105,7 @@ def beoordeel(afspraken, onthouden, namen):
             weken.setdefault((sleutel(a["titel"]), d.weekday()), set()).add(d)
     for a in afspraken:
         k, d = sleutel(a["titel"]), date.fromisoformat(a["op"])
-        a["soort"], a["wie"], a["reden"] = soort(a["titel"], namen), namen_in(a["titel"], namen), ""
+        a["soort"], a["wie"], a["reden"] = soort(a["titel"], namen), kinderen_in(a["titel"], namen), ""
         buren = [x for x in weken.get((k, d.weekday()), ()) if x != d and abs((x - d).days) <= 28]
         if a["vervallen"]:
             a["anders"], a["reden"] = True, "Gaat deze keer niet door"

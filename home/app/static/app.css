@@ -97,7 +97,7 @@ textarea.in{height:auto;padding:12px 14px;margin-bottom:12px;resize:vertical}
 #toast button{min-height:52px;padding:0 14px;margin:-6px -8px -6px 0;font-size:18px}#toast span{align-self:center;font-size:17px}
 /* home */
 .dagk{display:flex;justify-content:space-between;color:var(--zacht);font-size:14px;margin:18px 4px 6px}.dagk b{color:var(--kopkleur);font-weight:600}
-.bol{width:10px;height:10px;border-radius:50%;flex:none}.bollen{display:flex;gap:3px;flex:none}
+.bol{width:12px;height:12px;border-radius:50%;flex:none}.bol.lagen{width:16px;height:16px;margin:0 -2px}
 .rij .knopt{min-height:44px;white-space:nowrap}.rij.vraag{display:block;padding:12px 0}
 .tik{width:44px;min-height:48px;display:grid;place-items:center start;flex:none}.tik .vink{width:28px;height:28px}.tik[aria-pressed=true] .vink{background:var(--sparen);border-color:var(--sparen);color:#fff}
 .taak{display:flex;align-items:center;gap:2px;border-top:1px solid var(--lijn)}.taak:first-child{border-top:0}.taak>.rij{border-top:0;flex:1;min-width:0}.taak.af .rij{color:var(--zacht)}
@@ -117,5 +117,7 @@ main.week{max-width:900px;padding:0 0 calc(66px + env(safe-area-inset-bottom))}
 .dg{flex:2 1 auto;border-bottom:1px solid var(--rand);padding:0 4px 6px;min-height:110px}.dg.half{flex:1 1 auto;min-height:60px;background:var(--vlak2)}
 .dk{display:block;width:100%;min-height:30px;text-align:center;color:var(--zacht);font-size:14px;font-weight:600}.dg.nu .dk{color:var(--link);font-weight:800}
 .af_{display:block;width:100%;font-size:15px;line-height:1.35;padding:3px 3px 4px;border-radius:4px}.af_ i{font-style:normal;font-size:13px;font-weight:600;border-radius:4px;padding:1px 4px;font-variant-numeric:tabular-nums}
+.af_ i.lagen{display:inline-block;color:#fff;background:var(--lagen) bottom/100% 9px no-repeat,#0a3463;padding:0 4px 9px;line-height:1.3}:root[data-theme=dark] .af_ i.lagen{background-color:#2a5488}
 .af_.mij{box-shadow:inset 3px 0 var(--accent);background:var(--vlak2);padding-left:8px;margin-bottom:3px}.half .af_.mij{background:var(--vlak)}.dg.doel .dk{color:#fff;background:var(--knop);border-radius:0 0 8px 8px}.af_.doel{outline:2px solid var(--accent);outline-offset:-1px}.af_.weg_{text-decoration:line-through;color:var(--zacht)}
 ol.stap{padding-left:22px;font-size:15px}ol.stap li{margin-bottom:8px}.adresje{font-weight:600;user-select:all;-webkit-user-select:all;background:var(--vlak2);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+.legenda{display:flex;flex-wrap:wrap;gap:10px 18px;padding:10px 0 12px}.legenda span{display:flex;align-items:center;gap:7px}

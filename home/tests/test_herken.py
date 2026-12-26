@@ -16,6 +16,11 @@ def a(titel, op, tijd="08:00", eind="09:00", reeks=None, normaal=None, vervallen
 
 
 class Test(unittest.TestCase):
+    def test_om_wie_het_gaat(self):
+        kinderen, groten = ["Fien", "Bo"], ["Tom", "Anna"]
+        self.assertEqual([H.kinderen_in(t, kinderen) for t in ("Kids tandarts", "Bo voetbal | kids mee", "Tom OR")], [["Fien", "Bo"], ["Bo"], []])
+        self.assertEqual([H.grote_in(t, groten) for t in ("Anna OR", "Opa rijden | Tom brengt", "Anna eten | Tom haalt", "Oma jarig")], [["Anna"], ["Tom"], ["Anna"], []])
+
     def test_soort(self):
         for titel, soort in {"Fien toets Engels": "toets", "Fien huiswerk | taal 6": "huiswerk", "Bo feestje | oppas oma": "feestje", "Fien potjes mee": "mee",
                              "Oma jarig": "verjaardag", "Rood - Wit (2-1)": "wedstrijd", "Fien hockey": "afspraak", "Bo gastles over toetsenbord": "afspraak"}.items():

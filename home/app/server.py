@@ -62,10 +62,12 @@ def load_options():
 
 OPT = load_options()
 PERSONEN = {}
+KLEUREN = ("#1477e0", "#f26a1b", "#7a3ec8", "#00a3b4")  # voor de groten, zo ver mogelijk van roze, groen en geel
 for _p in OPT.get("personen") or []:
     _naam = _p["naam"].strip()
     PERSONEN[_naam.lower()] = {"naam": _naam, "email": (_p.get("email") or "").strip().lower(), "ha": (_p.get("ha_gebruiker") or "").strip(),
-                               "melding": (_p.get("melding") or "").strip().removeprefix("notify.")}
+                               "melding": (_p.get("melding") or "").strip().removeprefix("notify."),
+                               "kleur": _p.get("kleur") or KLEUREN[len(PERSONEN) % len(KLEUREN)]}
 KINDEREN = [{"naam": k["naam"].strip(), "kleur": k.get("kleur") or "#66717f"} for k in OPT.get("kinderen") or []]
 KIND_NAMEN = [k["naam"] for k in KINDEREN]
 NAMEN = [p["naam"] for p in PERSONEN.values()]
@@ -235,8 +237,9 @@ def herkend(rijen, wie=None):
     van = {a["id"]: a["van"] for a in agendas()}
     rijen = [{**a, "van": van[a["agenda"]]} for a in rijen if a["agenda"] in van and (wie is None or van[a["agenda"]] in ("", wie))]
     gezin = herken.beoordeel([a for a in rijen if not a["van"]], onthouden, KIND_NAMEN)
-    prive = [{**a, "soort": "prive", "wie": [], "anders": False, "reden": ""} for a in rijen if a["van"]]
+    prive = [{**a, "soort": "prive", "wie": [], "groot": [], "anders": False, "reden": ""} for a in rijen if a["van"]]
     for a in gezin:
+        a["groot"] = [n for n in herken.grote_in(a["titel"], NAMEN) if n in herken.namen_in(a["titel"], NAMEN) or not a["wie"]]
         if a["home"]:  # door home zelf gemaakt: dat is een taak, geen bijzonderheid
             a["soort"], a["anders"] = "taak", False
     return sorted(gezin + prive, key=lambda a: (a["op"], a["tijd"] or "", a["titel"]))
@@ -1129,7 +1132,7 @@ def alles(wie):
         if a["soort"] == "feestje" and a["wie"] and (*ref, "kopen") not in weg and not any(t["afspraak"] == list(ref) and t["soort"] == "kopen" for t in taken):
             a["voorstel"].append("kopen")
     g = instel("google")
-    return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
+    return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "kleur": p["kleur"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
             "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "veel": veel_gebruikt(),
             "bezet": {t["id"]: bezet_rond(t, wie) for t in taken if t["wie"] == wie and t["status"] == "gevraagd" and t["op"]},
             "koppeling": {"email": g and g["client_email"], "agendas": agendas(), "sync": instel("sync")}}
