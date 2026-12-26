@@ -302,6 +302,25 @@ class Test(unittest.TestCase):
         self.assertNotIn(tid, self.taken())
         self.assertEqual(call("zoek", {"q": "ortho"})[1]["afspraken"], [])
 
+    def test_veel_gebruikt(self):
+        self.zet(G, nep.event("kamp", "Bo kamp", dag(9)))
+        self.zet(PRIVE, nep.event("eigen", "Verrassing", dag(9)))
+        def maak(wat, ref=(G, "kamp"), soort="regelen"):
+            return call("taak", {"wat": wat, "soort": soort, "wie": "tom", "afspraak": list(ref)})[1]["id"]
+        def veel():
+            return call("alles", wie=ANNA)[1]["veel"]
+        self.assertEqual(len(veel()), 6)
+        for wat in ("Slaapzak mee", "slaapzak mee", "Slaapzak mee"):
+            maak(wat)
+        fout = maak("Slapzak")
+        self.assertEqual(veel()[0], "Slaapzak mee")
+        self.assertIn("Slapzak", veel())
+        call(f"taak/{fout}/weg", {})
+        maak("Geheim", (PRIVE, "eigen"))
+        maak("Oppas regelen", soort="oppas")
+        self.assertFalse({"Slapzak", "Geheim", "Oppas regelen"} & set(veel()))
+        self.assertEqual(len(veel()), 6)
+
     def test_hoort_erbij(self):
         self.zet(G, nep.event("bieb", "Fien bieb", dag(2), "15:00", "16:00"))
         def anders():
