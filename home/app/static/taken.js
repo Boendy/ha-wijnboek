@@ -30,7 +30,7 @@ SCHERM.taken = () => {
   const eind = erbij(D.vandaag, 7), toets = S.van === D.wie ? zonderOefenen() : [];
   if (S.van === D.wie) Gezien.zet([...vanAnder().map(t => t.id), ...toets.map(ref)]);
   return `<div class="kop"><h1>Taken</h1><button class="knopt" data-a="nieuwetaak">Nieuwe taak</button></div>
-    <div class="seg">${[...D.personen, { id: '', naam: 'Wie kan' }].map(p => `<button data-a="van" data-v="${esc(p.id)}" aria-pressed="${S.van === p.id}">${esc(p.naam)} ${van(p.id).length || ''}</button>`).join('')}</div>
+    <div class="seg">${[...ikEerst(), { id: '', naam: 'Wie kan' }].map(p => `<button data-a="van" data-v="${esc(p.id)}" aria-pressed="${S.van === p.id}">${esc(p.naam)} ${van(p.id).length || ''}</button>`).join('')}</div>
     ${vragen.map(t => `<div class="dagk"><span>${esc(naamVan(t.door))} vraagt: kan jij?</span></div>${vraagKaart(t)}`).join('')}
     ${toets.length ? `<div class="dagk"><b>Oefenen plannen</b></div><div class="kaart">${toets.map(a => `<div class="taak"><button class="rij" data-a="afspraak" data-v="${esc(ref(a))}">${bol(a)}<span class="n">${esc(kopVan(a.titel))}<small>${over(a.op)}</small></span></button><button class="knopt" data-a="oefen" data-v="${esc(ref(a))}">Plan</button></div>`).join('')}</div>` : ''}
     ${deel('Vandaag', rest.filter(t => t.op && t.op <= D.vandaag))}${deel('Deze week', rest.filter(t => t.op > D.vandaag && t.op < eind))}${deel('Later', rest.filter(t => t.op >= eind))}${deel('Geen datum', rest.filter(t => !t.op))}
@@ -47,7 +47,7 @@ ACTIE.tik = id => {
   const f = toon(`${kop('Oppas geregeld')}${invoer('oppas', 'Wie komt er oppassen?', '', 'maxlength="60"')}<p class="uitleg">Dit komt achter de afspraak in Google Agenda.</p>${FOUT}<button class="knop">Gedaan</button>`, async () => { await af({ oppas: f.oppas.value }); terug(); });
 };
 function taakBlad(t) {
-  const rij = VRIJ.includes(t.soort), wie = [...D.personen.map(p => [p.id, esc(p.naam)]), ['', 'Wie kan']];
+  const rij = VRIJ.includes(t.soort), wie = [...ikEerst().map(p => [p.id, esc(p.naam)]), ['', 'Wie kan']];
   if (rij) {
     const r = t.afspraak && t.afspraak.join('\n');
     const f = toon(`${kop('Taak', 'Sluit')}<h1>${esc(t.wat)}</h1><p class="uitleg">${groot(zeg(t.op))}${t.tijd ? ` ${t.tijd}` : ''} · ${esc(naamVan(t.wie))}<br>Deze taak hoort bij de afspraak. Verandert de tijd daar, dan verandert hij hier mee.</p>${FOUT}
@@ -57,8 +57,8 @@ function taakBlad(t) {
   }
   const f = toon(`${kop(t.id ? 'Taak wijzigen' : 'Nieuwe taak')}${invoer('wat', 'Wat moet er gebeuren?', t.wat, 'maxlength="120"')}${seg('wie', 'Wie doet het?', wie, t.wie ?? '')}
     <div class="twee">${invoer('op', 'Klaar op', t.op || '', 'type="date"')}${invoer('tijd', 'Tijd', t.tijd || '', 'type="time"')}</div>${invoer('notitie', 'Hoort bij', t.notitie || '', 'maxlength="120" placeholder="Mag leeg blijven"')}
-    ${schakelaar('herinner', 'Blijven herinneren tot het gedaan is', t.herinner !== false)}${t.soort !== 'oefenen' && D.koppeling.agendas.some(a => !a.van) ? schakelaar('inAgenda', 'Ook in de gezinsagenda', !!t.google) : ''}${FOUT}<button class="knop">Opslaan</button>${t.id ? '<button type="button" class="weg" id="t-weg">Taak verwijderen</button>' : ''}`, async () => {
-    const naar = f.wie.value, uit = await stuur('taak', { id: t.id, versie: t.versie, soort: t.soort, afspraak: t.afspraak, wat: f.wat.value, wie: naar, op: f.op.value, tijd: f.tijd.value, notitie: f.notitie.value, herinner: f.herinner.checked, inAgenda: !!(f.inAgenda && f.inAgenda.checked) });
+    ${D.personen.some(p => p.melding) ? schakelaar('herinner', 'Blijven herinneren tot het gedaan is', t.herinner !== false) : ''}${t.soort !== 'oefenen' && D.koppeling.agendas.some(a => !a.van) ? schakelaar('inAgenda', 'Ook in de gezinsagenda', !!t.google) : ''}${FOUT}<button class="knop">Opslaan</button>${t.id ? '<button type="button" class="weg" id="t-weg">Taak verwijderen</button>' : ''}`, async () => {
+    const naar = f.wie.value, uit = await stuur('taak', { id: t.id, versie: t.versie, soort: t.soort, afspraak: t.afspraak, wat: f.wat.value, wie: naar, op: f.op.value, tijd: f.tijd.value, notitie: f.notitie.value, herinner: f.herinner ? f.herinner.checked : t.herinner, inAgenda: !!(f.inAgenda && f.inAgenda.checked) });
     toast(naar && naar !== D.wie && naar !== t.wie ? `${naamVan(naar)} krijgt de vraag.` : 'Opgeslagen.', ...(t.id ? [] : ['Terugzetten', () => doe(() => stuur(`taak/${uit.id}/weg`))]));
   });
   if (t.id) f.querySelector('#t-weg').onclick = () => { blad.close(); doe(async () => {
