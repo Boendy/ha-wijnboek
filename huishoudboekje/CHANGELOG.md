@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.22.0
 
 - Betaalmaand: nieuwe keuze "Geen vaste maand", voor kosten zoals onderhoud of een reparatie. Poen vraagt dan niet meer naar een maand.
 - Komt zo'n rekening, dan tik je in het potje op "betaald" en vul je in wat het kostte. Je kunt dat ook meer keren per jaar doen.
