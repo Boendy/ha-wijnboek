@@ -32,7 +32,7 @@ function dagVak(lijst, d, half) {
 }
 SCHERM.agenda = () => {
   const ma = erbij(maandagVan(D.vandaag), S.week * 7), d = n => erbij(ma, n), { lijst, laadt, fout } = weekVan(ma), vak = (n, half) => dagVak(lijst, d(n), half);
-  return `<div class="weekkop"><button data-a="week" data-v="-1" aria-label="Vorige week">${ICOON.links}</button><button class="midden" data-a="kiesdag" aria-label="Naar een andere dag"><b>${MND[utc(d(3)).getUTCMonth()]} ${d(3).slice(0, 4)} ${ICOON.omlaag}</b><small>${laadt ? 'Ophalen…' : `week ${weeknummer(ma)}`}</small></button>
+  return `<div class="weekkop"><button data-a="week" data-v="-1" aria-label="Vorige week">${ICOON.links}</button><button class="midden" data-a="kiesdag" aria-label="Naar een andere dag"><b>${kort(d(3)).split(' ').pop()} ${d(3).slice(0, 4)} ${ICOON.omlaag}</b><small>${laadt ? 'Ophalen…' : `week ${weeknummer(ma)}`}</small></button>
     ${S.week ? '<button class="knopt" data-a="week" data-v="0">Vandaag</button>' : ''}<button data-a="zoek" aria-label="Zoeken in de agenda">${ICOON.zoek}</button><button data-a="week" data-v="1" aria-label="Volgende week">${ICOON.rechts}</button></div>
     ${fout ? `<div style="padding:10px"><div class="let" style="margin:0"><span>${esc(fout.replace(' Er is niets opgeslagen.', ''))}</span><button class="knopt" data-a="weekopnieuw" data-v="${ma}">Opnieuw</button></div></div>` : ''}
     <div class="wk"><div>${vak(0)}${vak(1)}${vak(2)}</div><div>${vak(3)}${vak(4)}${vak(5, true)}${vak(6, true)}</div></div>`;
