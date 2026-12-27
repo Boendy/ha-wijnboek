@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.2.11
+
+- Achter een afspraak staat nu "wie: Naam" in plaats van "Naam doet", en je ziet het meteen op de knop. "Iemand anders" kan ook bij Meegaan en Wie.
+- Het overzicht toont eerst de taken van jullie samen, om af te vinken of aan iemand te geven, en daaronder alle afspraken van de komende week. De knop "Op het overzicht tonen" is weg.
+- Een taak bij een afspraak hoeft nog niet van iemand te zijn: "Kiezen we later".
+
 ## 0.2.10
 
 - Brengen en halen regel je nu los van elkaar: jij, de ander of "Iemand anders". De namen onder "Iemand anders" beheer je bij Meer.
