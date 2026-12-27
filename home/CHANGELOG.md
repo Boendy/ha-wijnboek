@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.7
+
+- Ieder kiest zelf met welk scherm home opent: het overzicht of de weekagenda (bij Meer, "Begint met"). Was home een half uur niet in beeld, dan begint hij daar weer.
+
 ## 0.2.6
 
 - Bij Taken en in het taakformulier staat ieder zelf vooraan.

@@ -1,5 +1,5 @@
 name: home
-version: "0.2.6"
+version: "0.2.7"
 slug: home
 description: Gezinsplanner met agenda, taken en herinneringen, alleen voor wie je toelaat
 url: https://github.com/Boendy/ha-wijnboek
@@ -29,6 +29,7 @@ schema:
       ha_gebruiker: str?
       kleur: match(^#[0-9a-fA-F]{6}$)?
       melding: str?
+      start: list(overzicht|agenda)?
   kinderen:
     - naam: str
       kleur: match(^#[0-9a-fA-F]{6}$)?

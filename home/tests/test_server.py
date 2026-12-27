@@ -52,7 +52,7 @@ def wacht(f, tot=6):
 def start(tmp, poort, ingress, omg):
     with open(os.path.join(tmp, "options.json"), "w") as f:
         json.dump({"personen": [{"naam": "Tom", "email": "tom@example.com", "ha_gebruiker": "id-tom", "melding": "notify.telefoon_tom"},
-                                {"naam": "Anna", "ha_gebruiker": "id-anna", "melding": "telefoon_anna"}],
+                                {"naam": "Anna", "ha_gebruiker": "id-anna", "melding": "telefoon_anna", "start": "agenda"}],
                    "kinderen": [{"naam": "Fien", "kleur": "#d6107f"}, {"naam": "Bo", "kleur": "#1f7a4d"}], "adres": "https://home.example.com"}, f)
     p = subprocess.Popen([sys.executable, SERVER], env={**os.environ, **omg, "HOME_OPTIONS": f"{tmp}/options.json", "HOME_DB": f"{tmp}/home.db",
                          "HOME_BACKUP_DIR": f"{tmp}/backup", "HOME_PORT": str(poort), "HOME_INGRESS_IP": ingress, "HOME_TIK": "0.2"})
@@ -118,6 +118,13 @@ class Test(unittest.TestCase):
         self.assertIn("Sollicitatie", json.dumps(call("alles")[1]))
         self.assertNotIn("Sollicitatie", json.dumps(call("alles", wie=ANNA)[1]))
         self.assertEqual(call("afspraak/weg", {"afspraak": [PRIVE, "geheim"]}, ANNA)[0], 400)
+
+    def test_eerste_scherm(self):
+        self.assertEqual([call("alles", wie=w)[1]["start"] for w in (TOM, ANNA)], ["overzicht", "agenda"])
+        self.assertEqual(call("start", {"scherm": "meer"}, TOM)[0], 400)
+        self.assertEqual(call("start", {"scherm": "agenda"}, TOM)[0], 200)
+        self.assertEqual(call("start", {"scherm": "overzicht"}, ANNA)[0], 200)
+        self.assertEqual([call("alles", wie=w)[1]["start"] for w in (TOM, ANNA)], ["agenda", "overzicht"])
 
     def test_kan_jij_ja_via_de_melding(self):
         self.zet(G, nep.event("hockey", "Fien hockey", dag(4), "16:30", "17:30"))

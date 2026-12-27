@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.38.1
+
+- De iPhone biedt bij het invullen niet meer aan om een contact automatisch in te vullen.
+- Welkomstscherm: de titel is weer leesbaar.
+
 ## 1.38.0
 - Eigen startpagina met uitleg, een inlogknop en aanmelden. Ben je al ingelogd, dan ga je direct door naar je wijnen.
 - Alle apps bij elkaar op apps.boendy.com, ook te vinden bij Mijn profiel.

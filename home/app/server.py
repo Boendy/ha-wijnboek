@@ -67,6 +67,7 @@ for _p in OPT.get("personen") or []:
     _naam = _p["naam"].strip()
     PERSONEN[_naam.lower()] = {"naam": _naam, "email": (_p.get("email") or "").strip().lower(), "ha": (_p.get("ha_gebruiker") or "").strip(),
                                "melding": (_p.get("melding") or "").strip().removeprefix("notify."),
+                               "start": _p.get("start") or "overzicht",
                                "kleur": _p.get("kleur") or KLEUREN[len(PERSONEN) % len(KLEUREN)]}
 KINDEREN = [{"naam": k["naam"].strip(), "kleur": k.get("kleur") or "#66717f"} for k in OPT.get("kinderen") or []]
 KIND_NAMEN = [k["naam"] for k in KINDEREN]
@@ -1133,7 +1134,7 @@ def alles(wie):
             a["voorstel"].append("kopen")
     g = instel("google")
     return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "kleur": p["kleur"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
-            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "veel": veel_gebruikt(),
+            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "start": instel(f"start:{wie}") or PERSONEN[wie]["start"], "veel": veel_gebruikt(),
             "bezet": {t["id"]: bezet_rond(t, wie) for t in taken if t["wie"] == wie and t["status"] == "gevraagd" and t["op"]},
             "koppeling": {"email": g and g["client_email"], "agendas": agendas(), "sync": instel("sync")}}
 
@@ -1358,6 +1359,10 @@ class Handler(BaseHTTPRequestHandler):
             return None
         if p == "voorkeur":
             return zet_voorkeur(b, wie)
+        if p == "start":
+            if b.get("scherm") not in ("overzicht", "agenda"):
+                raise ValueError("Kies het overzicht of de agenda.")
+            return zet_instel(f"start:{wie}", b["scherm"])
         if p == "proef":
             if not meld(wie, "Meldingen werken", "Zo hoor je van home als er iets te doen is.", "proef", [("gezien", "Gezien")], "eens", "proef"):
                 raise ValueError("De melding kwam niet aan bij Home Assistant. Klopt 'melding' in de instellingen van home?")

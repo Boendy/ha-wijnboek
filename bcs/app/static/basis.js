@@ -148,7 +148,7 @@ const kop = (t, sluit = 'Annuleer') => `<div class="kop"><button type="button" c
 const FOUT = '<div class="fout" role="alert"></div>';
 const opties = (lijst, nu) => lijst.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(nu) ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const seg = (id, label, lijst, nu) => `<div class="f"><span class="l">${label}</span><div class="seg" role="radiogroup" aria-label="${label}">${lijst.map(([v, n]) => `<label><input type="radio" name="${id}" value="${v}" ${String(v) === String(nu) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>`;
-const invoer = (id, label, waarde = '', extra = '') => `<div class="f"><label for="f-${id}">${label}</label><input class="in" id="f-${id}" name="${id}" ${GEENVUL} value="${esc(waarde ?? '')}" ${extra}></div>`;
+const invoer = (id, label, waarde = '', extra = '') => `<div class="f"><label for="f-${id}">${label}</label>${/type="(date|time)"/.test(extra) ? `<input class="in" id="f-${id}" name="${id}" value="${esc(waarde ?? '')}" ${extra}>` : `<tekst-vak class="in" id="f-${id}" name="${id}" value="${esc(waarde ?? '')}" ${extra}></tekst-vak>`}</div>`;
 const keuzelijst = (id, label, lijst, nu) => `<div class="f"><label for="f-${id}">${label}</label><select class="in" id="f-${id}" name="${id}">${opties(lijst, nu)}</select></div>`;
 const schakelaar = (id, label, aan) => `<label class="schak"><span>${label}</span><input type="checkbox" name="${id}" ${aan ? 'checked' : ''}></label>`;
 function leesBedrag(t, leeg) {

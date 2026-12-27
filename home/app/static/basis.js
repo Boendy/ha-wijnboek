@@ -14,55 +14,6 @@ const ICOON = {
   zon: lijn('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
   maan: lijn('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),
 };
-// iOS biedt bij elk <input> met tekst "Vul contact automatisch in" aan en negeert autocomplete="off".
-// Een bewerkbaar tekstvak is voor iOS geen invulveld. Dit element gedraagt zich verder als een <input>: f.titel.value, focus(), oninput.
-class Tekstvak extends HTMLElement {
-  static formAssociated = true;
-  #binnen = this.attachInternals();
-  #klaar = false;
-  connectedCallback() {
-    if (this.#klaar) return;
-    this.#klaar = true;
-    this.contentEditable = 'true';
-    try { this.contentEditable = 'plaintext-only'; } catch { /* oude browser: dan gewoon bewerkbaar */ }
-    this.tabIndex = 0;
-    this.setAttribute('role', 'textbox');
-    this.setAttribute('autocorrect', 'off');
-    this.spellcheck = false;
-    const plek = this.getAttribute('placeholder');
-    if (plek) this.setAttribute('aria-placeholder', plek);
-    const label = this.#binnen.labels[0];
-    if (label && !this.hasAttribute('aria-label')) this.setAttribute('aria-label', label.textContent);
-    this.addEventListener('click', e => { if (e.target === this && document.activeElement !== this) this.focus(); }); // tik op het label
-    this.addEventListener('input', e => { if (!e.isComposing) this.#netjes(); });
-    this.addEventListener('paste', e => { // alleen platte tekst, op één regel
-      e.preventDefault();
-      document.execCommand('insertText', false, e.clipboardData.getData('text/plain').trim().replace(/\s*[\r\n]+\s*/g, ' '));
-    });
-    this.addEventListener('compositionend', () => this.#netjes());
-    this.addEventListener('blur', () => { this.scrollLeft = 0; });
-    this.addEventListener('keydown', e => {
-      if (e.key !== 'Enter' || e.isComposing) return;
-      e.preventDefault();
-      if (this.getAttribute('name')) this.#binnen.form?.requestSubmit();
-    });
-    this.value = this.getAttribute('value') || '';
-  }
-  get value() { return this.textContent.replace(/\u00a0/g, ' ').replace(/[\r\n]+/g, ' ').replace(/^ $/, '').slice(0, this.#max); }
-  set value(v) { this.textContent = v; this.#leeg(); }
-  get #max() { return +this.getAttribute('maxlength') || Infinity; }
-  #leeg() { this.classList.toggle('leeg', !this.textContent); this.#binnen.setFormValue(this.value); }
-  #netjes() {
-    const t = this.textContent;
-    if (this.children.length || /[\r\n]/.test(t) || t.length > this.#max) { // geplakte regels, opmaak of te lang
-      this.textContent = this.value;
-      getSelection().selectAllChildren(this);
-      getSelection().collapseToEnd();
-    }
-    this.#leeg();
-  }
-}
-customElements.define('tekst-vak', Tekstvak);
 
 let D = null;
 const S = { tab: 'overzicht', week: 0, doel: null, van: null }; // wat er op het scherm staat

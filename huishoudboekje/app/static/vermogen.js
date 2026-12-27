@@ -162,7 +162,7 @@ function fondsScherm(a) {
 
 // ---------------------------------------------------------------- formulieren
 const kopNieuw = nu => `${kop('Toevoegen')}<div class="seg f">${[['post', 'Post'], ['rekening', 'Spaarrekening'], ['aandeel', 'Aandeel']].map(([v, n]) => `<button type="button" data-a="nieuw" data-v="${v}" aria-pressed="${v === nu}">${n}</button>`).join('')}</div>`;
-const veld = (id, label, waarde = '', extra = '') => `<div class="f"><label for="v${id}">${label}</label><input class="in" id="v${id}" name="${id}" ${GEENVUL} value="${esc(waarde)}" ${extra}></div>`;
+const veld = (id, label, waarde = '', extra = '') => `<div class="f"><label for="v${id}">${label}</label>${/type="date"/.test(extra) ? `<input class="in" id="v${id}" name="${id}" value="${esc(waarde)}" ${extra}>` : `<tekst-vak class="in" id="v${id}" name="${id}" value="${esc(waarde)}" ${extra}></tekst-vak>`}</div>`;
 const cijfers = 'inputmode="decimal"';
 const dagVeld = (label, waarde) => veld('op', label, waarde, `type="date" max="${D.vandaag}"`);
 function leesDag(f) {
@@ -182,7 +182,7 @@ function rekeningBlad(r) {
   const stand = r && R.rekStand(r, D.potjes, D.vandaag), potjes = r ? opRekening(r) : [];
   const mee = potjes.length === 1 && alleenPotjes(r) && potjes[0]; // staat er één potje op en verder niets, dan is het saldo ook dat van het potje
   const f = toon(`${r ? kop('Spaarrekening') : kopNieuw('rekening')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? bedragTekst(stand) : ''}"></div>
+  <div class="bedrag"><span>€</span><tekst-vak name="bedrag" inputmode="decimal" placeholder="0,00" aria-label="Wat er nu op staat" value="${r ? bedragTekst(stand) : ''}"></tekst-vak></div>
   ${veld('wat', 'Omschrijving', r ? r.naam : '', 'maxlength="80" placeholder="Bijvoorbeeld Spaarrekening"')}${dagVeld('Saldo op', D.vandaag)}${mee ? `<p class="uitleg">Op deze rekening staat alleen potje ${esc(mee.naam)}. Pas je het saldo van vandaag aan, dan gaat het potje mee.</p>` : ''}${slotKnoppen(r && 'Verwijderen')}`, async () => {
     const bedrag = R.leesBedrag(f.bedrag.value), op = leesDag(f), naam = f.wat.value.trim();
     if (bedrag === null || bedrag > 1e8) throw new Error('Vul een bedrag in, bijvoorbeeld 2500 of 2500,50.');

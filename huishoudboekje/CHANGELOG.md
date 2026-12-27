@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.24.1
+
+- De iPhone biedt bij het invullen niet meer aan om een contact automatisch in te vullen.
+
 ## 0.24.0
 
 - Bij "Zo lang kun je vooruit" kies je per spaarpotje of het vrij geld is. Poen onthoudt je keuze en telt het potje dan mee.

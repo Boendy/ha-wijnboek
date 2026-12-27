@@ -21,7 +21,7 @@ function klantLijst() {
 }
 SCHERM.klanten = () => {
   const tel = g => D.klanten.filter(k => groepVan(k) === g).length;
-  return `<div class="kop"><h1>Klanten</h1></div><div class="f"><input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoek op straat, nummer of opmerking" aria-label="Zoeken" value="${esc(S.zoek)}"></div>
+  return `<div class="kop"><h1>Klanten</h1></div><div class="f"><input class="in" id="zoek" type="search" name="zoekterm-q" autocapitalize="none" enterkeyhint="search" ${GEENVUL} placeholder="Zoek op straat, nummer of opmerking" aria-label="Zoeken" value="${esc(S.zoek)}"></div>
   <div class="seg f">${[['actief', 'Actief'], ['hold', 'Pauze'], ['gestopt', 'Gestopt']].map(([v, n]) => `<button data-a="groep" data-v="${v}" ${S.groep === v ? 'aria-current="page"' : ''}>${n} (${tel(v)})</button>`).join('')}</div><button class="knop stil" data-a="tab" data-v="adressen" style="margin-bottom:14px">Leeg, kaartje of nieuwe bewoner (${D.adressen.length})</button><div id="lijst">${klantLijst()}</div>`;
 };
 ACTIE.groep = v => { S.groep = v; S.zoek = ''; teken(); };

@@ -100,7 +100,7 @@ def volledige_backup(doel, bron=None):
 def app_vingerafdruk():
     """Verandert zodra de app-code verandert, dus na elke update."""
     h = hashlib.sha1()
-    for pad in (os.path.abspath(__file__), os.path.join(STATIC, "index.html"), os.path.join(STATIC, "tocht.js"), os.path.join(STATIC, "tocht-ui.js")):
+    for pad in (os.path.abspath(__file__), os.path.join(STATIC, "index.html"), os.path.join(STATIC, "tekstvak.js"), os.path.join(STATIC, "tocht.js"), os.path.join(STATIC, "tocht-ui.js")):
         with open(pad, "rb") as f:
             h.update(f.read())
     return h.hexdigest()[:10]

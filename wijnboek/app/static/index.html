@@ -40,11 +40,11 @@ main{max-width:720px;margin:0 auto;padding:20px max(4vw,16px)}
 button,.btn{font:inherit;font-weight:800;min-height:56px;padding:12px 20px;border-radius:14px;border:2px solid var(--wine);background:var(--wine);color:var(--wineink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
 button.sec{background:transparent;color:var(--ink);border-color:var(--line)}
 button.warn{background:transparent;color:#b3261e;border-color:#b3261e}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:focus-visible,input:focus-visible,tekst-vak:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 .wide{width:100%}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 180px}
-input,textarea,select{font:inherit;font-size:18px;width:100%;min-height:56px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input,tekst-vak,textarea,select{font:inherit;font-size:18px;width:100%;min-height:56px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 textarea{min-height:110px;resize:vertical}
 label{display:block;font-weight:800;margin:16px 0 6px}
 .hint{color:var(--mute);font-size:16px;margin:6px 0}
@@ -76,7 +76,7 @@ input[type=date]{display:block;width:100%;max-width:100%;min-width:0;box-sizing:
 .score.none{font-size:15px;font-weight:600;color:var(--mute);background:transparent;border:2px solid var(--line)}
 .chips{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;margin:-4px 0 14px}
 .chips button{min-height:46px;padding:6px 8px;font-size:15px;white-space:nowrap;background:transparent;color:var(--ink);border-color:var(--line);font-weight:600}
-.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}.stepper button{min-height:56px;padding:0;font-size:28px;font-weight:900}.stepper input{text-align:center;font-size:22px;font-weight:800}
+.stepper{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}.stepper button{min-height:56px;padding:0;font-size:28px;font-weight:900}.stepper tekst-vak{text-align:center;font-size:22px;font-weight:800}
 .chips.sub{grid-template-columns:repeat(5,1fr);margin-top:-4px}.chips.sub button{font-size:14px;padding:4px 2px;min-height:40px}
 .favtag{color:var(--wine)!important;font-weight:700}.review{border-top:1px solid var(--line);padding:12px 0}.review:first-of-type{border-top:0;padding-top:4px}.review .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}.review .rs{background:var(--wine);color:#fff;border-radius:10px;padding:2px 10px;font-weight:800}.review p{margin:6px 0 2px}
 .wine.friend{grid-template-columns:56px minmax(0,1fr) auto;min-height:0}.ph.av{width:56px;height:56px;border-radius:50%;border-left:0;font-size:24px}.chev{font-size:34px;color:var(--mute);padding:0 6px}
@@ -190,7 +190,7 @@ header h1{font-size:24px}header p{font-size:14px;margin:0}header .me{width:40px;
 header .dueB{flex:none;width:40px!important;height:40px!important;min-height:0;padding:0;border-radius:50%!important;background:#c62f3b;border:2px solid #fff;color:#fff;display:none;align-items:center;justify-content:center;position:relative}header .dueB svg{width:20px;height:20px}header .dueB b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#c62f3b;font-size:13px;line-height:20px;text-align:center;padding:0 4px}
 main{padding:14px max(4vw,14px)}
 button,.btn{min-height:46px;padding:8px 16px;border-radius:12px;gap:8px}
-input,textarea,select{font-size:16px;min-height:46px;padding:9px 12px;border-radius:10px}
+input,tekst-vak,textarea,select{font-size:16px;min-height:46px;padding:9px 12px;border-radius:10px}
 textarea{min-height:84px}
 label{margin:12px 0 5px}.hint{font-size:14px}
 .big{gap:10px;margin:6px 0 18px}.big button{min-height:64px;font-size:18px;padding:10px 16px}.big svg{width:28px;height:28px}
@@ -206,7 +206,7 @@ label{margin:12px 0 5px}.hint{font-size:14px}
 .chips{margin:-4px 0 10px}.chips button{min-height:38px;font-size:14px;padding:4px 6px}
 .searchRow{grid-template-columns:1fr 48px;margin-bottom:10px}.filterBtn{min-height:46px}
 .seg button,.grade button{min-height:46px;font-size:15px}
-.stepper{grid-template-columns:44px 1fr 44px;gap:6px}.stepper button{min-height:46px;font-size:24px}.stepper input{font-size:19px}
+.stepper{grid-template-columns:44px 1fr 44px;gap:6px}.stepper button{min-height:46px;font-size:24px}.stepper tekst-vak{font-size:19px}
 summary{min-height:46px}details{padding:2px 12px;margin:12px 0}
 nav.tabs a{min-height:60px;font-size:12px;gap:1px}nav.tabs a svg{width:23px;height:23px}
 nav.tabs a.add span.c{width:42px;height:42px}nav.tabs a.add span.c:has(svg.bottle){width:44px;height:52px}nav.tabs a.add span.c svg.bottle{width:26px;height:46px}
@@ -245,7 +245,7 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 :root[data-stijl=unite] header,:root[data-stijl=unite] .welcome .top{background:radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1.3px) 0 0/22px 22px,linear-gradient(115deg,#061f3f 0%,#0a3463 100%);border-bottom:3px solid;border-image:var(--u-grad) 1}
 :root[data-stijl=unite] header img,:root[data-stijl=unite] .welcome .top img{content:url(logo-unite.png)}
 :root[data-stijl=unite] header .me{border-color:rgba(255,255,255,.75);border-radius:50%}
-:root[data-stijl=unite] input,:root[data-stijl=unite] textarea,:root[data-stijl=unite] select{background:var(--input);border-width:1px;border-radius:8px}
+:root[data-stijl=unite] input,:root[data-stijl=unite] tekst-vak,:root[data-stijl=unite] textarea,:root[data-stijl=unite] select{background:var(--input);border-width:1px;border-radius:8px}
 :root[data-stijl=unite] button,:root[data-stijl=unite] .btn{border-radius:8px}
 :root[data-stijl=unite] button.sec{border-width:1px;background:var(--card)}
 :root[data-stijl=unite] .wine,:root[data-stijl=unite] .card{background:var(--u-grad) top/100% 3px no-repeat,var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow),var(--sh2)}
@@ -291,7 +291,7 @@ nav.tabs{padding:0 10px max(env(safe-area-inset-bottom),8px)}
 .wmsg.hi{border-color:#2e9e4d;background:color-mix(in srgb,#2e9e4d 12%,var(--card))}.wmsg.mid{border-color:#e0a526;background:color-mix(in srgb,#e0a526 14%,var(--card))}.wmsg.lo{border-color:#d9482b;background:color-mix(in srgb,#d9482b 12%,var(--card))}
 .wbig{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;min-height:0;font-weight:400}
 .wbig u{width:46px;height:46px;border-radius:10px;background:var(--tint,var(--line));display:grid;place-items:center;font-size:22px;text-decoration:none}.wbig b{display:block;font-size:18px;color:var(--head,var(--ink))}.wbig small{display:block;color:var(--mute);font-size:14px}
-input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb,#e0a526 12%,var(--input,var(--bg)))!important}
+input.chk,tekst-vak.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb,#e0a526 12%,var(--input,var(--bg)))!important}
 
 .topBlock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin:0 0 12px}
 .topBlock .photoTap{width:76px;padding:0}.topBlock .photoTap .hero{width:76px;height:98px;max-height:none;object-fit:cover;border-radius:10px;margin:0;background:var(--card)}
@@ -299,6 +299,9 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 .topTxt .titleRow h2{margin:0;font-size:21px;line-height:1.15}.topSub{color:var(--mute);font-size:14.5px;line-height:1.35;margin-top:3px}
 .pair{align-items:flex-start!important}
 #photoBig{padding:16px;background:rgba(0,0,0,.85)}
+tekst-vak{display:block;box-sizing:border-box;line-height:26px;white-space:pre;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:text;-webkit-user-select:text;user-select:text}tekst-vak::-webkit-scrollbar{display:none}
+tekst-vak.leeg:before{content:attr(placeholder);float:left;height:0;opacity:.6;pointer-events:none}.stepper tekst-vak.leeg:before{float:none;height:auto}
+:root[data-stijl=unite] .welcome .top h1{color:#fff}
 </style>
 </head>
 <body>
@@ -323,7 +326,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
       <button class="sec" id="btnWk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Wijnkaart scannen<small style="display:block;font-size:14px;font-weight:400;opacity:.75;margin-left:auto;text-align:right">in een restaurant</small></button>
     </div>
     <label for="zoek">Of typ de naam van de wijn</label>
-    <input id="zoek" placeholder="Bijv. Marqués de Riscal Reserva 2019">
+    <tekst-vak id="zoek" placeholder="Bijv. Marqués de Riscal Reserva 2019"></tekst-vak>
     <div class="row" style="margin-top:12px"><button id="btnZoek">Opzoeken</button><button class="sec" id="btnHand">Zelf invullen</button></div>
   </div>
   <div id="known" style="display:none"></div>
@@ -350,7 +353,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
     <div id="drinkHint" style="margin:14px 0 6px"></div>
     <div id="drinkZelf" hidden><p id="dzVraag"></p><div class="dzr"><input type="range" id="dzJaar" min="0" max="10" step="1" value="0" aria-label="Over hoeveel jaar drinken"><output id="dzOut" for="dzJaar"></output></div><button type="button" class="dzl" id="dzAuto" hidden>Weer automatisch</button></div>
     <div class="pair">
-    <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><input id="fBottles" inputmode="numeric"><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
+    <div id="bottleBox"><label for="fBottles">Flessen in huis</label><div class="stepper"><button type="button" class="sec" data-step="fBottles" data-d="-1" aria-label="Flessen minder">−</button><tekst-vak id="fBottles" inputmode="numeric"></tekst-vak><button type="button" class="sec" data-step="fBottles" data-d="1" aria-label="Flessen meer">+</button></div><div id="vrRows"></div></div>
     <div id="tasteBox">
       <label id="fGradeLbl" aria-hidden="true" style="visibility:hidden">&nbsp;</label>
       <button type="button" class="starBtn" id="fGrade" aria-haspopup="true"><span class="st">★</span><span id="fGradeTxt">–</span></button>
@@ -359,32 +362,32 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
     <div class="starPop" id="starPop" aria-hidden="true"><div class="sp" id="spStars"></div><div class="spv" id="spVal"></div><p>Schuif of tik, loslaten = invullen</p></div>
     <label for="fNote" id="fNoteLbl">Wat vond je ervan?</label>
     <textarea id="fNote" placeholder="Bijv. zacht, veel rood fruit, lekker bij de pasta"></textarea>
-    <label for="fName">Naam van de wijn</label><input id="fName" required>
+    <label for="fName">Naam van de wijn</label><tekst-vak id="fName" required></tekst-vak>
     <div class="row">
-      <div><label for="fProd">Producent</label><input id="fProd"></div>
-      <div><label for="fYear">Jaargang</label><input id="fYear" inputmode="numeric" maxlength="4"></div>
+      <div><label for="fProd">Producent</label><tekst-vak id="fProd"></tekst-vak></div>
+      <div><label for="fYear">Jaargang</label><tekst-vak id="fYear" inputmode="numeric" maxlength="4"></tekst-vak></div>
     </div>
     <div class="row" id="buyRow">
-      <div><label for="fPrice">Prijs € <span class="hint" id="reqP">(mag leeg)</span></label><input id="fPrice" inputmode="decimal" placeholder="Bijv. 6,99"></div>
-      <div><label for="fWhere">Gekocht bij <span class="hint" id="reqW">(mag leeg)</span></label><select id="fWhere"></select><input id="fWhereTxt" maxlength="60" placeholder="Welke winkel?" aria-label="Naam van de winkel" style="display:none;margin-top:8px"></div>
+      <div><label for="fPrice">Prijs € <span class="hint" id="reqP">(mag leeg)</span></label><tekst-vak id="fPrice" inputmode="decimal" placeholder="Bijv. 6,99"></tekst-vak></div>
+      <div><label for="fWhere">Gekocht bij <span class="hint" id="reqW">(mag leeg)</span></label><select id="fWhere"></select><tekst-vak id="fWhereTxt" maxlength="60" placeholder="Welke winkel?" aria-label="Naam van de winkel" style="display:none;margin-top:8px"></tekst-vak></div>
     </div>
     <details id="more">
       <summary>Meer gegevens (land, streek, druif…)</summary>
       <div class="row">
-        <div><label for="fCountry">Land</label><input id="fCountry"></div>
-        <div><label for="fRegion">Streek</label><input id="fRegion"></div>
+        <div><label for="fCountry">Land</label><tekst-vak id="fCountry"></tekst-vak></div>
+        <div><label for="fRegion">Streek</label><tekst-vak id="fRegion"></tekst-vak></div>
       </div>
-      <label for="fApp">Appellatie</label><input id="fApp">
-      <label for="fGrapes">Druiven (met komma's)</label><input id="fGrapes">
+      <label for="fApp">Appellatie</label><tekst-vak id="fApp"></tekst-vak>
+      <label for="fGrapes">Druiven (met komma's)</label><tekst-vak id="fGrapes"></tekst-vak>
       <label for="fColor">Soort</label>
       <select id="fColor"><option value="">Onbekend</option><option>Rood</option><option>Wit</option><option>Rosé</option><option>Mousserend</option><option>Dessert</option><option>Versterkt</option></select>
       <div class="row">
-        <div><label for="fAlc">Alcohol %</label><div class="stepper"><button type="button" class="sec" data-step="fAlc" data-d="-1" aria-label="Alcohol minder">−</button><input id="fAlc" inputmode="decimal"><button type="button" class="sec" data-step="fAlc" data-d="1" aria-label="Alcohol meer">+</button></div></div>
+        <div><label for="fAlc">Alcohol %</label><div class="stepper"><button type="button" class="sec" data-step="fAlc" data-d="-1" aria-label="Alcohol minder">−</button><tekst-vak id="fAlc" inputmode="decimal"></tekst-vak><button type="button" class="sec" data-step="fAlc" data-d="1" aria-label="Alcohol meer">+</button></div></div>
         <div></div>
       </div>
       <div class="row">
-        <div><label for="fFrom">Drinken vanaf (jaar, mag leeg)</label><input id="fFrom" inputmode="numeric" maxlength="4"></div>
-        <div><label for="fTo">Drinken tot (jaar, mag leeg)</label><input id="fTo" inputmode="numeric" maxlength="4"></div>
+        <div><label for="fFrom">Drinken vanaf (jaar, mag leeg)</label><tekst-vak id="fFrom" inputmode="numeric" maxlength="4"></tekst-vak></div>
+        <div><label for="fTo">Drinken tot (jaar, mag leeg)</label><tekst-vak id="fTo" inputmode="numeric" maxlength="4"></tekst-vak></div>
       </div>
       <label for="fBuy">Gekocht op</label><input id="fBuy" type="date">
       <label>Smaakprofiel (1 = weinig, 5 = veel)</label>
@@ -410,7 +413,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 <section class="view" id="v-eten">
   <a class="terug" href="#smaak">← Smaak</a>
   <h2>Wijn bij het eten</h2>
-  <div class="card"><label for="zVraag" style="margin-top:0">Wat eet je, of waar heb je zin in?</label><input id="zVraag" maxlength="300" placeholder="Bijv. pizza met salami"><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Kurk kiest uit je eigen wijnen. Dit kan 2 keer per dag.</p><div id="zUit"></div></div>
+  <div class="card"><label for="zVraag" style="margin-top:0">Wat eet je, of waar heb je zin in?</label><tekst-vak id="zVraag" maxlength="300" placeholder="Bijv. pizza met salami"></tekst-vak><div class="row" style="margin-top:12px"><button id="btnZoekAI">Zoek de 2 beste</button></div><p class="hint">Kurk kiest uit je eigen wijnen. Dit kan 2 keer per dag.</p><div id="zUit"></div></div>
 </section>
 
 <section class="view" id="v-portret">
@@ -434,7 +437,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 
 <section class="view" id="v-profiel">
   <h2>Mijn profiel</h2>
-  <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><input id="myName" maxlength="40" autocomplete="off" name="kurk-roepnaam"><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
+  <div class="card"><label for="myName" style="margin-top:0">Je naam (zo zien vrienden je)</label><tekst-vak id="myName" maxlength="40"></tekst-vak><div class="row" style="margin-top:12px"><button id="btnName">Naam opslaan</button></div></div>
   <div class="card"><label style="margin-top:0">Stijl van de app</label><div class="wkeuze twee" id="kStijl"><button type="button" data-v="unite">Unite (blauw)</button><button type="button" data-v="klassiek">Klassiek (rood)</button></div>
     <label>Licht of donker</label><div class="wkeuze" id="kThema"><button type="button" data-v="light">Licht</button><button type="button" data-v="dark">Donker</button><button type="button" data-v="auto">Zoals telefoon</button></div>
     <p class="hint" style="margin-bottom:0">Geldt voor dit apparaat.</p></div>
@@ -476,6 +479,7 @@ input.chk,select.chk{border-color:#e0a526!important;background:color-mix(in srgb
 <div class="modal" id="modal"><div class="card"><p id="mText" style="font-size:19px;margin-top:0"></p><div class="row"><button id="mYes">Ja</button><button class="sec" id="mNo">Nee</button></div></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="tekstvak.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -1077,9 +1081,9 @@ function showKnown(m,w,zeker){
     ${m.cijfer?`<span class="score star">${String(m.cijfer/2).replace('.',',')}★</span>`:''}</div>${jr}
   <div class="kbtns">${btns}${B('kView','Bekijk wijn','sec wide')}</div>
   <div id="kBuy" class="card" style="display:none">
-    <div class="row"><div><label for="kN" style="margin-top:0">Aantal flessen</label><div class="stepper"><button type="button" class="sec" data-kn="-1" aria-label="Minder">−</button><input id="kN" inputmode="numeric" value="1"><button type="button" class="sec" data-kn="1" aria-label="Meer">+</button></div></div>
-      <div><label for="kJaar" style="margin-top:0">Jaargang</label><input id="kJaar" inputmode="numeric" maxlength="4" value="${esc(w.jaargang||m.jaargang||'')}"></div></div>
-    <div class="row"><div><label for="kPrijs">Prijs per fles €</label><input id="kPrijs" inputmode="decimal" value="${la.prijs?esc(String(la.prijs).replace('.',',')):''}"></div>
+    <div class="row"><div><label for="kN" style="margin-top:0">Aantal flessen</label><div class="stepper"><button type="button" class="sec" data-kn="-1" aria-label="Minder">−</button><tekst-vak id="kN" inputmode="numeric" value="1"></tekst-vak><button type="button" class="sec" data-kn="1" aria-label="Meer">+</button></div></div>
+      <div><label for="kJaar" style="margin-top:0">Jaargang</label><tekst-vak id="kJaar" inputmode="numeric" maxlength="4" value="${esc(w.jaargang||m.jaargang||'')}"></tekst-vak></div></div>
+    <div class="row"><div><label for="kPrijs">Prijs per fles €</label><tekst-vak id="kPrijs" inputmode="decimal" value="${la.prijs?esc(String(la.prijs).replace('.',',')):''}"></tekst-vak></div>
       <div><label for="kWinkel">Gekocht bij</label><select id="kWinkel">${['',...WINKELS,...(la.winkel&&!WINKELS.includes(la.winkel)?[la.winkel]:[])].map(o=>`<option value="${esc(o)}"${o===(la.winkel||'')?' selected':''}>${o?esc(o):'Kies een winkel'}</option>`).join('')}</select></div></div>
     <button type="button" class="wide" id="kSave" style="margin-top:12px">Opslaan</button></div>
   <button type="button" class="sec wide" id="kNew" style="margin-top:6px">${zeker?'Nee, dit is een andere wijn':'Nee, andere wijn'}</button>`;
@@ -1257,7 +1261,7 @@ function renderWelcome(){
   const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>`;
   let h='';
   if(wStep===0)h=`<h2>Hoe heet je?</h2><p>Zo zien je vrienden van wie een wijn komt. Je voornaam is genoeg.</p>
-    <label for="wName">Je naam</label><input id="wName" maxlength="40" autocomplete="off" name="kurk-roepnaam" value="${esc(profileName)}">
+    <label for="wName">Je naam</label><tekst-vak id="wName" maxlength="40" value="${esc(profileName)}"></tekst-vak>
     <button class="big" id="wNext">Verder</button>`;
   if(wStep===1)h=`<h2>Zo werkt het</h2><ol class="steps">
     <li><span><b>Maak een foto van het etiket.</b> Kurk zoekt zelf land, streek, druif en jaargang op.</span></li>
@@ -1482,7 +1486,7 @@ function renderWk(){
     const ch=[['','Alles'],['Rood','Rood'],['Wit','Wit'],['Rosé','Rosé'],['Mousserend','Bubbels']];
     box.innerHTML=`<img class="thumbK" src="${wk.img}" alt="Foto van de wijnkaart"><div class="q">Waar heb je zin in?</div>${opt('lekker','🍷 Wat ik lekker vind')}${opt('nieuw','✨ Iets nieuws')}
       <div class="q">Soort</div><div class="ch">${ch.map(([v,t])=>`<button type="button" data-soort="${v}" aria-pressed="${wk.soort===v}">${t}</button>`).join('')}</div>
-      <label for="wkPlek">Restaurant (mag leeg)</label><input id="wkPlek" maxlength="80" autocomplete="off" value="${esc(wk.plek)}">
+      <label for="wkPlek">Restaurant (mag leeg)</label><tekst-vak id="wkPlek" maxlength="80" value="${esc(wk.plek)}"></tekst-vak>
       <div class="row" style="margin-top:12px"><button type="button" class="sec" id="wkCancel">Annuleren</button><button type="button" id="wkGo">Kies voor mij</button></div>`;return}
   box.innerHTML='';$('#wkCard').style.display='none';$('#addStart').style.display='block';
 }
