@@ -44,7 +44,8 @@ ACTIE.tik = id => {
   const vink = k => stuur(`taak/${id}/${k ? 'klaar' : 'open'}`).catch(e => { if (e.code !== 0 || !WEB) throw e; return vinkLater(id, k); });
   const terug = () => toast(`${klaar ? 'Gedaan.' : 'Staat weer open.'}${zonder ? ' Wordt later bijgewerkt.' : ''}`, 'Terugzetten', () => doe(() => vink(!klaar)));
   if (!oppas) { const open = blad.open; if (open) blad.close(); doe(async () => { await vink(klaar); terug(); }); return; }
-  const f = toon(`${kop('Oppas geregeld')}${invoer('oppas', 'Wie komt er oppassen?', '', 'maxlength="60"')}<p class="uitleg">Dit komt achter de afspraak in Google Agenda.</p>${FOUT}<button class="knop">Gedaan</button>`, async () => { await af({ oppas: f.oppas.value }); terug(); });
+  const reeks = (afspraak(t.afspraak.join('\n')) || {}).reeks;
+  const f = toon(`${kop('Oppas geregeld')}${invoer('oppas', 'Wie komt er oppassen?', '', 'maxlength="60"')}${reeks ? seg('alle', 'Voor welke keren?', [['ja', 'Alle keren'], ['nee', 'Alleen deze keer']], 'ja') : ''}<p class="uitleg">Dit komt achter de afspraak in Google Agenda.</p>${FOUT}<button class="knop">Gedaan</button>`, async () => { await af({ oppas: f.oppas.value, alle: !!reeks && f.alle.value === 'ja' }); terug(); });
 };
 function taakBlad(t) {
   const rij = VRIJ.includes(t.soort), wie = [...ikEerst().map(p => [p.id, esc(p.naam)]), ['', 'Wie kan']];

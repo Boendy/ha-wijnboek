@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.10
+
+- Oppas geregeld bij een afspraak die zich herhaalt: kies of dat voor alle keren geldt of alleen voor deze keer.
+
 ## 0.2.9
 
 - Bij een afspraak heet de knop "Dit doen" nu "Wie".

@@ -31,13 +31,15 @@ def losse_keren(e):
         kern = begin.get("date", "").replace("-", "") or datetime.fromisoformat(begin["dateTime"]).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         if "UNTIL" in regel and kern > regel["UNTIL"]:
             break
-        uit.append({**{k: v for k, v in e.items() if k != "recurrence"}, "id": f"{e['id']}_{kern}", "recurringEventId": e["id"], "start": begin, "end": schuif(e["end"])})
+        keer = f"{e['id']}_{kern}"
+        uit.append({**{k: v for k, v in e.items() if k != "recurrence"}, "id": keer, "recurringEventId": e["id"], "start": begin, "end": schuif(e["end"]), **Google.eigen.get(keer, {})})
         n += int(regel.get("INTERVAL", 1))
     return uit
 
 
 class Google(BaseHTTPRequestHandler):
     agendas = {}   # id -> {event-id: event}
+    eigen = {}     # wat bij een losse keer van een reeks zelf gewijzigd is
     stuk = False
     teller = 0
 
@@ -78,6 +80,8 @@ class Google(BaseHTTPRequestHandler):
         if self.command == "PATCH":
             for k, v in b.items():
                 e[k] = {x: y for x, y in {**e.get(k, {}), **v}.items() if y is not None} if isinstance(v, dict) else v
+            if e.get("recurringEventId") and "summary" in b and pad[3] not in cal:
+                Google.eigen.setdefault(pad[3], {})["summary"] = b["summary"]
         if self.command == "DELETE":
             if e["status"] == "cancelled":
                 return self.antwoord(410)

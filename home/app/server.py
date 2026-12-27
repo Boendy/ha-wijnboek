@@ -700,12 +700,29 @@ def antwoord(tid, keuze, wie):
         meld(t["door"], f"{naam} {'doet het' if keuze == 'ja' else 'kan niet'}", f"{t['wat']}, {wanneer(t)}.", f"antwoord-{tid}")
 
 
-def taak_klaar(tid, wie, klaar=True, oppas=""):
+def oppas_erbij(ref, wie, oppas, alle):
+    """Zet achter de afspraak wie er oppast, bij een reeks met 'alle' achter elke keer."""
+    hoe = lambda s: herken.erbij(s, f"oppas {oppas}")
+    a = lees_afspraak(ref, wie)
+    if not (a["reeks"] and alle):
+        return wijzig_titel(ref, hoe)
+    e, _ = reeks_van(ref)
+    if hoe(e.get("summary") or "") != e.get("summary"):
+        wijzig_reeks(ref[0], e["id"], {"summary": hoe(e.get("summary") or "")})
+    with _lock:  # een keer die zelf al gewijzigd was, houdt bij Google een eigen titel
+        eigen = [x for x in lees_afspraken(wie) if x["agenda"] == ref[0] and x["reeks"] == e["id"] and not x["vervallen"]
+                 and x["op"] >= vandaag() and hoe(x["titel"]) != x["titel"]]
+    for x in eigen:
+        wijzig_titel([x["agenda"], x["id"]], hoe)
+
+
+def taak_klaar(tid, wie, klaar=True, oppas="", alle=False):
     t = lees_taak(tid)
     if t["wie"] and t["wie"] != wie and t["status"] == "gevraagd":
         raise ValueError("Deze taak wacht nog op een antwoord.")
     if klaar and t["soort"] == "oppas" and oppas and t["afspraak"]:
-        wijzig_titel(t["afspraak"], lambda s: herken.erbij(s, f"oppas {_tekst(oppas, 60).replace(',', ' en')}"))
+        oppas_erbij(t["afspraak"], wie, _tekst(oppas, 60).replace(",", " en"), alle)
+        t = lees_taak(tid)
     t["status"], t["klaarOp"] = ("klaar", vandaag()) if klaar else ("open", None)
     t["wie"] = t["wie"] or wie
     if t["google"]:
@@ -1335,7 +1352,7 @@ class Handler(BaseHTTPRequestHandler):
                 return antwoord(m[1], b.get("keuze"), wie)
             if m[2] == "weg":
                 return taak_weg(m[1], wie)
-            return taak_klaar(m[1], wie, m[2] == "klaar", b.get("oppas") or "")
+            return taak_klaar(m[1], wie, m[2] == "klaar", b.get("oppas") or "", bool(b.get("alle")))
         if p == "oefenen":
             return oefenen_plannen(b, wie)
         if p == "afspraak":

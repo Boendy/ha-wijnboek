@@ -207,6 +207,23 @@ class Test(unittest.TestCase):
         self.assertEqual(len(self.keren(rid)), 4)
         call("afspraak/weg", {"afspraak": [G, keren[0]["id"]], "volgende": True})
 
+    def test_oppas_bij_een_reeks(self):
+        def maak():
+            rid = call("afspraak", {"titel": "Bo zwemles", "op": dag(3), "tijd": "16:00", "eind": "17:00", "herhaal": "week", "tot": dag(24)})[1]["afspraak"][1]
+            ref = [G, self.keren(rid)[0]["id"]]
+            return rid, call("taak", {"wat": "Oppas regelen", "wie": "tom", "soort": "oppas", "afspraak": ref})[1]["id"]
+        titels = lambda rid: [a["titel"] for a in self.keren(rid)]
+        rid, tid = maak()
+        self.assertEqual(call(f"taak/{tid}/klaar", {"oppas": "oma"})[0], 200)
+        self.assertEqual(titels(rid), ["Bo zwemles | oppas oma"] + ["Bo zwemles"] * 3)
+        # alsnog voor alle keren: niets dubbel, en een keer met een eigen titel gaat ook mee
+        call(f"taak/{tid}/open", {})
+        call("afspraak", {"afspraak": [G, self.keren(rid)[2]["id"]], "titel": "Bo diploma", "op": dag(17), "tijd": "16:00", "eind": "17:00"})
+        self.assertEqual(call(f"taak/{tid}/klaar", {"oppas": "oma", "alle": True})[0], 200)
+        self.assertEqual(titels(rid), ["Bo zwemles | oppas oma", "Bo zwemles | oppas oma", "Bo diploma | oppas oma", "Bo zwemles | oppas oma"])
+        self.assertEqual(self.taken()[tid]["status"], "klaar")
+        call("afspraak/weg", {"afspraak": [G, self.keren(rid)[0]["id"]], "volgende": True})
+
     def test_losse_afspraak_gaat_herhalen(self):
         ref = call("afspraak", {"titel": "Fien turnen", "op": dag(5), "tijd": "15:00", "eind": "16:00"})[1]["afspraak"]
         self.assertEqual(call("afspraak", {"afspraak": ref, "titel": "Fien turnen", "op": dag(5), "tijd": "15:00", "eind": "16:00", "herhaal": "2weken"})[0], 200)
