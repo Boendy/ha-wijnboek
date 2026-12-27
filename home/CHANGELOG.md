@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.2.9
+
+- Bij een afspraak heet de knop "Dit doen" nu "Wie".
+
 ## 0.2.8
 
 - Het blad van een afspraak is rustiger: niets staat vooraf aan. Je kiest eerst wat er nodig is en daarna wie het doet, zelf of met "kan jij?".

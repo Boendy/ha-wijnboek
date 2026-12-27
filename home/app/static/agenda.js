@@ -149,7 +149,7 @@ function afspraakStap(r, nieuw = false) { // nieuw: meteen na het maken, dan met
     stap.innerHTML = `${ts.length ? `<div class="kaart" id="n-taken">${ts.map(t => taakRij({ ...t, wat: VRIJ.includes(t.soort) ? WAT[t.soort] : t.wat, notitie: t.wie === D.wie && t.status === 'open' ? 'Jij' : '' })).join('')}</div>` : ''}
       <div class="dagk"><b>${ts.length ? 'Nog iets nodig?' : 'Is er iets nodig?'}</b></div>
       <div class="chs vast">${VAST.map((x, i) => `<button type="button" class="ch" data-k="${i}" aria-pressed="${gekozen === x}">${x.tekst}</button>`).join('')}</div>
-      ${gekozen ? `<div class="wie"><b>${esc(gekozen.tekst)}: wie doet het?</b><div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}</div></div>` : ''}${FOUT}
+      ${gekozen ? `<div class="wie"><b>${gekozen.soort === 'doen' ? 'Wie' : `${esc(gekozen.tekst)}: wie`} doet het?</b><div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}</div></div>` : ''}${FOUT}
       <div class="kaart"><button type="button" class="rij" id="n-anders"><span class="n">Iets anders</span><span class="pijl">›</span></button></div>
       ${nieuw ? `<button type="button" class="knop ${ts.length ? '' : 'stil'}" data-a="sluit">${ts.length ? 'Klaar' : 'Overslaan'}</button>` : `<button type="button" class="knopt" id="a-gewoon">${a.anders ? 'Niet op het overzicht tonen' : 'Op het overzicht tonen'}</button>`}`;
     stap.querySelector('#n-anders').onclick = ietsAnders;
