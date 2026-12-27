@@ -14,7 +14,7 @@ Schrijfwijze: `Naam onderwerp | bijzonderheden`.
 | `Bo feestje` | Vraagt of er een cadeautje geregeld is |
 | `Fien huiswerk`, `Oma jarig`, `Rood - Wit` | Alleen in de agenda |
 
-Het overzicht toont eerst de open taken en dan alle afspraken van de komende week. Onder "Komt eraan" staat wat er in de twee weken daarna anders is dan normaal. Gewoon is wat zich herhaalt: een reeks in Google, of dezelfde tekst op dezelfde weekdag in minstens twee andere weken binnen vier weken. De rest is anders dan normaal, net als een reeksafspraak die verplaatst is of uitvalt.
+Het overzicht begint met "Let op": afspraken in de komende twee weken waar nog iets voor moet gebeuren, zoals leren voor een toets of een oppas regelen. Daarna alle afspraken van de komende week. Onder "Komt eraan" staat wat er in de twee weken daarna anders is dan normaal. Gewoon is wat zich herhaalt: een reeks in Google, of dezelfde tekst op dezelfde weekdag in minstens twee andere weken binnen vier weken. De rest is anders dan normaal, net als een reeksafspraak die verplaatst is of uitvalt.
 
 Schoolzaken om 08:00 in de gezinsagenda telt home als "die dag", niet als echte tijd.
 

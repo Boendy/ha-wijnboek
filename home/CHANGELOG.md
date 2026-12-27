@@ -3,7 +3,7 @@
 ## 0.2.11
 
 - Achter een afspraak staat nu "wie: Naam" in plaats van "Naam doet", en je ziet het meteen op de knop. "Iemand anders" kan ook bij Meegaan en Wie.
-- Het overzicht toont eerst de taken van jullie samen, om af te vinken of aan iemand te geven, en daaronder alle afspraken van de komende week. De knop "Op het overzicht tonen" is weg.
+- Het overzicht begint met "Let op": een toets waarvoor geleerd moet worden, of een afspraak in de komende twee weken waar nog iets voor geregeld moet worden. Daaronder staan alle afspraken van de week. De knop "Op het overzicht tonen" is weg.
 - Een taak bij een afspraak hoeft nog niet van iemand te zijn: "Kiezen we later".
 
 ## 0.2.10
