@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.2.9
+
+- Bij een afspraak heet de knop "Dit doen" nu "Wie".
+- De weekagenda is compacter: kleinere tijden en tekst, minder lege ruimte. De boven- en onderbalk zijn slanker.
+- Een afspraak voor meer kinderen tegelijk (of voor jullie samen) heeft nu één eigen kleur: paars.
+
 ## 0.2.8
 
 - Het blad van een afspraak is rustiger: niets staat vooraf aan. Je kiest eerst wat er nodig is en daarna wie het doet, zelf of met "kan jij?".
@@ -22,7 +28,7 @@
 ## 0.2.4
 
 - Ook de groten hebben een eigen kleur (blauw en oranje, aan te passen met `kleur` in de instellingen).
-- Gaat een afspraak over meer mensen, dan staan hun kleuren in laagjes. "Kids" en "kinderen" betekent alle kinderen.
+- Een afspraak voor meer kinderen tegelijk (of voor jullie samen) heeft nu één eigen kleur: paars.
 
 ## 0.2.3
 

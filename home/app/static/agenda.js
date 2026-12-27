@@ -26,13 +26,13 @@ async function haalWeken(ma) { // met twee weken eromheen, zodat verder vegen me
 function dagVak(lijst, d, half) {
   const as = lijst.filter(a => a.op <= d && a.eindOp >= d);
   return `<div class="dg ${half ? 'half' : ''} ${d === D.vandaag ? 'nu' : ''} ${S.doel && S.doel.dag === d ? 'doel' : ''}"><button class="dk" data-a="nieuweafspraak" data-v="${d}" aria-label="Afspraak toevoegen op ${metDag(d)}">${kort(d)}</button>${as.map(a => {
-    const ks = kleuren(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
-    return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}">${ks.length > 1 ? `<i class="lagen" style="--lagen:${esc(lagen(ks))}">${label}</i>` : `<i style="background:${esc(ks[0])};color:${inkt(ks[0])}">${label}</i>`} ${esc(a.titel)}</button>`;
+    const k = kleurVan(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
+    return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}"><i style="background:${esc(k)};color:${inkt(k)}">${label}</i> ${esc(a.titel)}</button>`;
   }).join('')}</div>`;
 }
 SCHERM.agenda = () => {
   const ma = erbij(maandagVan(D.vandaag), S.week * 7), d = n => erbij(ma, n), { lijst, laadt, fout } = weekVan(ma), vak = (n, half) => dagVak(lijst, d(n), half);
-  return `<div class="weekkop"><button data-a="week" data-v="-1" aria-label="Vorige week">${ICOON.links}</button><button class="midden" data-a="kiesdag" aria-label="Naar een andere dag"><b>${MND[utc(d(3)).getUTCMonth()]} ${d(3).slice(0, 4)} ${ICOON.omlaag}</b><small>${laadt ? 'Ophalen…' : `week ${weeknummer(ma)}`}</small></button>
+  return `<div class="weekkop"><button data-a="week" data-v="-1" aria-label="Vorige week">${ICOON.links}</button><button class="midden" data-a="kiesdag" aria-label="Naar een andere dag"><b>${kort(d(3)).split(' ').pop()} ${d(3).slice(0, 4)} ${ICOON.omlaag}</b><small>${laadt ? 'Ophalen…' : `week ${weeknummer(ma)}`}</small></button>
     ${S.week ? '<button class="knopt" data-a="week" data-v="0">Vandaag</button>' : ''}<button data-a="zoek" aria-label="Zoeken in de agenda">${ICOON.zoek}</button><button data-a="week" data-v="1" aria-label="Volgende week">${ICOON.rechts}</button></div>
     ${fout ? `<div style="padding:10px"><div class="let" style="margin:0"><span>${esc(fout.replace(' Er is niets opgeslagen.', ''))}</span><button class="knopt" data-a="weekopnieuw" data-v="${ma}">Opnieuw</button></div></div>` : ''}
     <div class="wk"><div>${vak(0)}${vak(1)}${vak(2)}</div><div>${vak(3)}${vak(4)}${vak(5, true)}${vak(6, true)}</div></div>`;
@@ -149,7 +149,7 @@ function afspraakStap(r, nieuw = false) { // nieuw: meteen na het maken, dan met
     stap.innerHTML = `${ts.length ? `<div class="kaart" id="n-taken">${ts.map(t => taakRij({ ...t, wat: VRIJ.includes(t.soort) ? WAT[t.soort] : t.wat, notitie: t.wie === D.wie && t.status === 'open' ? 'Jij' : '' })).join('')}</div>` : ''}
       <div class="dagk"><b>${ts.length ? 'Nog iets nodig?' : 'Is er iets nodig?'}</b></div>
       <div class="chs vast">${VAST.map((x, i) => `<button type="button" class="ch" data-k="${i}" aria-pressed="${gekozen === x}">${x.tekst}</button>`).join('')}</div>
-      ${gekozen ? `<div class="wie"><b>${esc(gekozen.tekst)}: wie doet het?</b><div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}</div></div>` : ''}${FOUT}
+      ${gekozen ? `<div class="wie"><b>${gekozen.soort === 'doen' ? 'Wie' : `${esc(gekozen.tekst)}: wie`} doet het?</b><div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}</div></div>` : ''}${FOUT}
       <div class="kaart"><button type="button" class="rij" id="n-anders"><span class="n">Iets anders</span><span class="pijl">›</span></button></div>
       ${nieuw ? `<button type="button" class="knop ${ts.length ? '' : 'stil'}" data-a="sluit">${ts.length ? 'Klaar' : 'Overslaan'}</button>` : `<button type="button" class="knopt" id="a-gewoon">${a.anders ? 'Niet op het overzicht tonen' : 'Op het overzicht tonen'}</button>`}`;
     stap.querySelector('#n-anders').onclick = ietsAnders;

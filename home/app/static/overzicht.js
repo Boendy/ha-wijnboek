@@ -1,6 +1,6 @@
 // Startscherm: vragen aan jou, wat vandaag moet, en alleen wat anders is dan normaal.
 'use strict';
-const WAT = { brengen: 'Brengen', halen: 'Halen', erbij: 'Meegaan', oefenen: 'Oefenen', kopen: 'Iets kopen', doen: 'Dit doen' };
+const WAT = { brengen: 'Brengen', halen: 'Halen', erbij: 'Meegaan', oefenen: 'Oefenen', kopen: 'Iets kopen', doen: 'Wie' };
 
 function vraagKaart(t) {
   const druk = D.bezet[t.id] || [], a = t.afspraak && afspraak(t.afspraak.join('\n'));
