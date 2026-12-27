@@ -60,7 +60,7 @@ function herstelScherm() {
   <p class="uitleg">Vergeet je je geheime code, dan kom je alleen hiermee weer bij je gegevens. <b>Ben je beide kwijt, dan kan niemand je gegevens terughalen.</b></p>
   <div class="code">${herstel.herstel}</div>
   <div class="twee"><button type="button" class="knop stil" data-a="kopieer">Kopieer</button><button type="button" class="knop stil" data-a="bewaarcode">Bewaar bestand</button></div>
-  <div class="f" style="margin-top:18px"><label for="s-check">Typ de laatste 4 tekens van je herstelcode over</label><input class="in" id="s-check" name="check" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4"></div>
+  <div class="f" style="margin-top:18px"><label for="s-check">Typ de laatste 4 tekens van je herstelcode over</label><tekst-vak class="in" id="s-check" name="check" autocapitalize="characters" maxlength="4"></tekst-vak></div>
   <div class="fout" role="alert"></div><button class="knop">Boekje openen</button>`, async f => {
     if (f.check.value.toUpperCase() !== herstel.herstel.slice(-4)) throw new Error('Dat klopt niet. Kijk nog eens naar de laatste 4 tekens.');
     const { kluis, sleutel: s } = await Kluis.maak(D.huis, herstel.code, herstel.herstel);
@@ -91,7 +91,7 @@ function importScherm() {
   const kop_ = `<button class="knopt" data-a="tab" data-v="meer">‹ Meer</button><div class="kop"><h1>Importeren</h1></div>`;
   const keuze = `<div class="seg f"><label><input type="radio" name="stap" value="lijst" data-stap ${imp.stap === 'lijst' ? 'checked' : ''}><span>Lijst invullen</span></label><label><input type="radio" name="stap" value="plak" data-stap ${imp.stap !== 'lijst' ? 'checked' : ''}><span>Plakken of bestand</span></label></div>`;
   if (imp.stap === 'lijst') return `${kop_}${keuze}<p class="uitleg">Vul in wat voor jou geldt en laat de rest leeg. Alles is later aan te passen.</p><form id="f-lijst" novalidate>
-    ${Object.entries(LIJST).map(([c, namen]) => { const n = namen.filter(x => !bestaat(x)); return n.length ? `<div class="gkop"><span>${c}</span></div><div class="kaart">${n.map(x => `<div class="rij irij" data-cat="${c}" data-naam="${x}"><span class="n">${x}</span><input class="in" name="b" inputmode="decimal" ${GEENVUL} placeholder="€" aria-label="Bedrag ${x}"><select class="in" name="f" aria-label="Hoe vaak ${x}">${PER.map(([v]) => `<option>${v}</option>`).join('')}</select></div>`).join('')}</div>` : ''; }).join('')}
+    ${Object.entries(LIJST).map(([c, namen]) => { const n = namen.filter(x => !bestaat(x)); return n.length ? `<div class="gkop"><span>${c}</span></div><div class="kaart">${n.map(x => `<div class="rij irij" data-cat="${c}" data-naam="${x}"><span class="n">${x}</span><tekst-vak class="in" name="b" inputmode="decimal" placeholder="€" aria-label="Bedrag ${x}"></tekst-vak><select class="in" name="f" aria-label="Hoe vaak ${x}">${PER.map(([v]) => `<option>${v}</option>`).join('')}</select></div>`).join('')}</div>` : ''; }).join('')}
     <div class="fout" role="alert"></div><button class="knop">Toevoegen</button></form>`;
   if (imp.stap === 'plak') return `${kop_}${keuze}<p class="uitleg">Kopieer in Excel of Numbers de kolommen met naam en bedrag en plak ze hier. Staat er ook maand, kwartaal of jaar bij, of een categorie, dan neemt de app dat mee.</p><form id="f-plak" novalidate>
     <textarea class="in" name="tekst" rows="9" aria-label="Geplakte lijst" placeholder="Salaris&#9;2500&#10;Hypotheek&#9;900&#10;Wegenbelasting&#9;120&#9;kwartaal">${esc(imp.tekst || '')}</textarea>
@@ -112,8 +112,8 @@ async function voegToe(posten) {
   toast(aantal === 1 ? '1 post toegevoegd.' : `${aantal} posten toegevoegd.`);
 }
 const IMPORT = {
-  'f-lijst': f => voegToe([...f.querySelectorAll('.irij')].filter(r => r.querySelector('input').value.trim()).map(r => {
-    const bedrag = R.leesBedrag(r.querySelector('input').value);
+  'f-lijst': f => voegToe([...f.querySelectorAll('.irij')].filter(r => r.querySelector('[name=b]').value.trim()).map(r => {
+    const bedrag = R.leesBedrag(r.querySelector('[name=b]').value);
     if (bedrag === null) throw new Error(`Het bedrag bij ${r.dataset.naam} klopt niet.`);
     return { naam: r.dataset.naam, bedrag, freq: r.querySelector('select').value, categorie: r.dataset.cat, maand: null, contract: null };
   })),
@@ -170,7 +170,7 @@ Object.assign(TIK, {
   vergeet: async () => { await Kluis.vergeet(); sleutel = null; location.href = '/cdn-cgi/access/logout'; },
   lid: () => {
     const f = toon(`${kop('Partner toevoegen')}<p class="uitleg">Jullie gebruiken dan samen dit boekje. Vertel de geheime code zelf aan je partner. De beheerder moet dit e-mailadres ook toelaten.</p>
-    <div class="f"><label for="l-mail">E-mailadres</label><input class="in" id="l-mail" name="mail" type="email" autocomplete="off"></div><div class="fout" role="alert"></div><button class="knop">Toevoegen</button>`,
+    <div class="f"><label for="l-mail">E-mailadres</label><tekst-vak class="in" id="l-mail" name="mail" inputmode="email" autocapitalize="off"></tekst-vak></div><div class="fout" role="alert"></div><button class="knop">Toevoegen</button>`,
     () => api('leden', 'POST', { email: f.mail.value }));
     begin(f.mail);
   },
@@ -185,7 +185,7 @@ Object.assign(TIK, {
   },
   wis: () => {
     const f = toon(`${kop('Boekje wissen')}<p class="uitleg">Alles in dit boekje verdwijnt, ook voor je partner als je het deelt. Dit kun je niet terugdraaien. Daarna kun je opnieuw beginnen met een nieuwe code.</p>
-    <div class="f"><label for="w-b">Typ WISSEN om te bevestigen</label><input class="in" id="w-b" name="bevestig" autocomplete="off" autocapitalize="characters"></div><div class="fout" role="alert"></div><button class="knop">Alles wissen</button>`, async () => {
+    <div class="f"><label for="w-b">Typ WISSEN om te bevestigen</label><tekst-vak class="in" id="w-b" name="bevestig" autocapitalize="characters"></tekst-vak></div><div class="fout" role="alert"></div><button class="knop">Alles wissen</button>`, async () => {
       await api('boekje', 'DELETE', { bevestig: f.bevestig.value.trim().toUpperCase() });
       await Kluis.vergeet(); sleutel = null; metHerstel = false; tab = 'overzicht';
     });

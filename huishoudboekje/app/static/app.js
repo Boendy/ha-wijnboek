@@ -212,7 +212,7 @@ function posten() {
   ${filter && !kies ? '<button class="knopt" data-a="kant" data-v="kosten">‹ Alle kosten</button>' : ''}
   ${filter && !kies ? catUitleg() : ''}
   ${filter || kies ? '' : `<p class="uitleg">Samen ${euro(R.som(alles))} per maand</p>`}
-  <input class="in" id="zoek" type="search" ${GEENVUL} placeholder="Zoeken" aria-label="Zoeken" value="${esc(zoek)}">
+  <input class="in" id="zoek" type="search" name="zoekterm-q" autocapitalize="none" enterkeyhint="search" ${GEENVUL} placeholder="Zoeken" aria-label="Zoeken" value="${esc(zoek)}">
   <div id="lijst">${lijst()}</div>`;
 }
 
@@ -330,7 +330,7 @@ function nakijkenBlad() {
     const { id, versie, ...item } = p, pot = D.potjes.find(x => x.posten.includes(p.id));
     if (keuze === 'weg') return [`<p class="uitleg">De post verdwijnt uit je boekje. Terugzetten kan later via het logboek.${pot ? ` Potje ${esc(pot.naam)} blijft bestaan, pas daar zelf de inleg aan.` : ''}</p><button class="knop">Ja, verwijderen</button>`,
       f => { f.onsubmit = e => { e.preventDefault(); ga('weg'); }; }];
-    if (keuze) return [`<div class="gkop"><span>Wat is het nu ${FREQ[p.freq]}?</span></div><div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} placeholder="0,00" aria-label="Nieuw bedrag ${FREQ[p.freq]}"></div>
+    if (keuze) return [`<div class="gkop"><span>Wat is het nu ${FREQ[p.freq]}?</span></div><div class="bedrag"><span>€</span><tekst-vak name="bedrag" ${cijfers} placeholder="0,00" aria-label="Nieuw bedrag ${FREQ[p.freq]}"></tekst-vak></div>
       ${pot && R.gekoppeld(pot) ? `<p class="uitleg">Deze post zit in potje ${esc(pot.naam)}. Je inleg blijft gelijk. Is die daarna te laag, dan zie je dat bij Verbeteren.</p>` : ''}<button class="knop">Opslaan</button>`, f => {
       f.bedrag.focus();
       f.onsubmit = e => {
@@ -440,7 +440,7 @@ const opties = (lijst_, nu) => lijst_.map(([v, n]) => `<option value="${esc(v)}"
 // Keuzelijst met onderaan een eigen categorie
 const NIEUW = '+nieuw';
 const catVeld = nu => `<div class="f"><label for="f-cat">Categorie</label><select class="in" id="f-cat" name="categorie">${opties([['', 'Kies een categorie'], ...D.categorieen.map(x => [x, x]), [NIEUW, 'Nieuwe categorie…']], nu)}</select></div>
-  <div class="f" id="f-eigen" hidden><label for="f-eigencat">Nieuwe categorie</label><input class="in" id="f-eigencat" name="eigencat" ${GEENVUL} maxlength="30" placeholder="Bijvoorbeeld Huisdieren"></div>`;
+  <div class="f" id="f-eigen" hidden><label for="f-eigencat">Nieuwe categorie</label><tekst-vak class="in" id="f-eigencat" name="eigencat" maxlength="30" placeholder="Bijvoorbeeld Huisdieren"></tekst-vak></div>`;
 const leesCat = f => R.schoneCategorie(f.categorie.value === NIEUW ? f.eigencat.value : f.categorie.value, D.categorieen);
 const toonEigen = (f, e) => {
   $('#f-eigen').hidden = f.categorie.value !== NIEUW;
@@ -458,7 +458,7 @@ function catBlad(ids) {
   f.oninput = e => toonEigen(f, e);
 }
 function hernoemBlad(oud) {
-  const f = toon(`${kop('Categorie wijzigen')}<div class="f"><label for="f-eigencat">Categorie</label><input class="in" id="f-eigencat" name="eigencat" ${GEENVUL} maxlength="30" value="${esc(oud)}"></div>
+  const f = toon(`${kop('Categorie wijzigen')}<div class="f"><label for="f-eigencat">Categorie</label><tekst-vak class="in" id="f-eigencat" name="eigencat" maxlength="30" value="${esc(oud)}"></tekst-vak></div>
   <p class="uitleg">Kies je een categorie die al bestaat, dan worden ze samengevoegd.</p><div class="fout" role="alert"></div><button class="knop">Opslaan</button>`, async () => {
     const nieuw = R.schoneCategorie(f.eigencat.value, D.categorieen.filter(c => c !== oud));
     await zetCategorie(D.posten.filter(p => p.categorie === oud), nieuw);
@@ -472,10 +472,10 @@ function postBlad(p, pot) { // met pot: een nieuwe regel in dat potje
   const nieuwContract = !p && tab === 'contracten', c = p ? p.contract : nieuwContract ? { opzeg: 1 } : null;
   const inkomst = !p && tab === 'posten' && kant === 'inkomsten';
   const f = toon(`${p ? kop('Post wijzigen') : pot ? kop('Regel toevoegen') : kopNieuw('post')}
-  <div class="bedrag"><span>€</span><input name="bedrag" inputmode="decimal" ${GEENVUL} placeholder="0,00" aria-label="Bedrag op de rekening" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></div>
+  <div class="bedrag"><span>€</span><tekst-vak name="bedrag" inputmode="decimal" placeholder="0,00" aria-label="Bedrag op de rekening" value="${p ? (p.bedrag / 100).toFixed(2).replace('.', ',') : ''}"></tekst-vak></div>
   <div class="f seg" role="radiogroup" aria-label="Hoe vaak">${[['maand', 'Maand'], ['kwartaal', 'Kwartaal'], ['jaar', 'Jaar']].map(([v, n]) => `<label><input type="radio" name="freq" value="${v}" ${(p ? p.freq : 'maand') === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
   <p class="uitleg" id="f-pm" aria-live="polite"></p>
-  <div class="f"><label for="fwat">Omschrijving</label><input class="in" id="fwat" name="wat" ${GEENVUL} maxlength="80" value="${p ? esc(p.naam) : ''}"></div>
+  <div class="f"><label for="fwat">Omschrijving</label><tekst-vak class="in" id="fwat" name="wat" maxlength="80" value="${p ? esc(p.naam) : ''}"></tekst-vak></div>
   ${catVeld(p ? p.categorie : inkomst ? 'Inkomen' : D.eigen.includes(filter) ? filter : '')}
   <p class="uitleg" id="f-om" hidden>Je spaarde hier elke maand voor. Vul bovenaan in wat de rekening per jaar is, en hieronder wanneer je hem betaalt. Je potje spaart gewoon door.</p>
   <div class="f" id="f-maandvak"><label for="f-maand"></label><select class="in" id="f-maand" name="maand">${maandKeuze(p)}</select></div>

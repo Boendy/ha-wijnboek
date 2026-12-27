@@ -48,7 +48,7 @@ class Rook(unittest.TestCase):
         with urllib.request.urlopen(BASE + "/") as r:
             html = r.read().decode()
         links = re.findall(r'<script src="([^"]+)"', html)
-        self.assertEqual([x.split("?")[0] for x in links], ["tocht.js", "tocht-ui.js"])
+        self.assertEqual([x.split("?")[0] for x in links], ["tekstvak.js", "tocht.js", "tocht-ui.js"])
         for x in links:
             with urllib.request.urlopen(BASE + "/" + x) as r:
                 self.assertEqual(x.split("?v=")[1], hashlib.sha1(r.read()).hexdigest()[:10])

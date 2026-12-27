@@ -190,8 +190,8 @@ function inlegBlad(pot) {
 function potBlad(pot, ids) {
   const f = toon(`${kop(pot ? 'Potje wijzigen' : 'Potje maken')}
   ${!pot && D.potjes.length ? `<div class="f"><label for="p-doel">Waar moeten deze posten in?</label><select class="in" id="p-doel" name="doel">${opties([['', 'Nieuw potje'], ...D.potjes.map(x => [x.id, x.naam])], '')}</select></div>` : ''}
-  <div class="f" id="p-naam"><label for="potwat">Waar is het potje voor?</label><input class="in" id="potwat" name="pot" ${GEENVUL} maxlength="80" placeholder="Bijvoorbeeld Huis en auto" value="${pot ? esc(pot.naam) : ''}"></div>
-  ${pot && !R.gekoppeld(pot) ? `<div class="f"><label for="potsaldo">Wat zit er nu echt in? (mag leeg blijven)</label><input class="in" id="potsaldo" name="saldo" inputmode="decimal" ${GEENVUL} value="${pot.saldo === null ? '' : bedragTekst(pot.saldo)}"></div>` : ''}
+  <div class="f" id="p-naam"><label for="potwat">Waar is het potje voor?</label><tekst-vak class="in" id="potwat" name="pot" maxlength="80" placeholder="Bijvoorbeeld Huis en auto" value="${pot ? esc(pot.naam) : ''}"></tekst-vak></div>
+  ${pot && !R.gekoppeld(pot) ? `<div class="f"><label for="potsaldo">Wat zit er nu echt in? (mag leeg blijven)</label><tekst-vak class="in" id="potsaldo" name="saldo" inputmode="decimal" value="${pot.saldo === null ? '' : bedragTekst(pot.saldo)}"></tekst-vak></div>` : ''}
   ${pot ? `<div class="f"><span class="l">Posten in dit potje</span><div class="kaart">${pot.posten.map(post).filter(Boolean).map(p => `<label class="schak" style="font-weight:400;margin:0">${esc(p.naam)}<input type="checkbox" name="in" value="${p.id}" checked></label>`).join('') || '<p class="leeg">Geen</p>'}</div></div>` : ''}
   <div class="fout" role="alert"></div><button class="knop">Opslaan</button>${pot ? '<button type="button" class="weg">Potje verwijderen</button>' : ''}`, async () => {
     const doel = pot || (f.doel && D.potjes.find(x => x.id === f.doel.value));
@@ -253,17 +253,17 @@ function koppelBlad(pot) {
   const kosten = nieuwPot ? D.posten.filter(p => p.categorie !== 'Inkomen' && !inPot.has(p.id)).sort((a, c) => (a.freq === 'maand') - (c.freq === 'maand') || a.naam.localeCompare(c.naam, 'nl')) : [];
   const f = toon(`${kop(nieuwPot ? 'Nieuw potje' : was ? (b.nodig ? 'Inleg en saldo' : 'Doel en inleg') : 'Geld opzij zetten')}
   ${nieuwPot ? `<div class="f seg" role="radiogroup" aria-label="Soort potje">${[['sparen', 'Sparen voor iets'], ['rekening', 'Vaste rekening']].map(([v, n], i) => `<label><input type="radio" name="soort" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div>
-  <p class="uitleg" id="k-soort"></p><div class="f"><label for="k-wat">Waar is het potje voor?</label><input class="in" id="k-wat" name="wat" ${GEENVUL} maxlength="80" placeholder="Bijvoorbeeld Vakantie"></div>
-  <div class="twee" id="k-rekvak"><div class="f"><label for="k-rbedrag">Rekening per jaar</label><input class="in" id="k-rbedrag" name="rbedrag" ${cijfers} ${GEENVUL} placeholder="0,00"></div>
+  <p class="uitleg" id="k-soort"></p><div class="f"><label for="k-wat">Waar is het potje voor?</label><tekst-vak class="in" id="k-wat" name="wat" maxlength="80" placeholder="Bijvoorbeeld Vakantie"></tekst-vak></div>
+  <div class="twee" id="k-rekvak"><div class="f"><label for="k-rbedrag">Rekening per jaar</label><tekst-vak class="in" id="k-rbedrag" name="rbedrag" ${cijfers} placeholder="0,00"></tekst-vak></div>
   <div class="f"><label for="k-rmaand">Betalen in</label><select class="in" id="k-rmaand" name="rmaand">${maandKeuze()}</select></div></div>` : ''}
-  ${nieuwPot || !b.nodig ? `<div class="twee" id="k-doelvak"><div class="f"><label for="k-doel">Doelbedrag (mag leeg)</label><input class="in" id="k-doel" name="doel" ${cijfers} ${GEENVUL} value="${pot.doel ? bedragTekst(pot.doel) : ''}"></div>
+  ${nieuwPot || !b.nodig ? `<div class="twee" id="k-doelvak"><div class="f"><label for="k-doel">Doelbedrag (mag leeg)</label><tekst-vak class="in" id="k-doel" name="doel" ${cijfers} value="${pot.doel ? bedragTekst(pot.doel) : ''}"></tekst-vak></div>
   <div class="f"><label for="k-eind">Klaar op (mag leeg)</label><input class="in" type="date" id="k-eind" name="eind" min="${D.vandaag}" value="${pot.eind || ''}"></div></div>` : ''}
   ${kosten.length ? `<details class="f" id="k-kosten"><summary></summary><div class="kaart">${kosten.map(p => `<label class="schak" data-soort="${p.categorie === 'Sparen' ? 'sparen' : 'rekening'}" style="font-weight:400;margin:0"><span>${esc(p.naam)}<small class="kl" style="display:block">${exact(p.bedrag)} ${FREQ[p.freq]}</small></span><input type="checkbox" name="in" value="${p.id}"></label>`).join('')}</div></details>` : ''}
   <div class="f"><label for="k-rek">Op welke spaarrekening staat het geld?</label><select class="in" id="k-rek" name="rek">${opties([...D.rekeningen.map(r => [r.id, r.naam]), [NIEUWE, 'Nieuwe spaarrekening…']], vast_)}</select></div>
-  <div class="f" id="k-nieuwvak"><label for="k-nieuw">Nieuwe spaarrekening</label><input class="in" id="k-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
-  <div class="twee"><div class="f"><label for="k-inleg">Inleg per maand</label><input class="in" id="k-inleg" name="inleg" ${cijfers} ${GEENVUL} value="${was && (pot.inleg >= b.nodig || akkoord(pot, b.nodig)) ? bedragTekst(pot.inleg) : voorstel()}"></div>
+  <div class="f" id="k-nieuwvak"><label for="k-nieuw">Nieuwe spaarrekening</label><tekst-vak class="in" id="k-nieuw" name="nieuw" maxlength="80" value="Spaarrekening"></tekst-vak></div>
+  <div class="twee"><div class="f"><label for="k-inleg">Inleg per maand</label><tekst-vak class="in" id="k-inleg" name="inleg" ${cijfers} value="${was && (pot.inleg >= b.nodig || akkoord(pot, b.nodig)) ? bedragTekst(pot.inleg) : voorstel()}"></tekst-vak></div>
   <div class="f"><label for="k-dag">Elke maand op</label><select class="in" id="k-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, i) => [i + 1, `dag ${i + 1}`]), [31, 'laatste dag']], pot.dag || eersteDag(vast_))}</select></div></div>
-  <div class="f"><label for="k-saldo">Wat zit er nu al in dit potje?</label><input class="in" id="k-saldo" name="saldo" ${cijfers} ${GEENVUL} value="${bedragTekst(stand)}"></div>
+  <div class="f"><label for="k-saldo">Wat zit er nu al in dit potje?</label><tekst-vak class="in" id="k-saldo" name="saldo" ${cijfers} value="${bedragTekst(stand)}"></tekst-vak></div>
   <div class="f" id="k-alvak"><span class="l" id="k-altekst"></span><div class="seg">${[['ja', 'Ja, telt al mee'], ['nee', 'Nee, komt erbij']].map(([v, n], i) => `<label><input type="radio" name="al" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div></div>
   <p class="uitleg sterk" id="k-straks" aria-live="polite"></p>
   <p class="uitleg" id="k-uit" aria-live="polite"></p>
@@ -363,7 +363,7 @@ function omzetBlad(r) {
   const f = toon(`${kop('Sparen in potjes')}
   <p class="uitleg">Elke post die aan staat wordt een potje op ${esc(r.naam)}. Hij blijft ook gewoon bij Kosten staan. Zet uit wat niet naar deze rekening gaat.</p>
   <div class="kaart">${ps.map(p => `<div class="irij2"><label class="schak" style="margin:0"><span>${esc(potNaam(p.naam))}<small class="kl">${euro(R.perMaand(p), 2)} per maand</small></span><input type="checkbox" name="in" value="${p.id}" checked></label>
-  <label class="tss kl" style="align-items:center;margin:0"><span>Zit er nu al in</span><input class="in" style="width:112px;text-align:right" name="s-${p.id}" ${cijfers} ${GEENVUL} placeholder="0,00"></label></div>`).join('')}</div>
+  <label class="tss kl" style="align-items:center;margin:0"><span>Zit er nu al in</span><tekst-vak class="in" style="width:112px;text-align:right" name="s-${p.id}" ${cijfers} placeholder="0,00"></tekst-vak></label></div>`).join('')}</div>
   <div class="f"><label for="o-dag">Elke maand op</label><select class="in" id="o-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, i) => [i + 1, `dag ${i + 1}`]), [31, 'laatste dag']], dag)}</select></div>
   <p class="uitleg" id="o-uit" aria-live="polite"></p><div class="fout" role="alert"></div><button class="knop">Maak potjes</button>`, async () => {
     const aan = gekozen();
@@ -389,7 +389,7 @@ function omzetBlad(r) {
 // Eenmalig geld in het potje, bijvoorbeeld omdat je halverwege het jaar begint
 function stortBlad(pot) {
   const r = potRekening(pot), vrij = r ? vrijOp(r) : 0, stand = R.potStand(pot, D.vandaag);
-  const f = toon(`${kop('Eenmalig opzij gezet')}<div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} aria-label="Bedrag" value="${bedragTekst(R.tekort(pot, D.posten, D.vandaag))}"></div>
+  const f = toon(`${kop('Eenmalig opzij gezet')}<div class="bedrag"><span>€</span><tekst-vak name="bedrag" ${cijfers} aria-label="Bedrag" value="${bedragTekst(R.tekort(pot, D.posten, D.vandaag))}"></tekst-vak></div>
   ${vrij >= 100 ? `<div class="f"><span class="l">Waar komt het vandaan?</span><div class="seg">${[['over', 'Net overgemaakt'], ['vrij', 'Stond er al op']].map(([v, n], i) => `<label><input type="radio" name="van" value="${v}" ${i ? '' : 'checked'}><span>${n}</span></label>`).join('')}</div></div>
   <p class="uitleg">Op ${esc(r.naam)} staat ${euro(vrij)} dat nog niet in een potje zit.</p>` : `<p class="uitleg">Maak dit bedrag eerst over in de app van je bank${r ? `, naar ${esc(r.naam)}` : ''}.</p>`}
   <div class="fout" role="alert"></div><button class="knop">Zet in het potje</button>`, async () => {
@@ -403,7 +403,7 @@ function stortBlad(pot) {
 // Eén tik als een kwartaal- of jaarrekening betaald is
 function betaalBlad(pot, p, maand) {
   const stand = R.potStand(pot, D.vandaag), klaar = { betaald: { ...R.metBetaald(pot, D.vandaag), [p.id]: maand } };
-  const f = toon(`${kop(`${esc(p.naam)} betaald?`)}<div class="bedrag"><span>€</span><input name="bedrag" ${cijfers} ${GEENVUL} aria-label="Betaald bedrag" value="${p.wisselend ? '' : bedragTekst(p.bedrag)}" placeholder="0,00"></div>
+  const f = toon(`${kop(`${esc(p.naam)} betaald?`)}<div class="bedrag"><span>€</span><tekst-vak name="bedrag" ${cijfers} aria-label="Betaald bedrag" value="${p.wisselend ? '' : bedragTekst(p.bedrag)}" placeholder="0,00"></tekst-vak></div>
   <p class="uitleg" id="b-na" aria-live="polite"></p>
   <label class="schak" id="b-ook" hidden><span>Dit bedrag geldt ook voor de volgende keer</span><input type="checkbox" name="ook" ${p.wisselend ? '' : 'checked'}></label>
   <div class="fout" role="alert"></div><button class="knop">Ja, betaald</button>${p.wisselend ? '' : '<button type="button" class="knop stil" id="b-niet" style="margin-top:12px">Niet uit dit potje betaald</button>'}`, async () => {
@@ -481,10 +481,10 @@ function zonderBlad() {
   }
   function nieuwPotje(i) {
     const oud = keuzes.get(ps[i].id), k = oud && oud.wat === 'nieuw' ? oud : { naam: ps[i].naam, inleg: inlegVoor([ps[i]]), rek, dag };
-    const f = scherm(`${hoofd(i, 'Nieuw potje')}<div class="f"><label for="z-wat">Waar is het potje voor?</label><input class="in" id="z-wat" name="wat" ${GEENVUL} maxlength="80" value="${esc(k.naam)}"></div>
+    const f = scherm(`${hoofd(i, 'Nieuw potje')}<div class="f"><label for="z-wat">Waar is het potje voor?</label><tekst-vak class="in" id="z-wat" name="wat" maxlength="80" value="${esc(k.naam)}"></tekst-vak></div>
     <div class="f"><label for="z-rek">Op welke spaarrekening komt het geld?</label><select class="in" id="z-rek" name="rek">${opties([...D.rekeningen, ...(nieuweRek ? [nieuweRek] : [])].map(r => [r.id, r.naam]).concat(nieuweRek ? [] : [[NIEUWE, 'Nieuwe spaarrekening…']]), k.rek)}</select></div>
-    <div class="f" id="z-nieuwvak"><label for="z-nieuw">Nieuwe spaarrekening</label><input class="in" id="z-nieuw" name="nieuw" ${GEENVUL} maxlength="80" value="Spaarrekening"></div>
-    <div class="twee"><div class="f"><label for="z-inleg">Inleg per maand</label><input class="in" id="z-inleg" name="inleg" ${cijfers} ${GEENVUL} value="${bedragTekst(k.inleg)}"></div><div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, d) => [d + 1, `dag ${d + 1}`]), [31, 'laatste dag']], k.dag)}</select></div></div><p class="uitleg" id="z-mis" aria-live="polite"></p>
+    <div class="f" id="z-nieuwvak"><label for="z-nieuw">Nieuwe spaarrekening</label><tekst-vak class="in" id="z-nieuw" name="nieuw" maxlength="80" value="Spaarrekening"></tekst-vak></div>
+    <div class="twee"><div class="f"><label for="z-inleg">Inleg per maand</label><tekst-vak class="in" id="z-inleg" name="inleg" ${cijfers} value="${bedragTekst(k.inleg)}"></tekst-vak></div><div class="f"><label for="z-dag">Elke maand op</label><select class="in" id="z-dag" name="dag">${opties([...Array.from({ length: 28 }, (_, d) => [d + 1, `dag ${d + 1}`]), [31, 'laatste dag']], k.dag)}</select></div></div><p class="uitleg" id="z-mis" aria-live="polite"></p>
     <div class="fout" role="alert"></div><button class="knop">${i + 1 < ps.length ? 'Volgende' : 'Naar het overzicht'}</button>${onder('Andere keuze')}`, () => {
       const naam = f.wat.value.trim(), nieuw = f.nieuw.value.trim();
       if (!naam) throw new Error('Vul in waar het potje voor is.');

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.5.1
+
+- De iPhone biedt bij het invullen niet meer aan om een contact automatisch in te vullen.
+
 ## 0.5.0
 
 - Versleutelde back-up naar Telegram, elke dag of elke week. Alleen te openen met het wachtwoord dat je zelf kiest.
