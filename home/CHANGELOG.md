@@ -3,6 +3,7 @@
 ## 0.2.9
 
 - Bij een afspraak heet de knop "Dit doen" nu "Wie".
+- De weekagenda is compacter: kleinere tijden en tekst, minder lege ruimte. De boven- en onderbalk zijn slanker.
 
 ## 0.2.8
 
