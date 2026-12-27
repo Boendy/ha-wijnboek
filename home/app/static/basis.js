@@ -52,15 +52,16 @@ const detailVan = titel => titel.split('|').slice(1).join('|').trim();
 const schooltijd = a => a.tijd === '08:00' && !a.van; // zo zet het gezin iets op een schooldag, het is geen echte tijd
 const uur = a => a.tijd && !schooltijd(a) ? a.tijd : '';
 const GRIJS = '#66717f'; // van niemand in het bijzonder
-function kleuren(a) { // eerst de kinderen, dan de groten
+const SAMEN = '#7a3fc0'; // van meer kinderen (of beide groten) tegelijk: een eigen kleur
+function kleurVan(a) { // eerst de kinderen, dan de groten
   const t = a.home && taak(a.home), van = D.personen.find(p => p.id === (a.van || (t && t.wie)));
-  if (van) return [van.kleur || GRIJS];
-  const uit = [...D.kinderen.filter(k => a.wie.includes(k.naam)), ...D.personen.filter(p => (a.groot || []).includes(p.naam))].map(x => x.kleur || GRIJS);
-  return uit.length ? uit : [GRIJS];
+  if (van) return van.kleur || GRIJS;
+  const kids = D.kinderen.filter(k => a.wie.includes(k.naam));
+  const uit = kids.length ? kids : D.personen.filter(p => (a.groot || []).includes(p.naam));
+  return uit.length > 1 ? SAMEN : (uit[0] && uit[0].kleur) || GRIJS;
 }
-const lagen = ks => ks.length === 1 ? ks[0] : `linear-gradient(${ks.map((k, i) => `${k} ${i * 100 / ks.length}% ${(i + 1) * 100 / ks.length}%`).join(',')})`; // meer mensen: laagjes onder elkaar
 const inkt = k => { const [r, g, b] = [1, 3, 5].map(i => parseInt(k.slice(i, i + 2), 16)); return r * 299 + g * 587 + b * 114 > 150000 ? '#132238' : '#fff'; };
-const bol = a => { const ks = kleuren(a); return `<i class="bol ${ks.length > 1 ? 'lagen' : ''}" style="background:${esc(lagen(ks))}"></i>`; };
+const bol = a => `<i class="bol" style="background:${esc(kleurVan(a))}"></i>`;
 
 async function api(pad, body) {
   let r;
