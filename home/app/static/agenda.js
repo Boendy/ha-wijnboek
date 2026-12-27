@@ -128,61 +128,63 @@ document.addEventListener('touchend', e => {
 
 // Hoe lang vooraf het aandacht vraagt hangt af van het soort taak.
 const soortVan = wat => /\b(kopen|cadeau\w*)\b/i.test(wat) ? 'kopen' : /\b(tas|mee|meenemen)\b/i.test(wat) ? 'tas' : 'regelen';
-ACTIE.afspraak = r => {
+function afspraakStap(r, nieuw = false) { // nieuw: meteen na het maken, dan met Overslaan
   const a = afspraak(r);
   if (!a) return;
   if (a.home && taak(a.home)) { ACTIE.taak(a.home); return; }
   const wanneer = `${groot(metDag(a.op))}${a.eindOp > a.op ? ` tot en met ${metDag(a.eindOp)}` : ''}${uur(a) ? `, ${a.tijd}${a.eind ? ` tot ${a.eind}` : ''}` : ''}${a.reeks ? ' · herhaalt zich' : ''}`;
   const pas = a.vervallen ? undefined : `<button type="button" class="knopt" data-a="wijzigafspraak" data-v="${esc(r)}">Wijzig</button>`;
-  const begin = `${kop('Afspraak', 'Sluit', pas)}<div class="lab">${wanneer}${a.reden ? ` · <b class="reden">${esc(klein(a.reden))}</b>` : ''}</div><h1 style="margin:2px 0 14px">${esc(a.titel)}</h1>${a.plek ? `<p class="uitleg">${esc(a.plek)}</p>` : ''}`;
+  const begin = `${kop(nieuw ? 'Afspraak staat erin' : 'Afspraak', 'Sluit', pas)}<div class="lab">${wanneer}${a.reden ? ` · <b class="reden">${esc(klein(a.reden))}</b>` : ''}</div><h1 style="margin:2px 0 14px">${esc(a.titel)}</h1>${a.plek ? `<p class="uitleg">${esc(a.plek)}</p>` : ''}`;
   if (a.van || a.vervallen || a.op < D.vandaag) { toon(begin); return; }
-  const ts = takenBij(a).filter(t => t.status !== 'nee'), al = ts.some(t => t.wie && VRIJ.includes(t.soort)); // doet iemand het al, dan is de vraag minder nodig
-  const keuze = a.soort === 'toets' ? ['oefenen', 'brengen', 'halen', 'doen'] : ['brengen', 'halen', 'erbij', 'doen'];
-  const f = toon(`${begin}
-    <div class="vraagrij">${anderen().map(p => `<button type="button" class="knop ${al ? 'stil' : ''}" data-w="${p.id}">${esc(p.naam)}, kan jij?</button>`).join('')}<button type="button" class="knop stil" id="a-zelf">Ik doe het</button></div>
-    ${seg('wat', 'Wat', keuze.map(v => [v, v === 'doen' ? 'Anders' : WAT[v]]), keuze[0])}${FOUT}
-    <div class="dagk"><b>Wat is er nodig?</b></div><div class="kaart"><div id="n-taken"></div><div class="chs" id="n-vast"></div>
-      <div class="erbij"><tekst-vak class="in" id="f-nodig" maxlength="120" enterkeyhint="done" aria-label="Wat is er nodig?" placeholder="Iets anders"></tekst-vak><button type="button" class="knop" id="n-zet">Zet erbij</button></div><div class="fout" id="n-fout" role="alert"></div><div class="chs" id="n-veel"></div></div>
-    <label class="schak"><span>Anders dan normaal</span><input type="checkbox" id="a-anders" ${a.anders ? 'checked' : ''}></label>`);
+  // Niets staat vooraf aan: het is gewoon een afspraak, tot je er iets bij kiest. Eerst wat, dan wie.
+  const f = toon(`${begin}<div id="a-stap"></div>`);
   f.classList.add('krap'); // zo past het op een telefoon zonder schuiven
-  // Wat er nodig is komt meteen bij jouw taken te staan; tik erop om het te wijzigen of aan een ander te geven.
-  const veld = f.querySelector('#f-nodig'), nodigFout = f.querySelector('#n-fout');
-  const vulNodig = () => {
-    const nu = takenBij(a).filter(t => t.status !== 'nee'), staat = new Set(nu.map(t => t.wat.toLowerCase()));
-    const knoppen = lijst => lijst.filter(x => !staat.has(x.wat.toLowerCase())).map(x => `<button type="button" class="ch" data-n="${esc(x.wat)}" data-s="${x.soort || ''}">${esc(x.kort || x.wat)}</button>`).join('');
-    f.querySelector('#n-taken').innerHTML = nu.map(t => taakRij({ ...t, notitie: '' })).join('');
-    f.querySelector('#n-vast').innerHTML = knoppen([{ wat: 'Oppas regelen', soort: 'oppas' }, { wat: 'Vrij nemen van werk', kort: 'Vrij nemen', soort: 'vrij' }]);
-    f.querySelector('#n-veel').innerHTML = knoppen((D.veel || []).map(wat => ({ wat })));
+  const stap = f.querySelector('#a-stap'), ref_ = refLijst(a), nu = () => takenBij(a).filter(t => t.status !== 'nee');
+  const VAST = [...(a.soort === 'toets' ? ['oefenen', 'brengen', 'halen', 'doen'] : ['brengen', 'halen', 'erbij', 'doen']).map(soort => ({ soort, tekst: WAT[soort], rit: true })),
+    { soort: 'oppas', tekst: 'Oppas', wat: 'Oppas regelen' }, { soort: 'vrij', tekst: 'Vrij nemen', wat: 'Vrij nemen van werk' }];
+  let gekozen = null; // { soort, tekst, wat, rit }: rit gaat over de afspraak zelf, de rest wordt een losse taak
+  const kies = () => {
+    const ts = nu();
+    f.querySelector('h1').textContent = (afspraak(r) || a).titel; // wie brengt of haalt komt in de titel
+    stap.innerHTML = `${ts.length ? `<div class="kaart" id="n-taken">${ts.map(t => taakRij({ ...t, wat: VRIJ.includes(t.soort) ? WAT[t.soort] : t.wat, notitie: t.wie === D.wie && t.status === 'open' ? 'Jij' : '' })).join('')}</div>` : ''}
+      <div class="dagk"><b>${ts.length ? 'Nog iets nodig?' : 'Is er iets nodig?'}</b></div>
+      <div class="chs vast">${VAST.map((x, i) => `<button type="button" class="ch" data-k="${i}" aria-pressed="${gekozen === x}">${x.tekst}</button>`).join('')}</div>
+      ${gekozen ? `<div class="wie"><b>${esc(gekozen.tekst)}: wie doet het?</b><div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}</div></div>` : ''}${FOUT}
+      <div class="kaart"><button type="button" class="rij" id="n-anders"><span class="n">Iets anders</span><span class="pijl">›</span></button></div>
+      ${nieuw ? `<button type="button" class="knop ${ts.length ? '' : 'stil'}" data-a="sluit">${ts.length ? 'Klaar' : 'Overslaan'}</button>` : `<button type="button" class="knopt" id="a-gewoon">${a.anders ? 'Niet op het overzicht tonen' : 'Op het overzicht tonen'}</button>`}`;
+    stap.querySelector('#n-anders').onclick = ietsAnders;
+    if (!nieuw) stap.querySelector('#a-gewoon').onclick = () => zet(async () => { await stuur('gewoon', { afspraak: ref_, gewoon: a.anders }); a.anders = !a.anders; });
   };
-  const zetErbij = async (wat, soort) => {
-    if (bezig || !wat) return;
-    bezig = true;
-    nodigFout.textContent = '';
-    try {
-      await stuur('taak', { soort: soort || soortVan(wat), wat, wie: D.wie, afspraak: refLijst(a), notitie: kopVan(a.titel) });
-      if (!soort && veld.value.trim() === wat) veld.value = '';
-      vulNodig();
-      teken();
-    } catch (e) { nodigFout.textContent = e.message; } finally { bezig = false; }
+  const ietsAnders = () => {
+    gekozen = null;
+    const weg = new Set([...VAST.map(x => (x.wat || x.tekst).toLowerCase()), ...nu().map(t => t.wat.toLowerCase())]), veel = (D.veel || []).filter(w => !weg.has(w.toLowerCase()));
+    stap.innerHTML = `<button type="button" class="knopt" id="n-terug">‹ Terug</button><div class="erbij"><tekst-vak class="in" id="f-nodig" maxlength="120" enterkeyhint="done" aria-label="Wat is er nodig?" placeholder="Wat is er nodig?"></tekst-vak><button type="button" class="knop" id="n-zet">Verder</button></div>${FOUT}
+      ${veel.length ? `<div class="dagk"><b>Vaak gebruikt</b></div><div class="kaart">${veel.map(w => `<button type="button" class="rij" data-n="${esc(w)}"><span class="n">${esc(w)}</span><span class="pijl">›</span></button>`).join('')}</div>` : ''}`;
+    const veld = stap.querySelector('#f-nodig'), verder = () => { if (veld.value.trim()) neem(veld.value.trim()); else veld.focus(); };
+    stap.querySelector('#n-terug').onclick = kies;
+    stap.querySelector('#n-zet').onclick = verder;
+    veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); verder(); } };
   };
-  f.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) zetErbij(b.dataset.n, b.dataset.s); });
-  f.querySelector('#n-zet').onclick = () => { if (veld.value.trim()) zetErbij(veld.value.trim()); else veld.focus(); };
-  veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); zetErbij(veld.value.trim()); } };
-  vulNodig();
-  const fout = e => { f.querySelector('.fout').textContent = e.message; };
-  const vraag = async (pad, extra, tekst) => {
+  const neem = wat => { gekozen = { soort: soortVan(wat), tekst: wat, wat }; kies(); };
+  const zet = async werk => {
     if (bezig) return;
     bezig = true;
-    try {
-      const uit = await stuur(pad, { afspraak: refLijst(a), wat: f.wat.value, ...extra });
-      blad.close(); teken();
-      toast(tekst, 'Terugzetten', () => doe(() => stuur(`taak/${uit.id}/weg`)));
-    } catch (e) { fout(e); } finally { bezig = false; }
+    try { await werk(); gekozen = null; kies(); teken(); }
+    catch (e) { const x = stap.querySelector('.fout'); if (x) x.textContent = e.message; } finally { bezig = false; }
   };
-  for (const b of f.querySelectorAll('[data-w]')) b.onclick = () => vraag('kanjij', { wie: b.dataset.w }, `${naamVan(b.dataset.w)} krijgt de vraag.`);
-  f.querySelector('#a-zelf').onclick = () => f.wat.value === 'oefenen' ? ACTIE.oefen(r) : vraag('ikdoedit', {}, 'Staat bij jouw taken en in de agenda.'); // oefenen kies je per moment
-  f.querySelector('#a-anders').onchange = e => stuur('gewoon', { afspraak: refLijst(a), gewoon: !e.target.checked }).then(teken).catch(fout);
-};
+  stap.addEventListener('click', e => {
+    const b = e.target.closest('[data-k],[data-n],[data-w]');
+    if (!b) return;
+    if (b.dataset.n) { neem(b.dataset.n); return; }
+    if (b.dataset.k) { const x = VAST[b.dataset.k]; gekozen = gekozen === x ? null : x; kies(); return; }
+    const x = gekozen, wie = b.dataset.w, zelf = wie === D.wie;
+    if (x.soort === 'oefenen' && zelf) { ACTIE.oefen(r); return; } // oefenen kies je per moment
+    zet(() => !x.rit ? stuur('taak', { soort: x.soort, wat: x.wat, wie, afspraak: ref_, notitie: kopVan(a.titel) })
+      : zelf ? stuur('ikdoedit', { afspraak: ref_, wat: x.soort }) : stuur('kanjij', { afspraak: ref_, wat: x.soort, wie }));
+  });
+  kies();
+}
+ACTIE.afspraak = r => afspraakStap(r);
 const HERHAAL = [['', 'Eén keer'], ['dag', 'Elke dag'], ['week', 'Elke week'], ['2weken', 'Om de week'], ['maand', 'Elke maand'], ['jaar', 'Elk jaar']];
 function afspraakBlad(a, dag, reeks) { // reeks: hoe de afspraak zich nu herhaalt, anders leeg
   const keuzes = reeks ? [...HERHAAL.slice(1), ...(reeks.herhaal === 'anders' ? [['anders', 'Zoals in Google']] : [])] : HERHAAL;
@@ -194,6 +196,7 @@ function afspraakBlad(a, dag, reeks) { // reeks: hoe de afspraak zich nu herhaal
     const alle = !!reeks && f.alle.value === 'ja', herhaal = !reeks || alle ? f.herhaal.value : '';
     const uit = await stuur('afspraak', { afspraak: a ? refLijst(a) : null, titel: f.titel.value, op: f.op.value, tijd: f.tijd.value, eind: f.tijd.value ? f.eind.value : '', alle, herhaal, tot: herhaal ? f.tot.value : '' });
     const nieuw = D.afspraken.find(x => x.agenda === uit.afspraak[0] && [x.id, x.reeks].includes(uit.afspraak[1]) && x.op >= f.op.value);
+    if (!a && nieuw && nieuw.op >= D.vandaag) { afspraakStap(ref(nieuw), true); return 'open'; }
     toast('Staat ook in Google Agenda.', ...(nieuw ? ['Wijzig', () => ACTIE.wijzigafspraak(ref(nieuw))] : []));
   });
   const toonHerhaal = () => {

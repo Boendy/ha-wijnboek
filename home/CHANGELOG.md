@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.2.8
+
+- Het blad van een afspraak is rustiger: niets staat vooraf aan. Je kiest eerst wat er nodig is en daarna wie het doet, zelf of met "kan jij?".
+- "Iets anders" staat onderaan en opent een invulveld met een lijstje van wat jullie het vaakst gebruiken.
+- Na het maken van een nieuwe afspraak kun je meteen zeggen wat er nodig is, of dat overslaan.
+
 ## 0.2.7
 
 - Ieder kiest zelf met welk scherm home opent: het overzicht of de weekagenda (bij Meer, "Begint met"). Was home een half uur niet in beeld, dan begint hij daar weer.
