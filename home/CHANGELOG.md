@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 0.2.10
+
+- Brengen en halen regel je nu los van elkaar: jij, de ander of "Iemand anders". De namen onder "Iemand anders" beheer je bij Meer.
+- Bij een afspraak die zich herhaalt kies je of iets voor alle keren geldt of alleen voor deze keer. Dat geldt ook voor de oppas.
+- Moet er iets geregeld worden, dan staat in de weekagenda "nog regelen" achter de afspraak, en "geregeld" zodra alles is afgevinkt.
+
 ## 0.2.9
 
 - Bij een afspraak heet de knop "Dit doen" nu "Wie".

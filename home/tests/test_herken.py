@@ -43,8 +43,18 @@ class Test(unittest.TestCase):
         self.assertEqual(H.erbij(t, "tom brengt"), t)
         t2 = H.erbij(t, "oma haalt")
         self.assertEqual(t2, "Fien hockey | Tom brengt, oma haalt")
-        self.assertEqual(H.eraf(t2, "Tom brengt"), "Fien hockey | oma haalt")
-        self.assertEqual(H.eraf(t, "Tom brengt"), "Fien hockey")
+        self.assertEqual(H.zonder_rit(t2, "brengen", "Tom"), "Fien hockey | oma haalt")
+        self.assertEqual(H.zonder_rit(t, "brengen", "Tom"), "Fien hockey")
+
+    def test_wie_brengt_en_haalt(self):
+        t = H.met_rit("Fien hockey | veld 2", "brengen", "Tom")
+        t = H.met_rit(t, "halen", "oma Riet")
+        self.assertEqual(t, "Fien hockey | veld 2, Tom brengt, oma Riet haalt")
+        self.assertEqual((H.rit(t, "brengen"), H.rit(t, "halen"), H.rit("Fien hockey | veld 2", "halen")), ("Tom", "oma Riet", None))
+        self.assertEqual(H.met_rit(t, "halen", "Anna"), "Fien hockey | veld 2, Tom brengt, Anna haalt")  # in de plaats van
+        self.assertEqual(H.met_rit("Bo judo | Tom brengt en haalt", "halen", "opa"), "Bo judo | Tom brengt, opa haalt")
+        self.assertEqual(H.met_rit("Bo judo | Tom gaat mee", "erbij", "Anna"), "Bo judo | Tom gaat mee, Anna gaat mee")
+        self.assertEqual(H.zonder_rit("Bo judo | Tom brengt en haalt", "brengen"), "Bo judo | Tom haalt")
 
     def test_anders_dan_normaal(self):
         los = [a("Bo hockey", d, "16:20") for d in ("2027-01-06", "2027-01-13", "2027-01-20")]

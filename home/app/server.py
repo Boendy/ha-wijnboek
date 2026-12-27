@@ -543,6 +543,22 @@ def wijzig_titel(ref, hoe):
         bewaar_afspraak(ref[0], e)
 
 
+def wijzig_titels(ref, wie, hoe, alle, wat):
+    """Past de titel van een afspraak aan, bij een reeks met 'alle' van elke keer. wat(titel) zegt wat er nu staat: een keer waar
+    jullie bewust iets anders hebben gezet, blijft zo."""
+    a = lees_afspraak(ref, wie)
+    if not (a["reeks"] and alle):
+        return wijzig_titel(ref, hoe)
+    e, _ = reeks_van(ref)
+    oud = e.get("summary") or ""
+    if hoe(oud) != oud:
+        wijzig_reeks(ref[0], e["id"], {"summary": hoe(oud)})
+    for x in lees_afspraken(wie):  # een keer die zelf al gewijzigd was, houdt bij Google een eigen titel
+        if x["agenda"] == ref[0] and x["reeks"] == e["id"] and not x["vervallen"] and x["op"] >= vandaag() and hoe(x["titel"]) != x["titel"]:
+            if x["id"] == a["id"] or wat(x["titel"]) in (None, wat(oud)):
+                wijzig_titel([x["agenda"], x["id"]], hoe)
+
+
 def _tekst(v, lengte, verplicht=None):
     t = re.sub(r"\s+", " ", str(v or "")).strip()[:lengte]
     if verplicht and not t:
@@ -638,6 +654,7 @@ def taak_maken(b, wie):
 def kan_jij(b, wie):
     """'Kan jij?' bij een afspraak. De ander zegt ja of nee; pas bij ja verandert de afspraak."""
     ander, wat = _persoon(b.get("wie")), b.get("wat") or "doen"
+    alle = bool(b.get("alle")) and wat in RIJ
     if not ander or ander == wie:
         raise ValueError("Kies aan wie je het vraagt.")
     if wat not in (*RIJ, "oefenen", "kopen"):
@@ -647,33 +664,88 @@ def kan_jij(b, wie):
         raise ValueError("Dit kan alleen bij een afspraak in de gezinsagenda.")
     if a["op"] < vandaag():
         raise ValueError("Deze afspraak is al geweest.")
-    ref = [a["agenda"], a["id"]]
+    ref, alle = [a["agenda"], a["id"]], alle and bool(a["reeks"])
     with _lock:
         for t in lees_taken():
-            if t["afspraak"] == ref and t["soort"] == wat and t["wie"] == ander and t["status"] in ("gevraagd", "open"):
+            if t["afspraak"] == ref and t["soort"] == wat and t["wie"] == ander and (t["status"] == "gevraagd" or t["status"] == "open" and not alle):
                 raise ValueError(f"{PERSONEN[ander]['naam']} {'heeft deze vraag al' if t['status'] == 'gevraagd' else 'doet dit al'}.")
         kop = herken.splits(a["titel"])[0]
         los = {"oefenen": f"Oefenen: {kop}", "kopen": f"Iets kopen voor {kop}"}
         eerder = max(vandaag(), (date.fromisoformat(a["op"]) - timedelta(days=1)).isoformat())
         t = nieuwe_taak(wat=los.get(wat) or rij_wat(a, wat), wie=ander, door=wie, soort=wat, status="gevraagd", afspraak=ref,
-                        op=eerder if wat in los else a["op"], tijd=None if wat in los else rij_tijd(wat, a), notitie=_tekst(b.get("notitie"), 120))
+                        op=eerder if wat in los else a["op"], tijd=None if wat in los else rij_tijd(wat, a), notitie="Voor alle keren" if alle else _tekst(b.get("notitie"), 120), alle=alle)
     _wek.set()
     return t["id"]
 
 
+def rit_zetten(ref, wat, naam, wie, alle):
+    """Zet in de agenda wie iets doet (naam leeg: niemand), en laat de taken volgen."""
+    hoe = (lambda s: herken.met_rit(s, wat, naam)) if naam else (lambda s: herken.zonder_rit(s, wat))
+    wijzig_titels(ref, wie, hoe, alle, lambda s: herken.rit(s, wat))
+
+
+def taken_volgen(ref):
+    with _lock:
+        taken_bijwerken({ref[0]})
+
+
 def zelf_doen(b, wie):
     """'Ik doe dit' bij een afspraak: meteen in de titel."""
-    wat = b.get("wat") or "doen"
+    wat, alle = b.get("wat") or "doen", bool(b.get("alle"))
     if wat not in RIJ:
         raise ValueError("Kies wat je doet.")
     ref = _ref(b.get("afspraak"), wie)
     a = lees_afspraak(ref, wie)
     if a["van"]:
         raise ValueError("Dit kan alleen bij een afspraak in de gezinsagenda.")
-    if any(t["afspraak"] == ref and t["soort"] == wat and t["wie"] == wie and t["status"] == "open" for t in lees_taken()):
+    def mijn():
+        return next((t["id"] for t in lees_taken() if t["afspraak"] == ref and t["soort"] == wat and t["wie"] == wie and t["status"] == "open"), None)
+    if mijn() and not alle:
         raise ValueError("Dit staat al bij jouw taken.")
-    wijzig_titel(ref, lambda s: herken.erbij(s, f"{PERSONEN[wie]['naam']} {herken.DOET[wat]}"))
-    return nieuwe_taak(wat=rij_wat(a, wat), wie=wie, door=wie, soort=wat, afspraak=ref, op=a["op"], tijd=rij_tijd(wat, a))["id"]
+    rit_zetten(ref, wat, PERSONEN[wie]["naam"], wie, alle)
+    vraag_weg(ref, wat)
+    tid = mijn() or nieuwe_taak(wat=rij_wat(a, wat), wie=wie, door=wie, soort=wat, afspraak=ref, op=a["op"], tijd=rij_tijd(wat, a))["id"]
+    taken_volgen(ref)
+    return tid
+
+
+def vraag_weg(ref, wat):
+    """Een open vraag over brengen of halen vervalt als het al anders geregeld is."""
+    for t in lees_taken():
+        if wat in ("brengen", "halen") and t["afspraak"] == ref and t["soort"] == wat and t["status"] == "gevraagd":
+            wis_taak(t["id"])
+
+
+def ander_doet(b, wie):
+    """Iemand buiten home brengt of haalt, of toch niemand. Er komt geen taak van, het staat alleen in de agenda."""
+    wat, naam = b.get("wat"), _tekst(b.get("naam"), 30)
+    if wat not in ("brengen", "halen"):
+        raise ValueError("Kies brengen of halen.")
+    if naam:
+        naam = _helper(naam)
+    ref = _ref(b.get("afspraak"), wie)
+    if lees_afspraak(ref, wie)["van"]:
+        raise ValueError("Dit kan alleen bij een afspraak in de gezinsagenda.")
+    rit_zetten(ref, wat, naam, wie, bool(b.get("alle")))
+    vraag_weg(ref, wat)
+    taken_volgen(ref)
+
+
+def _helper(naam):
+    naam = _tekst(re.sub(r"[|,]", " ", str(naam or "")), 30, "Vul een naam in.")
+    if naam.lower() in PERSONEN:
+        raise ValueError(f"{naam} staat er al bij.")
+    return naam
+
+
+def zet_helper(b, weg=False):
+    """De namen onder 'Iemand anders'."""
+    with _lock:
+        namen, naam = instel("helpers") or [], _helper(b.get("naam"))
+        over = [n for n in namen if n.lower() != naam.lower()]
+        if not weg and len(over) >= 20:
+            raise ValueError("Er staan al 20 namen. Haal er eerst een weg bij Meer.")
+        zet_instel("helpers", over if weg else sorted([*over, naam], key=str.lower))
 
 
 def antwoord(tid, keuze, wie):
@@ -687,7 +759,11 @@ def antwoord(tid, keuze, wie):
     if keuze not in ("ja", "nee"):
         raise ValueError("Kies ja of nee.")
     if keuze == "ja" and t["soort"] in RIJ and t["afspraak"]:
-        wijzig_titel(t["afspraak"], lambda s: herken.erbij(s, f"{PERSONEN[wie]['naam']} {herken.DOET[t['soort']]}"))
+        rit_zetten(t["afspraak"], t["soort"], PERSONEN[wie]["naam"], wie, t.get("alle"))
+        t = lees_taak(tid)
+        for dubbel in lees_taken():  # bij 'alle keren' kan deze keer al van diegene zijn
+            if dubbel["id"] != tid and dubbel["status"] == "open" and (dubbel["afspraak"], dubbel["soort"], dubbel["wie"]) == (t["afspraak"], t["soort"], wie):
+                wis_taak(dubbel["id"])
     t["status"] = "open" if keuze == "ja" else "nee"
     if keuze == "nee":
         t["neeOp"] = vandaag()
@@ -695,17 +771,21 @@ def antwoord(tid, keuze, wie):
             taak_naar_google({**t, "wie": None})
     t["volgende"] = eerste(t)
     schrijf_taak(t)
+    if keuze == "ja" and t["soort"] in RIJ and t["afspraak"]:
+        taken_volgen(t["afspraak"])  # wie het eerst zou doen, is er nu vanaf
     if t["door"] in PERSONEN and t["door"] != wie:
         naam = PERSONEN[wie]["naam"]
         meld(t["door"], f"{naam} {'doet het' if keuze == 'ja' else 'kan niet'}", f"{t['wat']}, {wanneer(t)}.", f"antwoord-{tid}")
 
 
-def taak_klaar(tid, wie, klaar=True, oppas=""):
+def taak_klaar(tid, wie, klaar=True, oppas="", alle=False):
     t = lees_taak(tid)
     if t["wie"] and t["wie"] != wie and t["status"] == "gevraagd":
         raise ValueError("Deze taak wacht nog op een antwoord.")
     if klaar and t["soort"] == "oppas" and oppas and t["afspraak"]:
-        wijzig_titel(t["afspraak"], lambda s: herken.erbij(s, f"oppas {_tekst(oppas, 60).replace(',', ' en')}"))
+        naam = _tekst(oppas, 60).replace(",", " en")
+        wijzig_titels(t["afspraak"], wie, lambda s: herken.erbij(s, f"oppas {naam}"), alle, herken.oppas)
+        t = lees_taak(tid)
     t["status"], t["klaarOp"] = ("klaar", vandaag()) if klaar else ("open", None)
     t["wie"] = t["wie"] or wie
     if t["google"]:
@@ -722,7 +802,7 @@ def taak_weg(tid, wie):
     if t["google"]:
         uit_google_weg(t["google"])
     if t["afspraak"] and t["soort"] in RIJ and t["status"] == "open":
-        wijzig_titel(t["afspraak"], lambda s: herken.eraf(s, f"{PERSONEN[t['wie']]['naam']} {herken.DOET[t['soort']]}"))
+        wijzig_titel(t["afspraak"], lambda s: herken.zonder_rit(s, t["soort"], PERSONEN[t["wie"]]["naam"]))
     wis_taak(tid)
     if t["status"] != "klaar":  # toch niet nodig, of een tikfout
         tel(t, -1)
@@ -1091,8 +1171,9 @@ def onderhoud():
     maak_backup(doel, con)
     ruim_op("dag-", BEWAAR_DAGEN)
     grens = (nu().date() - timedelta(days=BEWAAR_KLAAR)).isoformat()
+    komt = {(a["agenda"], a["id"]) for a in lees_afspraken() if a["eindOp"] >= vandaag()}  # daar moet 'geregeld' bij blijven staan
     for t in lees_taken():
-        if t["status"] in ("klaar", "nee") and (t.get("klaarOp") or t.get("neeOp") or vandaag()) < grens:
+        if t["status"] in ("klaar", "nee") and tuple(t["afspraak"] or ()) not in komt and (t.get("klaarOp") or t.get("neeOp") or vandaag()) < grens:
             wis_taak(t["id"])
     with _lock, con:
         con.execute("DELETE FROM knoppen WHERE t<?", (int(time.time()) - 30 * 86400,))
@@ -1125,6 +1206,7 @@ def alles(wie):
     open_toets = {(a["agenda"], a["id"]) for a in toetsen(wie)}
     for a in afspraken:
         a["voorstel"] = []
+        a["rit"] = {} if a["van"] else {w: n for w in ("brengen", "halen") if (n := herken.rit(a["titel"], w))}
         ref = (a["agenda"], a["id"])
         if a["op"] < vandaag() or a["vervallen"]:
             continue
@@ -1134,7 +1216,7 @@ def alles(wie):
             a["voorstel"].append("kopen")
     g = instel("google")
     return {"wie": wie, "vandaag": vandaag(), "app": APP_VERSIE, "bereik": bereik(), "personen": [{"id": i, "naam": p["naam"], "kleur": p["kleur"], "melding": bool(p["melding"])} for i, p in PERSONEN.items()],
-            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "start": instel(f"start:{wie}") or PERSONEN[wie]["start"], "veel": veel_gebruikt(),
+            "kinderen": KINDEREN, "afspraken": afspraken, "taken": taken, "voorkeur": voorkeur(wie), "start": instel(f"start:{wie}") or PERSONEN[wie]["start"], "veel": veel_gebruikt(), "helpers": instel("helpers") or [],
             "bezet": {t["id"]: bezet_rond(t, wie) for t in taken if t["wie"] == wie and t["status"] == "gevraagd" and t["op"]},
             "koppeling": {"email": g and g["client_email"], "agendas": agendas(), "sync": instel("sync")}}
 
@@ -1329,13 +1411,17 @@ class Handler(BaseHTTPRequestHandler):
             return {"id": kan_jij(b, wie)}
         if p == "ikdoedit":
             return {"id": zelf_doen(b, wie)}
+        if p == "anderdoet":
+            return ander_doet(b, wie)
+        if p in ("helper", "helper/weg"):
+            return zet_helper(b, p == "helper/weg")
         m = re.fullmatch(r"taak/([at][0-9a-f]{18,20})/(antwoord|klaar|open|weg)", p)
         if m:
             if m[2] == "antwoord":
                 return antwoord(m[1], b.get("keuze"), wie)
             if m[2] == "weg":
                 return taak_weg(m[1], wie)
-            return taak_klaar(m[1], wie, m[2] == "klaar", b.get("oppas") or "")
+            return taak_klaar(m[1], wie, m[2] == "klaar", b.get("oppas") or "", bool(b.get("alle")))
         if p == "oefenen":
             return oefenen_plannen(b, wie)
         if p == "afspraak":
