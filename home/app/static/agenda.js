@@ -4,7 +4,6 @@ function weeknummer(ma) {
   const don = erbij(ma, 3), jan4 = maandagVan(don.slice(0, 4) + '-01-04');
   return Math.round((utc(ma) - utc(jan4)) / 6048e5) + 1;
 }
-const EEN = ['brengen', 'halen']; // doet er één, ook als dat iemand anders is
 function standVan(a) { // staat er nog iets open bij deze afspraak?
   const ts = takenBij(a).filter(t => !VRIJ.includes(t.soort) && t.soort !== 'oefenen');
   return !ts.length ? '' : ts.every(t => t.status === 'klaar') ? ' <em class="klaar">✓ geregeld</em>' : ' <em>nog regelen</em>';
@@ -28,12 +27,13 @@ async function haalWeken(ma) { // met twee weken eromheen, zodat verder vegen me
   for (const w of fout ? [ma] : weken) VER.set(w, { bij, lijst: fout ? (VER.get(w) || { lijst: [] }).lijst : lijst, fout });
   if (S.tab === 'agenda') { teken(); naarDoel(); }
 }
+function regel(a, d, erbij_ = '') { // zo staat een afspraak in de week en op het overzicht
+  const k = kleurVan(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
+  return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}"><i style="background:${esc(k)};color:${inkt(k)}">${label}</i> ${esc(a.titel)}${standVan(a)}${erbij_}</button>`;
+}
 function dagVak(lijst, d, half) {
   const as = lijst.filter(a => a.op <= d && a.eindOp >= d);
-  return `<div class="dg ${half ? 'half' : ''} ${d === D.vandaag ? 'nu' : ''} ${S.doel && S.doel.dag === d ? 'doel' : ''}"><button class="dk" data-a="nieuweafspraak" data-v="${d}" aria-label="Afspraak toevoegen op ${metDag(d)}">${kort(d)}</button>${as.map(a => {
-    const k = kleurVan(a), label = a.op < d ? '…' : a.home && !a.tijd ? 'taak' : a.tijd || 'dag';
-    return `<button class="af_ ${isVanMij(a) ? 'mij' : ''} ${a.vervallen ? 'weg_' : ''} ${S.doel && S.doel.ref === ref(a) ? 'doel' : ''}" data-a="afspraak" data-v="${esc(ref(a))}"><i style="background:${esc(k)};color:${inkt(k)}">${label}</i> ${esc(a.titel)}${standVan(a)}</button>`;
-  }).join('')}</div>`;
+  return `<div class="dg ${half ? 'half' : ''} ${d === D.vandaag ? 'nu' : ''} ${S.doel && S.doel.dag === d ? 'doel' : ''}"><button class="dk" data-a="nieuweafspraak" data-v="${d}" aria-label="Afspraak toevoegen op ${metDag(d)}">${kort(d)}</button>${as.map(a => regel(a, d)).join('')}</div>`;
 }
 SCHERM.agenda = () => {
   const ma = erbij(maandagVan(D.vandaag), S.week * 7), d = n => erbij(ma, n), { lijst, laadt, fout } = weekVan(ma), vak = (n, half) => dagVak(lijst, d(n), half);
@@ -145,31 +145,30 @@ function afspraakStap(r, nieuw = false) { // nieuw: meteen na het maken, dan met
   const f = toon(`${begin}<div id="a-stap"></div>`);
   f.classList.add('krap'); // zo past het op een telefoon zonder schuiven
   const stap = f.querySelector('#a-stap'), ref_ = refLijst(a), nu = () => takenBij(a).filter(t => t.status !== 'nee');
-  const RIT = (a.soort === 'toets' ? ['oefenen', 'brengen', 'halen', 'doen'] : ['brengen', 'halen', 'erbij', 'doen']).map(soort => ({ soort, tekst: WAT[soort], rit: true, een: EEN.includes(soort) }));
+  const RIT = (a.soort === 'toets' ? ['oefenen', 'brengen', 'halen', 'doen'] : ['brengen', 'halen', 'erbij', 'doen']).map(soort => ({ soort, tekst: WAT[soort], rit: true, door: soort !== 'oefenen' }));
   const REGEL = [{ soort: 'oppas', tekst: 'Oppas', wat: 'Oppas regelen' }, { soort: 'vrij', tekst: 'Vrij nemen', wat: 'Vrij nemen van werk' }], VAST = [...RIT, ...REGEL];
   let gekozen = null, ander = false, alle = false; // gekozen: { soort, tekst, wat, rit }: rit gaat over de afspraak zelf, de rest wordt een losse taak
   const nog = soort => { const t = nu().find(x => x.soort === soort && x.status === 'gevraagd'); return t ? `${naamVan(t.wie)}?` : ''; };
   const wieDoet = soort => nog(soort) || ((afspraak(r) || a).rit || {})[soort] || '';
-  const chip = (x, i) => { const w = x.een ? wieDoet(x.soort) : ''; return `<button type="button" class="ch ${w ? 'heeft' : ''}" data-k="${i}" aria-pressed="${gekozen === x}">${x.tekst}${w ? `<small>${esc(w)}</small>` : ''}</button>`; };
+  const chip = (x, i) => { const w = x.door ? wieDoet(x.soort) : ''; return `<button type="button" class="ch ${w ? 'heeft' : ''}" data-k="${i}" aria-pressed="${gekozen === x}">${x.tekst}${w ? `<small>${esc(w)}</small>` : ''}</button>`; };
   const wieBlok = () => {
-    const x = gekozen, vraag = x.een && ander ? `${x.tekst}: wie dan?` : x.soort === 'doen' ? 'Wie doet het?' : `${esc(x.tekst)}: wie doet het?`;
-    const keer = a.reeks && x.rit && x.soort !== 'oefenen' ? `<div class="seg keer">${[[false, 'Alleen deze keer'], [true, 'Alle keren']].map(([v, n]) => `<button type="button" data-keer="${v ? 1 : ''}" aria-pressed="${alle === v}">${n}</button>`).join('')}</div>` : '';
-    const knoppen = `<div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}${x.een ? '<button type="button" class="knop stil" id="n-ander">Iemand anders</button>' : ''}</div>`;
+    const x = gekozen, vraag = x.door && ander ? `${x.soort === 'doen' ? 'Iemand anders' : x.tekst}: wie dan?` : x.soort === 'doen' ? 'Wie doet het?' : `${esc(x.tekst)}: wie doet het?`;
+    const keer = a.reeks && x.door ? `<div class="seg keer">${[[false, 'Alleen deze keer'], [true, 'Alle keren']].map(([v, n]) => `<button type="button" data-keer="${v ? 1 : ''}" aria-pressed="${alle === v}">${n}</button>`).join('')}</div>` : '';
+    const knoppen = `<div><button type="button" class="knop stil" data-w="${esc(D.wie)}">Ik doe het</button>${anderen().map(p => `<button type="button" class="knop stil" data-w="${esc(p.id)}">${esc(p.naam)}, kan jij?</button>`).join('')}${x.door ? '<button type="button" class="knop stil" id="n-ander">Iemand anders</button>' : x.rit ? '' : '<button type="button" class="knop stil" data-w="">Kiezen we later</button>'}</div>`;
     const namen = `<div class="namen">${(D.helpers || []).map(n => `<button type="button" class="knop stil" data-h="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="erbij"><tekst-vak class="in" id="f-ander" maxlength="30" enterkeyhint="done" aria-label="Andere naam" placeholder="Andere naam"></tekst-vak><button type="button" class="knop" id="n-ander-zet">Kies</button></div>`;
-    return `<div class="wie"><b>${vraag}</b>${keer}${x.een && ander ? namen : knoppen}${x.een && wieDoet(x.soort) ? '<button type="button" class="knopt" id="n-niemand">Toch niemand</button>' : ''}</div>`;
+    return `<div class="wie"><b>${vraag}</b>${keer}${x.door && ander ? namen : knoppen}${x.door && wieDoet(x.soort) ? '<button type="button" class="knopt" id="n-niemand">Toch niemand</button>' : ''}</div>`;
   };
   const kies = () => {
-    const ts = nu().filter(t => !EEN.includes(t.soort)), blok = gekozen ? wieBlok() : '';
+    const ts = nu().filter(t => !VRIJ.includes(t.soort)), blok = gekozen ? wieBlok() : '';
     f.querySelector('h1').textContent = (afspraak(r) || a).titel; // wie brengt of haalt komt in de titel
-    const geregeld = nu().length > 0 || EEN.some(wieDoet);
+    const geregeld = nu().length > 0 || VRIJ.some(wieDoet);
     stap.innerHTML = `<div class="dagk"><b>Wie doet het?</b></div><div class="chs vast vier">${RIT.map(chip).join('')}</div>${gekozen && gekozen.rit ? blok : ''}
       <div class="dagk"><b>Moet er iets geregeld worden?</b></div>
-      ${ts.length ? `<div class="kaart" id="n-taken">${ts.map(t => taakRij({ ...t, wat: VRIJ.includes(t.soort) ? WAT[t.soort] : t.wat, notitie: t.wie === D.wie && t.status === 'open' ? 'Jij' : '' })).join('')}</div>` : ''}
+      ${ts.length ? `<div class="kaart" id="n-taken">${ts.map(t => taakRij({ ...t, notitie: t.wie === D.wie && t.status === 'open' ? 'Jij' : t.wie ? '' : 'Nog niemand' })).join('')}</div>` : ''}
       <div class="chs vast">${REGEL.map((x, i) => chip(x, RIT.length + i)).join('')}<button type="button" class="ch" id="n-anders">Iets anders</button></div>${gekozen && !gekozen.rit ? blok : ''}${FOUT}
-      ${nieuw ? `<button type="button" class="knop ${geregeld ? '' : 'stil'}" data-a="sluit">${geregeld ? 'Klaar' : 'Overslaan'}</button>` : `<button type="button" class="knopt" id="a-gewoon">${a.anders ? 'Niet op het overzicht tonen' : 'Op het overzicht tonen'}</button>`}`;
+      ${nieuw ? `<button type="button" class="knop ${geregeld ? '' : 'stil'}" data-a="sluit">${geregeld ? 'Klaar' : 'Overslaan'}</button>` : ''}`;
     const bij = (id, doet) => { const x = stap.querySelector(id); if (x) x.onclick = doet; };
     bij('#n-anders', ietsAnders);
-    bij('#a-gewoon', () => zet(async () => { await stuur('gewoon', { afspraak: ref_, gewoon: a.anders }); a.anders = !a.anders; }));
     bij('#n-ander', () => { ander = true; kies(); });
     bij('#n-niemand', () => doetAnder(''));
     const veld = stap.querySelector('#f-ander'), klaar = () => { const n = veld.value.trim(); if (n) doetAnder(n, !(D.helpers || []).some(h => h.toLowerCase() === n.toLowerCase())); else veld.focus(); };

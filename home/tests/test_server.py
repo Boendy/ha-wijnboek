@@ -229,7 +229,7 @@ class Test(unittest.TestCase):
         call("anderdoet", {"afspraak": ref, "wat": "halen", "naam": "opa"})
         call("anderdoet", {"afspraak": ref, "wat": "brengen", "naam": ""})
         self.assertEqual((titel(), mijn()), ("Bo hockey | veld 2, opa haalt", []))
-        self.assertEqual([call("anderdoet", {"afspraak": ref, "wat": w, "naam": n})[0] for w, n in (("halen", "Anna"), ("doen", "opa"))], [400, 400])
+        self.assertEqual([call("anderdoet", {"afspraak": ref, "wat": w, "naam": n})[0] for w, n in (("halen", "Anna"), ("oefenen", "opa"))], [400, 400])
 
     def test_brengen_bij_een_reeks(self):
         rid = call("afspraak", {"titel": "Fien judo", "op": dag(3), "tijd": "16:00", "eind": "17:00", "herhaal": "week", "tot": dag(24)})[1]["afspraak"][1]

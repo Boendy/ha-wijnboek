@@ -46,6 +46,16 @@ class Test(unittest.TestCase):
         self.assertEqual(H.zonder_rit(t2, "brengen", "Tom"), "Fien hockey | oma haalt")
         self.assertEqual(H.zonder_rit(t, "brengen", "Tom"), "Fien hockey")
 
+    def test_wie(self):
+        t = H.met_rit("Oma tuin", "doen", "Tom")
+        self.assertEqual(t, "Oma tuin | wie: Tom")
+        self.assertEqual(H.met_rit(t, "doen", "Anna"), "Oma tuin | wie: Tom en Anna")
+        self.assertEqual(H.met_rit("Oma tuin | Tom doet", "doen", "Tom"), t)  # zo stond het eerst
+        self.assertEqual(H.wie_doet("Oma tuin | wie: Tom en opa", ["Tom", "Anna"]), [("Tom", "doen")])
+        self.assertEqual((H.rit("Oma tuin | Tom doet", "doen"), H.rit("Oma tuin | wie: Tom en Anna", "doen")), ("Tom", "Tom en Anna"))
+        self.assertEqual(H.zonder_rit("Oma tuin | wie: Tom en Anna, laarzen", "doen", "tom"), "Oma tuin | wie: Anna, laarzen")
+        self.assertEqual(H.zonder_rit("Oma tuin | wie: Tom en Anna", "doen"), "Oma tuin")
+
     def test_wie_brengt_en_haalt(self):
         t = H.met_rit("Fien hockey | veld 2", "brengen", "Tom")
         t = H.met_rit(t, "halen", "oma Riet")

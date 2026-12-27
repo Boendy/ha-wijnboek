@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Amsterdam")
 
 TOETS = r"toets(?:en|je)?|proefwerk|overhoring|examen|tentamen|spreekbeurt|boekbespreking|dictee"
-# wat iemand doet bij een afspraak -> hoe dat achter de streep staat
+# wat iemand doet bij een afspraak -> hoe dat achter de streep staat. Bij 'doen' schrijft home 'wie: Naam'; 'Naam doet' leest hij ook
 DOET = {"brengen": "brengt", "halen": "haalt", "erbij": "gaat mee", "doen": "doet"}
 VRIJE_TIJDEN = {False: ("18:45", "19:15", "17:00", "16:00"), True: ("10:30", "11:30", "14:00", "16:00", "09:30")}
 DUUR = 20
@@ -81,6 +81,8 @@ def wie_doet(titel, personen):
     for p in personen:
         for m in re.finditer(rf"(?<!\w){re.escape(p)}\s+((?:{'|'.join(DOET.values())})(?:\s+en\s+(?:{'|'.join(DOET.values())}))*)(?!\w)", titel, re.I):
             uit += [(p, wat) for wat, woord in DOET.items() if re.search(rf"\b{woord}\b", m[1], re.I) and (p, wat) not in uit]
+        if (p, "doen") not in uit and any("doen" in doet and p.lower() in (n.lower() for n in namen) for _, namen, doet in _delen(titel)):
+            uit.append((p, "doen"))
     return uit
 
 
@@ -94,16 +96,19 @@ _WERK = "|".join(DOET.values())
 
 
 def _delen(titel):
-    """De stukjes achter de streep als (stuk, naam, [wat]); naam is leeg als het niet over brengen, halen enzovoort gaat."""
+    """De stukjes achter de streep als (stuk, [naam], [wat]); zonder namen als het niet over brengen, halen enzovoort gaat."""
     for d in (d.strip() for d in splits(titel)[1].split(",")):
-        m = re.fullmatch(rf"(.+?)\s+((?:{_WERK})(?:\s+en\s+(?:{_WERK}))*)", d, re.I)
-        if d:
-            yield d, m and m[1], [w for w, woord in DOET.items() if m and re.search(rf"\b{woord}\b", m[2], re.I)]
+        if m := re.fullmatch(r"wie:\s*(.+)", d, re.I):
+            yield d, [n.strip() for n in re.split(r"\s+en\s+", m[1])], ["doen"]
+        elif m := re.fullmatch(rf"(.+?)\s+((?:{_WERK})(?:\s+en\s+(?:{_WERK}))*)", d, re.I):
+            yield d, [m[1]], [w for w, woord in DOET.items() if re.search(rf"\b{woord}\b", m[2], re.I)]
+        elif d:
+            yield d, [], []
 
 
 def rit(titel, wat):
     """Wie er brengt of haalt, ook als dat iemand buiten home is."""
-    return next((naam for _, naam, doet in _delen(titel) if wat in doet), None)
+    return " en ".join(n for _, namen, doet in _delen(titel) if wat in doet for n in namen) or None
 
 
 def oppas(titel):
@@ -113,10 +118,11 @@ def oppas(titel):
 def zonder_rit(titel, wat, naam=None):
     """Haalt 'Naam brengt' weg, van iedereen of alleen van naam. Van 'Naam brengt en haalt' blijft de rest staan."""
     uit = []
-    for d, wie, doet in _delen(titel):
-        if wat in doet and (naam is None or wie.lower() == naam.lower()):
+    for d, namen, doet in _delen(titel):
+        over = [n for n in namen if naam and n.lower() != naam.lower()]
+        if wat in doet and len(over) < len(namen):
             rest = [DOET[w] for w in doet if w != wat]
-            d = rest and f"{wie} {' en '.join(rest)}"
+            d = f"wie: {' en '.join(over)}" if over else rest and f"{namen[0]} {' en '.join(rest)}"
         if d:
             uit.append(d)
     kop = splits(titel)[0]
@@ -124,8 +130,14 @@ def zonder_rit(titel, wat, naam=None):
 
 
 def met_rit(titel, wat, naam):
-    """Zet 'Naam brengt' achter de afspraak. Brengen en halen doet er één, dus die komt in de plaats van een ander."""
-    if (rit(titel, wat) or "").lower() == naam.lower():
+    """Zet 'Naam brengt' of 'wie: Naam' achter de afspraak. Brengen en halen doet er één, dus die komt in de plaats van een ander."""
+    nu = rit(titel, wat)
+    if wat == "doen":
+        namen = nu.split(" en ") if nu else []
+        if naam.lower() not in (n.lower() for n in namen):
+            namen.append(naam)
+        return erbij(zonder_rit(titel, wat), f"wie: {' en '.join(namen)}")
+    if (nu or "").lower() == naam.lower():
         return titel
     return erbij(zonder_rit(titel, wat) if wat in ("brengen", "halen") else titel, f"{naam} {DOET[wat]}")
 

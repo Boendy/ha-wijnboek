@@ -700,34 +700,34 @@ def zelf_doen(b, wie):
         raise ValueError("Dit kan alleen bij een afspraak in de gezinsagenda.")
     def mijn():
         return next((t["id"] for t in lees_taken() if t["afspraak"] == ref and t["soort"] == wat and t["wie"] == wie and t["status"] == "open"), None)
-    if mijn() and not alle:
-        raise ValueError("Dit staat al bij jouw taken.")
     rit_zetten(ref, wat, PERSONEN[wie]["naam"], wie, alle)
-    vraag_weg(ref, wat)
+    if wat in ("brengen", "halen"):
+        vraag_weg(ref, wat)
     tid = mijn() or nieuwe_taak(wat=rij_wat(a, wat), wie=wie, door=wie, soort=wat, afspraak=ref, op=a["op"], tijd=rij_tijd(wat, a))["id"]
     taken_volgen(ref)
     return tid
 
 
 def vraag_weg(ref, wat):
-    """Een open vraag over brengen of halen vervalt als het al anders geregeld is."""
+    """Een open vraag vervalt als het al anders geregeld is."""
     for t in lees_taken():
-        if wat in ("brengen", "halen") and t["afspraak"] == ref and t["soort"] == wat and t["status"] == "gevraagd":
+        if t["afspraak"] == ref and t["soort"] == wat and t["status"] == "gevraagd":
             wis_taak(t["id"])
 
 
 def ander_doet(b, wie):
     """Iemand buiten home brengt of haalt, of toch niemand. Er komt geen taak van, het staat alleen in de agenda."""
     wat, naam = b.get("wat"), _tekst(b.get("naam"), 30)
-    if wat not in ("brengen", "halen"):
-        raise ValueError("Kies brengen of halen.")
+    if wat not in RIJ:
+        raise ValueError("Kies wat er moet gebeuren.")
     if naam:
         naam = _helper(naam)
     ref = _ref(b.get("afspraak"), wie)
     if lees_afspraak(ref, wie)["van"]:
         raise ValueError("Dit kan alleen bij een afspraak in de gezinsagenda.")
     rit_zetten(ref, wat, naam, wie, bool(b.get("alle")))
-    vraag_weg(ref, wat)
+    if not naam or wat in ("brengen", "halen"):  # meegaan kan met meer mensen tegelijk
+        vraag_weg(ref, wat)
     taken_volgen(ref)
 
 
@@ -1206,7 +1206,7 @@ def alles(wie):
     open_toets = {(a["agenda"], a["id"]) for a in toetsen(wie)}
     for a in afspraken:
         a["voorstel"] = []
-        a["rit"] = {} if a["van"] else {w: n for w in ("brengen", "halen") if (n := herken.rit(a["titel"], w))}
+        a["rit"] = {} if a["van"] else {w: n for w in RIJ if (n := herken.rit(a["titel"], w))}
         ref = (a["agenda"], a["id"])
         if a["op"] < vandaag() or a["vervallen"]:
             continue
