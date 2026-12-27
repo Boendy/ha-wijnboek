@@ -5,6 +5,7 @@ SCHERM.meer = () => {
   const k = D.koppeling, fouten = (k.sync || {}).fouten || {}, donker = Thema.nu() === 'dark';
   return `<h1 style="margin-bottom:12px">Meer</h1><div class="kaart">${ik().melding ? `<button class="rij" data-a="voorkeur"><span class="n">Herinneringen<small>'s Avonds om ${D.voorkeur.avond}, stil van ${D.voorkeur.stilVan} tot ${D.voorkeur.stilTot}</small></span><span class="pijl">›</span></button>
       <button class="rij" data-a="proef"><span class="n">Melding proberen<small>Komt binnen via de Home Assistant-app</small></span><span class="pijl">›</span></button>` : ''}
+      <button class="rij" data-a="start"><span class="n">Begint met ${D.start === 'agenda' ? 'de weekagenda' : 'het overzicht'}<small>Tik voor ${D.start === 'agenda' ? 'het overzicht' : 'de weekagenda'}</small></span><span class="pijl">›</span></button>
       <button class="rij" data-a="thema"><span class="n">${donker ? 'Licht' : 'Donker'} scherm</span><span class="pijl">›</span></button></div>
     <div class="dagk"><b>Kleuren</b></div><div class="kaart"><div class="legenda">${[...D.personen, ...D.kinderen].map(x => `<span><i class="bol" style="background:${esc(x.kleur || GRIJS)}"></i>${esc(x.naam)}</span>`).join('')}<span><i class="bol" style="background:${GRIJS}"></i>Algemeen</span></div></div>
     <div class="dagk"><b>Google Agenda</b></div>
@@ -13,6 +14,7 @@ SCHERM.meer = () => {
       <button class="rij" data-a="agendaerbij"><span class="n" style="color:var(--link);font-weight:600">Agenda toevoegen</span><span class="pijl">›</span></button>
       ${k.agendas.length ? `<button class="rij" data-a="sync"><span class="n">Nu bijwerken<small>${k.sync ? `Laatst om ${new Date(k.sync.t * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}, gaat elke 3 minuten vanzelf` : 'Nog niet opgehaald'}</small></span><span class="pijl">›</span></button>` : ''}</div>${k.agendas.length ? '<p class="uitleg" style="margin:12px 4px 0">Een seintje voor een afspraak krijg je van Google Agenda. Zet het één keer aan op een computer: Instellingen, de gezinsagenda, Afspraakmeldingen, 15 minuten. Ieder doet dit in het eigen account.</p>' : ''}`}`;
 };
+ACTIE.start = () => doe(() => stuur('start', { scherm: D.start === 'agenda' ? 'overzicht' : 'agenda' }));
 ACTIE.thema = () => { Thema.zet(Thema.nu() === 'dark' ? 'light' : 'dark'); teken(); };
 ACTIE.proef = () => doe(async () => { await api('proef', {}); toast('Verstuurd. Kijk op je telefoon.'); });
 ACTIE.sync = () => doe(async () => { await stuur('sync'); toast('Bijgewerkt.'); });
