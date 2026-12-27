@@ -207,6 +207,59 @@ class Test(unittest.TestCase):
         self.assertEqual(len(self.keren(rid)), 4)
         call("afspraak/weg", {"afspraak": [G, keren[0]["id"]], "volgende": True})
 
+    def test_wie_brengt_en_wie_haalt(self):
+        self.zet(G, nep.event("rit", "Bo hockey | veld 2", dag(5), "16:30", "17:30"))
+        ref = [G, "rit"]
+        titel = lambda: nep.Google.agendas[G]["rit"]["summary"]
+        mijn = lambda: sorted((t["soort"], t["wie"], t["status"]) for t in self.taken().values() if t["afspraak"] == ref)
+        self.assertEqual(call("ikdoedit", {"afspraak": ref, "wat": "brengen"})[0], 200)
+        self.assertEqual(call("anderdoet", {"afspraak": ref, "wat": "halen", "naam": "oma, Riet"})[0], 200)
+        self.assertEqual(titel(), "Bo hockey | veld 2, Tom brengt, oma Riet haalt")
+        self.assertEqual(next(a["rit"] for a in call("alles")[1]["afspraken"] if a["id"] == "rit"), {"brengen": "Tom", "halen": "oma Riet"})
+        self.assertEqual(mijn(), [("brengen", "tom", "open")])
+        # Anna neemt het over: pas bij ja verandert de afspraak, en dan is Tom eraf
+        self.assertEqual(call("kanjij", {"afspraak": ref, "wat": "brengen", "wie": "anna"})[0], 200)
+        self.assertIn("Tom brengt", titel())
+        vraag = next(t["id"] for t in self.taken().values() if t["afspraak"] == ref and t["status"] == "gevraagd")
+        call(f"taak/{vraag}/antwoord", {"keuze": "ja"}, ANNA)
+        self.assertEqual(titel(), "Bo hockey | veld 2, oma Riet haalt, Anna brengt")
+        self.assertEqual(mijn(), [("brengen", "anna", "open")])
+        # een open vraag vervalt als iemand anders het doet, en 'toch niemand' haalt de naam weg
+        call("kanjij", {"afspraak": ref, "wat": "halen", "wie": "anna"})
+        call("anderdoet", {"afspraak": ref, "wat": "halen", "naam": "opa"})
+        call("anderdoet", {"afspraak": ref, "wat": "brengen", "naam": ""})
+        self.assertEqual((titel(), mijn()), ("Bo hockey | veld 2, opa haalt", []))
+        self.assertEqual([call("anderdoet", {"afspraak": ref, "wat": w, "naam": n})[0] for w, n in (("halen", "Anna"), ("doen", "opa"))], [400, 400])
+
+    def test_brengen_bij_een_reeks(self):
+        rid = call("afspraak", {"titel": "Fien judo", "op": dag(3), "tijd": "16:00", "eind": "17:00", "herhaal": "week", "tot": dag(24)})[1]["afspraak"][1]
+        refs = [[G, a["id"]] for a in self.keren(rid)]
+        titels = lambda: [a["titel"] for a in self.keren(rid)]
+        mijn = lambda wie: len([t for t in self.taken().values() if t["afspraak"] in refs and t["wie"] == wie and t["status"] == "open"])
+        call("anderdoet", {"afspraak": refs[2], "wat": "brengen", "naam": "opa"})
+        self.assertEqual(call("ikdoedit", {"afspraak": refs[0], "wat": "brengen", "alle": True})[0], 200)
+        self.assertEqual(titels(), ["Fien judo | Tom brengt", "Fien judo | Tom brengt", "Fien judo | opa brengt", "Fien judo | Tom brengt"])  # opa blijft
+        self.assertEqual(mijn("tom"), 3)
+        self.assertEqual(call("kanjij", {"afspraak": refs[1], "wat": "brengen", "wie": "anna", "alle": True})[0], 200)
+        vraag = next(t for t in self.taken().values() if t["afspraak"] == refs[1] and t["status"] == "gevraagd")
+        self.assertEqual(vraag["notitie"], "Voor alle keren")
+        call(f"taak/{vraag['id']}/antwoord", {"keuze": "ja"}, ANNA)
+        self.assertEqual(titels(), ["Fien judo | Anna brengt", "Fien judo | Anna brengt", "Fien judo | opa brengt", "Fien judo | Anna brengt"])
+        self.assertEqual((mijn("tom"), mijn("anna")), (0, 3))
+        call("sync", {})
+        self.assertEqual((mijn("tom"), mijn("anna")), (0, 3))
+        call("anderdoet", {"afspraak": refs[0], "wat": "brengen", "naam": "", "alle": True})
+        self.assertEqual((titels()[0], mijn("anna")), ("Fien judo", 0))
+        call("afspraak/weg", {"afspraak": refs[0], "volgende": True})
+
+    def test_namen_van_iemand_anders(self):
+        for n in ("oma Riet", "Buurman", "OMA riet"):
+            self.assertEqual(call("helper", {"naam": n})[0], 200)
+        self.assertEqual(call("alles", wie=ANNA)[1]["helpers"], ["Buurman", "OMA riet"])
+        self.assertEqual([call("helper", {"naam": n})[0] for n in ("Tom", " ")], [400, 400])
+        call("helper/weg", {"naam": "buurman"})
+        self.assertEqual(call("alles")[1]["helpers"], ["OMA riet"])
+
     def test_oppas_bij_een_reeks(self):
         def maak():
             rid = call("afspraak", {"titel": "Bo zwemles", "op": dag(3), "tijd": "16:00", "eind": "17:00", "herhaal": "week", "tot": dag(24)})[1]["afspraak"][1]

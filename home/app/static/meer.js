@@ -7,6 +7,7 @@ SCHERM.meer = () => {
       <button class="rij" data-a="proef"><span class="n">Melding proberen<small>Komt binnen via de Home Assistant-app</small></span><span class="pijl">›</span></button>` : ''}
       <button class="rij" data-a="start"><span class="n">Begint met ${D.start === 'agenda' ? 'de weekagenda' : 'het overzicht'}<small>Tik voor ${D.start === 'agenda' ? 'het overzicht' : 'de weekagenda'}</small></span><span class="pijl">›</span></button>
       <button class="rij" data-a="thema"><span class="n">${donker ? 'Licht' : 'Donker'} scherm</span><span class="pijl">›</span></button></div>
+    <div class="dagk"><b>Brengen en halen</b></div><div class="kaart"><button class="rij" data-a="helpers"><span class="n">Iemand anders<small>${(D.helpers || []).length ? D.helpers.map(esc).join(', ') : 'Zet hier wie er ook wel eens brengt of haalt'}</small></span><span class="pijl">›</span></button></div>
     <div class="dagk"><b>Kleuren</b></div><div class="kaart"><div class="legenda">${[...D.personen, ...D.kinderen, { naam: 'Samen', kleur: SAMEN }].map(x => `<span><i class="bol" style="background:${esc(x.kleur || GRIJS)}"></i>${esc(x.naam)}</span>`).join('')}<span><i class="bol" style="background:${GRIJS}"></i>Algemeen</span></div></div>
     <div class="dagk"><b>Google Agenda</b></div>
     ${!k.email ? `<div class="kaart" style="padding:14px 16px 16px"><p class="uitleg">home krijgt een eigen adres bij Google. Daarmee deel je alleen de agenda's die home mag gebruiken. Kies het sleutelbestand (JSON) dat je bij Google hebt gemaakt.</p><label class="knop" style="display:grid;place-items:center;position:relative">Sleutelbestand kiezen<input type="file" id="g-bestand" accept=".json,application/json" style="position:absolute;inset:0;opacity:0"></label><div class="fout" id="g-fout" role="alert"></div></div>`
@@ -15,6 +16,17 @@ SCHERM.meer = () => {
       ${k.agendas.length ? `<button class="rij" data-a="sync"><span class="n">Nu bijwerken<small>${k.sync ? `Laatst om ${new Date(k.sync.t * 1000).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}, gaat elke 3 minuten vanzelf` : 'Nog niet opgehaald'}</small></span><span class="pijl">›</span></button>` : ''}</div>${k.agendas.length ? '<p class="uitleg" style="margin:12px 4px 0">Een seintje voor een afspraak krijg je van Google Agenda. Zet het één keer aan op een computer: Instellingen, de gezinsagenda, Afspraakmeldingen, 15 minuten. Ieder doet dit in het eigen account.</p>' : ''}`}`;
 };
 ACTIE.start = () => doe(() => stuur('start', { scherm: D.start === 'agenda' ? 'overzicht' : 'agenda' }));
+ACTIE.helpers = () => {
+  const f = toon(`${kop('Iemand anders', 'Klaar')}<p class="uitleg">Deze namen kun je kiezen bij brengen en halen. Ze krijgen zelf geen bericht.</p>
+    ${D.helpers.length ? `<div class="kaart">${D.helpers.map(n => `<div class="rij"><span class="n">${esc(n)}</span><button type="button" class="knopt" data-weg="${esc(n)}">Weghalen</button></div>`).join('')}</div>` : ''}
+    <div class="erbij"><tekst-vak class="in" id="f-helper" maxlength="30" enterkeyhint="done" aria-label="Naam erbij" placeholder="Bijvoorbeeld oma"></tekst-vak><button class="knop">Voeg toe</button></div>${FOUT}`,
+  async () => { await stuur('helper', { naam: f.querySelector('#f-helper').value }); ACTIE.helpers(); return 'open'; });
+  f.addEventListener('click', e => {
+    const naam = (e.target.dataset || {}).weg;
+    if (naam) stuur('helper/weg', { naam }).then(() => { ACTIE.helpers(); teken(); }).catch(x => { f.querySelector('.fout').textContent = x.message; });
+  });
+  f.querySelector('#f-helper').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); f.requestSubmit(); } };
+};
 ACTIE.thema = () => { Thema.zet(Thema.nu() === 'dark' ? 'light' : 'dark'); teken(); };
 ACTIE.proef = () => doe(async () => { await api('proef', {}); toast('Verstuurd. Kijk op je telefoon.'); });
 ACTIE.sync = () => doe(async () => { await stuur('sync'); toast('Bijgewerkt.'); });

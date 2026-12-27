@@ -90,10 +90,44 @@ def erbij(titel, stuk):
     return titel if stuk.lower() in (d.lower() for d in delen) else f"{kop} | {', '.join([*delen, stuk])}"
 
 
-def eraf(titel, stuk):
-    kop, detail = splits(titel)
-    delen = [d.strip() for d in detail.split(",") if d.strip() and d.strip().lower() != stuk.lower()]
-    return f"{kop} | {', '.join(delen)}" if delen else kop
+_WERK = "|".join(DOET.values())
+
+
+def _delen(titel):
+    """De stukjes achter de streep als (stuk, naam, [wat]); naam is leeg als het niet over brengen, halen enzovoort gaat."""
+    for d in (d.strip() for d in splits(titel)[1].split(",")):
+        m = re.fullmatch(rf"(.+?)\s+((?:{_WERK})(?:\s+en\s+(?:{_WERK}))*)", d, re.I)
+        if d:
+            yield d, m and m[1], [w for w, woord in DOET.items() if m and re.search(rf"\b{woord}\b", m[2], re.I)]
+
+
+def rit(titel, wat):
+    """Wie er brengt of haalt, ook als dat iemand buiten home is."""
+    return next((naam for _, naam, doet in _delen(titel) if wat in doet), None)
+
+
+def oppas(titel):
+    return next((d.lower() for d, *_ in _delen(titel) if d.lower().startswith("oppas ")), None)
+
+
+def zonder_rit(titel, wat, naam=None):
+    """Haalt 'Naam brengt' weg, van iedereen of alleen van naam. Van 'Naam brengt en haalt' blijft de rest staan."""
+    uit = []
+    for d, wie, doet in _delen(titel):
+        if wat in doet and (naam is None or wie.lower() == naam.lower()):
+            rest = [DOET[w] for w in doet if w != wat]
+            d = rest and f"{wie} {' en '.join(rest)}"
+        if d:
+            uit.append(d)
+    kop = splits(titel)[0]
+    return f"{kop} | {', '.join(uit)}" if uit else kop
+
+
+def met_rit(titel, wat, naam):
+    """Zet 'Naam brengt' achter de afspraak. Brengen en halen doet er één, dus die komt in de plaats van een ander."""
+    if (rit(titel, wat) or "").lower() == naam.lower():
+        return titel
+    return erbij(zonder_rit(titel, wat) if wat in ("brengen", "halen") else titel, f"{naam} {DOET[wat]}")
 
 
 def beoordeel(afspraken, onthouden, namen):
