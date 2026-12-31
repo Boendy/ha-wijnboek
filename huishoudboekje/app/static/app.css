@@ -112,3 +112,36 @@ textarea.in{height:auto;padding:12px 14px;margin-bottom:12px;resize:vertical}
 .seg [aria-current=page],.seg [aria-pressed=true]{background:var(--knop);color:#fff;font-weight:600}
 .graf{width:100%;display:block;margin-top:14px;touch-action:pan-y;cursor:crosshair}
 .graf .as{stroke:var(--rand);stroke-width:1}.graf .lijn{stroke:var(--accent);stroke-width:2}.graf .wijzer{stroke:var(--zacht);stroke-width:1}.graf circle{fill:var(--accent);stroke:var(--bg);stroke-width:2}
+
+/* ---- groot scherm: menu links, twee kolommen en formulieren in het midden. Op een telefoon verandert er niets. */
+.pc{display:none}
+@media (min-width:1000px){
+html{scrollbar-gutter:stable}
+body{padding:71px 0 0 220px}
+#top{position:fixed;top:0;left:0;right:0;z-index:2}#top>div{max-width:none;padding:12px 24px}
+nav{top:71px;right:auto;width:220px;border-top:0;border-right:1px solid var(--rand);padding:18px 12px}nav::after{display:none}
+nav>div{flex-direction:column;align-items:stretch;gap:4px;height:auto;margin:0;padding:0}
+nav button{flex:none;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;font-size:16px;font-weight:600}
+nav .aan{background:color-mix(in srgb,var(--accent) 12%,var(--vlak))}
+nav .plus{order:-1;width:auto;height:46px;margin-bottom:14px;justify-content:center;gap:8px;border-radius:10px;font-size:16px}nav .plus svg{width:22px;height:22px}.pc{display:inline}
+main,main.kiezen{max-width:720px;padding:28px 32px 48px}main.kiezen{padding-bottom:230px}main>.knop{max-width:560px}
+main.t-overzicht,main.t-posten,main.t-vermogen,main.t-contracten{max-width:1180px}
+body:has(#nav[hidden]) main:not(.kiezen){max-width:640px}body:has(#nav[hidden]):not(:has(main.kiezen)){padding-left:0}
+.vakken{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px 32px;align-items:start}
+.vak{grid-column:1}.vak.rechts{grid-column:2;grid-row:1/span 2}.vak.rechts>.gkop:first-child{margin-top:0}
+.rechts:not(:has(>*)){display:none}
+.t-overzicht .leg{margin-bottom:0}
+.t-posten .uitleg,.t-posten #zoek,.t-posten>.seg{max-width:560px}
+#lijst{columns:2;column-gap:32px;margin-top:18px}.groep{break-inside:avoid;padding-bottom:4px;margin:0 -8px;padding-inline:8px}.groep .gkop{margin-top:0;padding-top:4px}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}.raster .contract{margin:0}
+#balk>div{left:220px}#balk>div>div{padding:16px 32px 20px;max-width:720px}
+dialog,dialog.boven{top:0;inset:0;margin:auto;transform:none;max-width:560px;max-height:min(860px,92dvh);border-radius:14px}dialog form{padding:16px 28px 26px}
+#toast{left:calc(50% + 110px);bottom:28px}
+}
+@media (min-width:1500px){#lijst{columns:3}main.t-posten,main.t-contracten{max-width:1480px}.raster{grid-template-columns:repeat(3,1fr)}}
+/* met een muis zie je waar je op klikt */
+@media (hover:hover) and (min-width:1000px){
+button.rij:hover,button.pp:hover{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:-10px 0 0 color-mix(in srgb,var(--accent) 6%,transparent),10px 0 0 color-mix(in srgb,var(--accent) 6%,transparent)}
+nav button:not(.plus):hover{background:color-mix(in srgb,var(--accent) 8%,var(--vlak))}.contract:hover,.let:is(button):hover,.maanden button:hover{border-color:var(--accent)}
+.knop:hover,nav .plus:hover{filter:brightness(1.07)}.knopt:hover{text-decoration:underline}#top button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.14)}
+}

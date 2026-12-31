@@ -137,18 +137,18 @@ function vermogenScherm() {
   <button class="knop" data-a="nieuw" data-v="rekening">Spaarrekening toevoegen</button><button class="knop stil" style="margin-top:12px" data-a="nieuw" data-v="aandeel">Aandeel toevoegen</button>${lossePotjes()}`;
   const v = vermogen(), tijden = v.met.map(x => K[x.a.code].tijd);
   const stand = new Map(v.met.map(x => [x.a.id, x.s]));
-  return `<div class="tss"><span class="lab">Vermogen</span><button class="knopt" style="margin:-10px 0" data-a="grafiek" aria-expanded="${!grafDicht}">${grafDicht ? 'Toon grafiek' : 'Verberg grafiek'}</button></div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
+  return `<div class="vakken"><div class="vak"><div class="tss"><span class="lab">Vermogen</span><button class="knopt" style="margin:-10px 0" data-a="grafiek" aria-expanded="${!grafDicht}">${grafDicht ? 'Toon grafiek' : 'Verberg grafiek'}</button></div><div class="groot">${euro(v.spaar + v.aandelen)}</div>${v.dag === null ? '' : `<div class="lab">vandaag ${dagEuro(v.dag)}</div>`}
   ${v.zonder.length ? (K ? `<div class="let" style="margin-top:14px"><span><b>Koers niet gevonden</b><span class="kl">${esc(v.zonder.map(a => a.naam).join(', '))} telt nu even niet mee. De app probeert het elke minuut opnieuw.</span></span></div>` : '<p class="uitleg">Koersen ophalen…</p>') : ''}
   ${K || !D.aandelen.length ? verloopGrafiek() : ''}
   ${grafDicht ? '<div style="height:14px"></div>' : ''}
-  ${vooruitKaart()}
-  ${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
+  ${vooruitKaart()}</div>
+  <div class="vak rechts">${D.rekeningen.length ? `<div class="gkop"><span>Spaargeld</span><span>${euro(v.spaar)}</span></div><div class="kaart">${D.rekeningen.map(rekeningRij).join('')}<button class="rij" data-a="nieuw" data-v="rekening"><span class="n nieuwrij">Nieuwe spaarrekening</span></button></div>` : ''}
   ${lossePotjes()}
   ${D.aandelen.length ? `<div class="gkop"><span>Aandelen</span><span>${euro(v.aandelen)}</span></div><div class="kaart">${D.aandelen.slice().sort((a, b) => (stand.get(b.id)?.waarde || 0) - (stand.get(a.id)?.waarde || 0)).map(a => {
     const s = stand.get(a.id);
     return `<button class="rij" data-a="fonds" data-v="${a.id}"><span class="n">${esc(a.naam)}<small><span class="aantal">${getal(R.aantal(a))}</span> stuks</small></span><span class="bed">${s ? euro(s.waarde) : '…'}${s && s.dagPct !== null ? `<small>${dagPct(s.dagPct)}</small>` : ''}</span><span class="pijl">›</span></button>`;
   }).join('')}</div>` : ''}
-  ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}`;
+  ${tijden.length ? `<p class="uitleg">Koersen van ${new Date(Math.max(...tijden) * 1000).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Ze kunnen een kwartier achterlopen.</p>` : ''}</div></div>`;
 }
 function fondsScherm(a) {
   const k = K && K[a.code], s = k && R.stand(a, k.reeks, D.vandaag), n = R.aantal(a), inleg = R.kosten(a);

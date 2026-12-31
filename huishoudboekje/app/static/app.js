@@ -40,8 +40,10 @@ async function api(pad, methode = 'GET', body) {
 // Bij een versleuteld boekje zegt D.slot welk scherm eerst nodig is: 'maak' (nog geen code) of 'open' (code invullen)
 let sleutel = null, sleutelVan = null; // sleutelVan: bij welke kluis de sleutel hoort
 const ontcijfer = (soort, i) => Kluis.ontsleutel(sleutel, D.huis, soort, i.id, i.geheim).then(x => ({ ...x, id: i.id, versie: i.versie }));
-async function laad() {
-  const nieuw = await api('alles');
+let rauw = ''; // het laatste antwoord van de server, om te zien of er iets veranderd is
+async function laad(nieuw) {
+  nieuw = nieuw || await api('alles');
+  rauw = JSON.stringify(nieuw);
   D = nieuw;
   if (D.versleuteld) {
     const van = D.kluis && D.kluis.herstelZout; // verandert alleen als het boekje opnieuw is begonnen
@@ -156,19 +158,19 @@ function overzicht() {
   const let_ = contracten().filter(aandacht);
   const { midden, rechts, links } = drieBedragen(t.over);
   const kant_ = (c, n) => `<button data-a="over"><b class="${c < 0 && n === 'voor leuke dingen' ? 'min' : ''}">${euro(c)}</b><span>${n}</span></button>`;
-  return `<div class="lab mid">${midden < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="drie">${kant_(links, 'voor leuke dingen')}<div class="groot">${euro(midden)}</div>${kant_(-rechts, 'nog opzij zetten')}</div>
+  return `<div class="vakken"><div class="vak"><div class="lab mid">${midden < 0 ? 'Tekort per maand' : 'Over per maand'}</div><div class="drie">${kant_(links, 'voor leuke dingen')}<div class="groot">${euro(midden)}</div>${kant_(-rechts, 'nog opzij zetten')}</div>
   <button class="lab mid" data-a="cat" data-v="Inkomen">van ${euro(t.inkomen)} inkomen ›</button>
   <div class="balk" aria-hidden="true">${delen.filter(d => t[d[0]] > 0).map(d => `<i style="flex:${t[d[0]]} 0 0;background:${KLEUR[d[0]]}"></i>`).join('')}</div>
   <div class="leg">${delen.map(([k, n]) => {
     const v = { vast: '*vast', jaarlasten: 'jaarlasten', sparen: 'Sparen' }[k];
     const in_ = `<i style="background:${KLEUR[k]}"></i><span>${n}</span>${euro(t[k])}`;
     return v ? `<button data-a="${k === 'jaarlasten' ? 'tab' : 'cat'}" data-v="${v}">${in_}</button>` : `<div>${in_}</div>`;
-  }).join('')}</div>
-  ${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
+  }).join('')}</div></div>
+  <div class="vak rechts">${let_.slice(0, 2).map(p => `<button class="let" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span><b>${esc(p.naam)}</b><span class="kl">${contractTekst(p)}</span></span><span class="pijl">›</span></button>`).join('')}
   ${let_.length > 2 ? `<button class="knopt" data-a="tab" data-v="contracten">Nog ${let_.length - 2} contracten die aandacht vragen ›</button>` : ''}
   ${verbeterKaart()}${jaarKaart()}${vermogenKaart()}
-  ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}
-  <div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div>`;
+  ${openRekeningen().slice(0, 3).map(betaalMelding).join('')}</div>
+  <div class="vak"><div class="kaart cat">${cats.map(([c, b]) => `<button class="rij" data-a="cat" data-v="${esc(c)}"><span class="n">${esc(c)}</span><span class="streep"><i style="width:${b / cats[0][1] * 100}%"></i></span><span class="bed">${euro(b)}</span><span class="pijl">›</span></button>`).join('')}</div></div></div>`;
 }
 
 const postTabs = () => `<div class="seg f">${[['inkomsten', 'Inkomsten'], ['kosten', 'Kosten']].map(([v, n]) => `<button data-a="kant" data-v="${v}" ${kant === v ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</div>`;
@@ -196,7 +198,7 @@ function lijst() {
   const ps = (kies ? D.posten : regels()).filter(p => (p.categorie === 'Inkomen') === (kant === 'inkomsten') && (!z || p.naam.toLowerCase().includes(z)) && (!filter || p.categorie === filter || (filter === '*vast' && R.soort(p) === 'vast')));
   return D.categorieen.map(c => {
     const g = ps.filter(p => p.categorie === c);
-    return g.length ? `<div class="gkop"><span>${esc(c)}</span><span>${euro(R.som(g))} p/m</span></div><div class="kaart">${g.map(postRij).join('')}</div>` : '';
+    return g.length ? `<section class="groep"><div class="gkop"><span>${esc(c)}</span><span>${euro(R.som(g))} p/m</span></div><div class="kaart">${g.map(postRij).join('')}</div></section>` : '';
   }).join('') || `<p class="leeg">${z ? 'Niets gevonden.' : kant === 'inkomsten' ? 'Nog geen inkomsten. Tik op de plusknop om ze toe te voegen.' : 'Nog geen kosten. Tik op de plusknop om ze toe te voegen.'}</p>`;
 }
 // Een categorie kan ook jaarlasten hebben; op het overzicht staan die apart
@@ -220,12 +222,12 @@ function contractScherm() {
   const cs = contracten(), met = cs.filter(p => p.contract.eind), zonder = cs.filter(p => !p.contract.eind);
   return `<div class="kop"><h1>Contracten</h1></div>
   ${cs.length ? '' : '<p class="leeg">Nog geen contracten. Tik op de plusknop voor een nieuw contract. Staat het al bij je kosten? Open het daar en zet “Dit is een contract” aan.</p><button class="knop stil" data-a="kant" data-v="kosten">Naar je kosten</button>'}
-  ${met.map(p => {
+  <div class="raster">${met.map(p => {
     const s = R.contractStatus(p.contract, D.vandaag);
     return `<button class="contract ${aandacht(p) ? 'aandacht' : ''}" data-a="${voorbij(p) ? 'verlopen' : 'post'}" data-v="${p.id}"><span class="tss"><b>${esc(p.naam)}</b><span class="bed">${euro(R.perMaand(p), 2)} p/m</span></span>
     ${s.deel === null ? '' : `<span class="streep" style="display:block"><i style="width:${s.deel * 100}%"></i></span>`}
     <span class="tss kl"><span>${p.contract.start ? datum(p.contract.start) : ''}</span><span>${datum(p.contract.eind)}</span></span><span style="display:block;font-size:14px;margin-top:8px">${contractTekst(p)}</span></button>`;
-  }).join('')}
+  }).join('')}</div>
   ${zonder.length ? `<div class="gkop"><span>Zonder einddatum</span></div><div class="kaart">${zonder.map(p => `<button class="rij" data-a="post" data-v="${p.id}"><span class="n">${esc(p.naam)}<small>${contractTekst(p)}</small></span><span class="bed">${euro(R.perMaand(p), 2)}</span></button>`).join('')}</div>` : ''}`;
 }
 
@@ -376,14 +378,14 @@ function teken() {
   if (D.slot) { $('#balk').innerHTML = ''; slotScherm(); return; }
   const pot = potId && D.potjes.find(p => p.id === potId);
   if (tab === 'potje' && !pot) tab = potVan;
-  $('#scherm').className = kies ? 'kiezen' : '';
+  $('#scherm').className = `t-${tab}${kies ? ' kiezen' : ''}`; // op een groot scherm hangt de breedte af van het tabblad
   $('#scherm').innerHTML = tab === 'log' ? logScherm() : tab === 'fblijst' ? feedbackScherm() : tab === 'meer' ? meerScherm() : tab === 'import' ? importScherm() : tab === 'vermogen' ? vermogenScherm() : tab === 'posten' ? posten() : !D.posten.length ? leeg()
     : tab === 'contracten' ? contractScherm() : tab === 'jaarlasten' ? jaarScherm() : tab === 'verbeter' ? verbeterScherm() : tab === 'potje' ? potScherm(pot) : overzicht();
   const z = $('#zoek');
   if (z) z.oninput = () => { zoek = z.value; $('#lijst').innerHTML = lijst(); };
   const actief = tab === 'potje' ? potVan : ['jaarlasten', 'verbeter'].includes(tab) ? 'overzicht' : tab;
   const knop = (t, n) => `<button data-a="tab" data-v="${t}" class="${actief === t ? 'aan' : ''}" ${actief === t ? 'aria-current="page"' : ''}>${ICOON[t]}${n}</button>`;
-  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}</button>${knop('vermogen', 'Vermogen')}${knop('contracten', 'Contracten')}</div>`;
+  $('#nav').innerHTML = `<div>${knop('overzicht', 'Overzicht')}${knop('posten', 'Posten')}<button class="plus" data-a="nieuw" aria-label="Toevoegen">${ICOON.plus}<span class="pc">Toevoegen</span></button>${knop('vermogen', 'Vermogen')}${knop('contracten', 'Contracten')}</div>`;
   const gekozen = kies ? D.posten.filter(p => kies.has(p.id)) : [];
   $('#balk').innerHTML = kies ? `<div><div><div class="tss"><span>Samen per jaar</span><b>${euro(R.som(gekozen) * 12)}</b></div><div class="tss"><span>Samen per maand</span><b>${euro(R.som(gekozen), 2)}</b></div>
     <div class="twee"><button class="knop stil" data-a="zetcat" ${gekozen.length ? '' : 'disabled'}>Categorie</button><button class="knop" data-a="maakpot" ${gekozen.length ? '' : 'disabled'}>Maak een potje</button></div></div></div>` : '';
@@ -574,9 +576,18 @@ async function start() {
     $('#scherm').innerHTML = `<h1>Poen</h1><p class="leeg">${esc(e.message)}</p>`;
   }
 }
-// Terug in de app na een tijdje: verse gegevens, maar nooit onder een open formulier of selectie door
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !D || blad.open || kies || D.slot || D.intro || tab === 'import') return;
+// Verse gegevens als er op een ander apparaat iets is veranderd, maar nooit onder een open formulier of selectie door
+const bezet = () => document.hidden || !D || blad.open || kies || D.slot || D.intro || tab === 'import' || (document.activeElement && document.activeElement.closest('main input,main textarea,main tekst-vak'));
+async function ververs() {
+  if (bezet()) return;
+  const eerst = rauw, nieuw = await api('alles').catch(() => null);
+  if (!nieuw || rauw !== eerst || JSON.stringify(nieuw) === rauw || bezet()) return; // niets nieuws, of intussen zelf iets gedaan
   const versie = D.app; // na een update van de app hoort er ook een nieuwe pagina bij
-  laad().then(() => (D.app === versie ? teken() : location.reload())).catch(() => {});
-});
+  await laad(nieuw);
+  if (D.app !== versie) location.reload();
+  else if (!bezet()) teken();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.slot) { haalKoersen(); ververs(); } });
+// Op een computer blijft Poen vaak in beeld staan terwijl je op je telefoon iets wijzigt
+addEventListener('focus', ververs);
+setInterval(ververs, 60000);
