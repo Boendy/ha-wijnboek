@@ -742,7 +742,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.api(method, pad.split("/api/", 1)[1], *wie)
         except Conflict:
-            self.stuur({"fout": "Dit is intussen door iemand anders aangepast. Je ziet nu de nieuwste versie."}, code=409)
+            self.stuur({"fout": "Dit is intussen op een ander apparaat aangepast. Je ziet nu de nieuwste versie."}, code=409)
         except OSError as e:
             print("Home Assistant niet bereikbaar:", e, flush=True)
             self.stuur({"fout": "Home Assistant is nu niet bereikbaar. Probeer het zo nog eens."}, code=502)
