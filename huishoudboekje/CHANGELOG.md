@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## Nog niet uitgebracht
+## 0.25.0
 
 - Poen heeft nu een versie voor de computer: menu links, twee of drie kolommen en formulieren midden op het scherm. Op je telefoon blijft alles hetzelfde.
 - Wijzig je iets op je telefoon, dan werkt Poen op je computer zichzelf binnen een minuut bij, en andersom. Zolang je iets aan het invullen bent, wacht Poen daarmee.
